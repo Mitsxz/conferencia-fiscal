@@ -7409,7 +7409,7 @@
       "    \"1dK7Y2YrJpWNQ4CPH31WYEZA-40FEFqxGO7-OoyumP-Y\",",
       "    \"1vZXKhmTejrtgdt6McRypmRDXn9tifq0aRl1w0Wjs7gM\"",
       "  ],",
-      "  MODELO_IA: \"gemini-2.5-flash\",",
+      "  MODELO_IA: \"gemini-3.5-flash-lite\",",
       "  EMAILS_PERMITIDOS: [",
       "    \"controladoria@medic.com.br\",",
       "    \"contabil4@medic.com.br\",",
@@ -7870,7 +7870,7 @@
       "  let totalPdfEncontrados = 0;",
       "  let lidosComIa = 0;",
       "  let ultimoErroIa = \"\";",
-      "  const maxIaPorChamada = 5; // 5 PDFs por clique para responder rápido (<15s) e cachear o resultado por 6h",
+      "  const maxIaPorChamada = 10; // 5 PDFs por clique para responder rápido (<15s) e cachear o resultado por 6h",
       "",
       "  while (arquivos.hasNext()) {",
       "    const arq = arquivos.next();",
@@ -8573,7 +8573,7 @@
             } else if (json.driveExtratos.erroIa) {
               avisoIaDrive = ' <span class="text-rose-700 font-semibold">(Aviso Gemini: ' + escapeHtml(json.driveExtratos.erroIa) + ')</span>';
             } else if ((json.driveExtratos.totalArquivosPdf || 0) > estadoContabil.driveExtratos.length) {
-              avisoIaDrive = ' <span class="text-teal-800 font-semibold">(Lendo em lotes de 5 PDFs por sincronização com cache de 6h — clique em Sincronizar Planilha novamente para avançar no lote)</span>';
+              avisoIaDrive = ' <span class="text-teal-800 font-semibold">(Lendo em lotes de 10 PDFs por sincronização com cache de 6h — clique em Sincronizar Planilha novamente para avançar no lote)</span>';
             }
           }
           fontesBox.innerHTML =
