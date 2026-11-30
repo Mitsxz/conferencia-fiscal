@@ -169,6 +169,7 @@
     const STORAGE_KEY_AUTH_TOKEN = "controle_fiscal_otp_token_v1";
     const STORAGE_KEY_AUTH_EMAIL = "controle_fiscal_otp_email_v1";
     const STORAGE_KEY_AUTH_EXP = "controle_fiscal_otp_exp_v1";
+    const STORAGE_KEY_VERIFICACOES = "controle_fiscal_verificacoes_v1";
     const EMAILS_LOGIN_PERMITIDOS = ["controladoria@medic.com.br", "contabil4@medic.com.br", "controladoria3@medic.com.br", "controladoria8@medic.com.br", "auditoria@medic.com.br", "roberto.honegger@outlook.com", "controladoria4@medic.com.br", "fiscal2@medic.com.br", "contabil6@surgilog.com.br", "contabil6@medic.com.br", "controladoria5@medic.com.br"];
   </script>
 
@@ -244,6 +245,14 @@
           class="py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/75 hover:text-white transition cursor-pointer"
         >
           2. Conferência com Livro Fiscal
+        </button>
+        <button
+          id="tabBtnVerificadas"
+          type="button"
+          onclick="trocarAba('verificadas')"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/75 hover:text-white transition cursor-pointer"
+        >
+          Notas Verificadas
         </button>
       </nav>
     </div>
@@ -563,6 +572,106 @@
                 </td>
               </tr>
             </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA: NOTAS VERIFICADAS -->
+    <section id="abaVerificadas" class="hidden space-y-5">
+      <!-- Cards de Resumo da Verificação -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="surface-card rounded-xl border-l-4 border-l-blue-600 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total de Notas</div>
+          <div id="verifMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="surface-card rounded-xl border-l-4 border-l-emerald-500 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Marcadas Certas (✓ / V)</div>
+          <div id="verifMetricOk" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="surface-card rounded-xl border-l-4 border-l-rose-500 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Marcadas Erradas (✕ / X)</div>
+          <div id="verifMetricErrado" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
+        </div>
+        <div class="surface-card rounded-xl border-l-4 border-l-slate-400 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sem Marcação</div>
+          <div id="verifMetricPendente" class="text-2xl font-extrabold text-slate-700 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Filtros da Aba Notas Verificadas -->
+      <div class="surface-card rounded-xl p-4 space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div class="md:col-span-2">
+            <label for="filtroBuscaVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
+              Buscar por Número da Nota, Chave, Emitente, CFOP ou Empresa
+            </label>
+            <input
+              id="filtroBuscaVerificadas"
+              type="text"
+              placeholder="Ex.: 27464, fornecedor, ALPINE, MEDIC..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label for="filtroEmpresaVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
+              Empresa Destinatária
+            </label>
+            <select
+              id="filtroEmpresaVerificadas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Todas as empresas</option>
+            </select>
+          </div>
+          <div>
+            <label for="filtroMarcacaoVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
+              Marcação (✓ / ✕)
+            </label>
+            <select
+              id="filtroMarcacaoVerificadas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="TODAS">Todas</option>
+              <option value="V">Somente Certas (✓ / V)</option>
+              <option value="X">Somente Erradas (✕ / X)</option>
+              <option value="SEM">Sem marcação</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span id="contadorResultadosVerificadas" class="text-xs font-semibold text-slate-700">
+            Exibindo 0 notas
+          </span>
+          <button
+            id="btnLimparMarcacoesVerificadas"
+            type="button"
+            class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+          >
+            Limpar marcações exibidas
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabela de Notas Verificadas -->
+      <div class="surface-card rounded-xl overflow-hidden">
+        <div class="table-wrap">
+          <table class="min-w-full text-sm">
+            <thead class="text-xs uppercase text-slate-700 font-bold">
+              <tr>
+                <th class="px-3 py-3 text-center">Verificação (✓ / ✕)</th>
+                <th class="px-3 py-3 text-left">Destinatário</th>
+                <th class="px-3 py-3 text-left">CFOP</th>
+                <th class="px-3 py-3 text-left">Nº Nota</th>
+                <th class="px-3 py-3 text-left">Chave de Acesso</th>
+                <th class="px-3 py-3 text-left">Data</th>
+                <th class="px-3 py-3 text-left">Emitente / Remetente</th>
+                <th class="px-3 py-3 text-right">Valor</th>
+                <th class="px-3 py-3 text-center">Drive</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyNotasVerificadas" class="bg-white"></tbody>
           </table>
         </div>
       </div>
@@ -1404,6 +1513,7 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
       empresasSelecionadas: new Set(),
       mesesSelecionados: new Set(["01", "02", "11"]),
       resultadosConferencia: [],
+      verificacoesNotas: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_VERIFICACOES) || "{}") || {}; } catch (e) { return {}; } })(),
       modo: localStorage.getItem(STORAGE_KEY_MODE) || "webapp",
       webappUrl: localStorage.getItem(STORAGE_KEY_URL) || FIXED_WEBAPP_URL
     };
@@ -1638,19 +1748,21 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
     }
 
     function trocarAba(aba) {
-      var isNotas = aba === "notas";
-      document.getElementById("abaNotas").classList.toggle("hidden", !isNotas);
-      document.getElementById("abaConferencia").classList.toggle("hidden", isNotas);
+      var abaAtiva = (aba === "conferencia" || aba === "verificadas") ? aba : "notas";
+      document.getElementById("abaNotas").classList.toggle("hidden", abaAtiva !== "notas");
+      document.getElementById("abaConferencia").classList.toggle("hidden", abaAtiva !== "conferencia");
+      document.getElementById("abaVerificadas").classList.toggle("hidden", abaAtiva !== "verificadas");
 
-      var btnNotas = document.getElementById("tabBtnNotas");
-      var btnConf = document.getElementById("tabBtnConferencia");
+      var ativoCls = "py-3 text-sm font-bold border-b-[3px] border-cyan-300 text-white transition cursor-pointer";
+      var inativoCls = "py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/75 hover:text-white transition cursor-pointer";
 
-      if (isNotas) {
-        btnNotas.className = "py-3 text-sm font-bold border-b-[3px] border-cyan-300 text-white transition cursor-pointer";
-        btnConf.className = "py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/75 hover:text-white transition cursor-pointer";
-      } else {
-        btnConf.className = "py-3 text-sm font-bold border-b-[3px] border-cyan-300 text-white transition cursor-pointer";
-        btnNotas.className = "py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/75 hover:text-white transition cursor-pointer";
+      document.getElementById("tabBtnNotas").className = abaAtiva === "notas" ? ativoCls : inativoCls;
+      document.getElementById("tabBtnConferencia").className = abaAtiva === "conferencia" ? ativoCls : inativoCls;
+      document.getElementById("tabBtnVerificadas").className = abaAtiva === "verificadas" ? ativoCls : inativoCls;
+
+      if (abaAtiva === "verificadas") {
+        sincronizarFiltroEmpresaVerificadas();
+        renderizarNotasVerificadas();
       }
     }
 
@@ -1668,6 +1780,8 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
         mostrarAlerta("Exibindo dados de demonstração. Configure ou conecte o Web App para ler sua planilha real.", "info");
         sincronizarControlesEmpresa();
         renderizarNotasPlanilha();
+        sincronizarFiltroEmpresaVerificadas();
+        renderizarNotasVerificadas();
         return;
       }
 
@@ -1724,6 +1838,8 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
         );
         sincronizarControlesEmpresa();
         renderizarNotasPlanilha();
+        sincronizarFiltroEmpresaVerificadas();
+        renderizarNotasVerificadas();
       } catch (err) {
         console.error(err);
         estado.notas = DADOS_DEMO.map(function (n, i) { return normalizarNota(n, i); });
@@ -1738,6 +1854,8 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
         );
         sincronizarControlesEmpresa();
         renderizarNotasPlanilha();
+        sincronizarFiltroEmpresaVerificadas();
+        renderizarNotasVerificadas();
       }
     }
 
@@ -2611,6 +2729,169 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
         document.getElementById("statusConexaoTexto").textContent = "Aguardando login corporativo...";
       }
     }
+
+    function chaveMarcacaoNota(nota) {
+      var ch = String(nota.chave || "").replace(/\D/g, "");
+      if (ch.length === 44) return "CH_" + ch;
+      return String(nota.empresa || "") + "::" + String(nota.numero || "") + "::" + String(nota.id || "");
+    }
+
+    function salvarMarcacaoNota(nota, marca) {
+      var key = chaveMarcacaoNota(nota);
+      if (!key) return;
+      var atual = estado.verificacoesNotas[key] || "";
+      if (atual === marca) {
+        delete estado.verificacoesNotas[key];
+      } else {
+        estado.verificacoesNotas[key] = marca;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
+      } catch (e) {}
+      renderizarNotasVerificadas();
+    }
+
+    function sincronizarFiltroEmpresaVerificadas() {
+      var sel = document.getElementById("filtroEmpresaVerificadas");
+      if (!sel) return;
+      var atual = sel.value;
+      sel.innerHTML = '<option value="">Todas as empresas</option>' +
+        estado.empresas.map(function (emp) {
+          return '<option value="' + escapeHtml(emp) + '">' + escapeHtml(emp) + '</option>';
+        }).join("");
+      if (estado.empresas.includes(atual)) {
+        sel.value = atual;
+      }
+    }
+
+    function renderizarCaixaVerificacao(nota) {
+      var marca = estado.verificacoesNotas[chaveMarcacaoNota(nota)] || "";
+      var okCls = marca === "V"
+        ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
+        : "bg-white text-slate-600 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300";
+      var errCls = marca === "X"
+        ? "bg-rose-600 text-white border-rose-700 shadow-xs"
+        : "bg-white text-slate-600 border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300";
+
+      var idxNota = estado.notas.indexOf(nota);
+      return (
+        '<div class="inline-flex items-center rounded-lg border border-slate-300 bg-slate-100 p-0.5 gap-1" data-verif-marca="' + escapeHtml(marca) + '">' +
+          '<button type="button" title="Certo (V)" onclick="marcarNotaPorIndice(' + idxNota + ', \x27V\x27)" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + okCls + '">✓</button>' +
+          '<button type="button" title="Errado (X)" onclick="marcarNotaPorIndice(' + idxNota + ', \x27X\x27)" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + errCls + '">✕</button>' +
+        '</div>'
+      );
+    }
+
+    function marcarNotaPorIndice(idxNota, marca) {
+      var nota = estado.notas[idxNota];
+      if (!nota) return;
+      salvarMarcacaoNota(nota, marca);
+    }
+
+    function renderizarNotasVerificadas() {
+      var tbody = document.getElementById("tbodyNotasVerificadas");
+      if (!tbody) return;
+
+      var baseNotas = estado.notas.filter(function (n) {
+        return Boolean(n.ehEntradaDestinatario);
+      });
+
+      var totalOk = 0;
+      var totalErr = 0;
+      var totalSem = 0;
+      baseNotas.forEach(function (n) {
+        var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
+        if (m === "V") totalOk++;
+        else if (m === "X") totalErr++;
+        else totalSem++;
+      });
+
+      document.getElementById("verifMetricTotal").textContent = String(baseNotas.length);
+      document.getElementById("verifMetricOk").textContent = String(totalOk);
+      document.getElementById("verifMetricErrado").textContent = String(totalErr);
+      document.getElementById("verifMetricPendente").textContent = String(totalSem);
+
+      var busca = (document.getElementById("filtroBuscaVerificadas").value || "").trim().toLowerCase();
+      var empresa = document.getElementById("filtroEmpresaVerificadas").value;
+      var filtroMarc = document.getElementById("filtroMarcacaoVerificadas").value;
+
+      var filtradas = baseNotas.filter(function (n) {
+        if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return false;
+        var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
+        if (filtroMarc === "V" && m !== "V") return false;
+        if (filtroMarc === "X" && m !== "X") return false;
+        if (filtroMarc === "SEM" && m !== "") return false;
+
+        if (busca) {
+          var alvo = [
+            n.empresa, n.numero, formatarNumeroNota(n.numero),
+            n.cfop, formatarCfop(n.cfop),
+            n.chave, n.parceiro, n.data, m
+          ].join(" ").toLowerCase();
+          if (!alvo.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("contadorResultadosVerificadas").textContent =
+        "Exibindo " + filtradas.length + " de " + baseNotas.length + " notas";
+
+      if (filtradas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhuma nota encontrada com os filtros atuais.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtradas.map(function (n) {
+        var chaveCurta = n.chave
+          ? (n.chave.length > 20 ? (n.chave.slice(0, 10) + "..." + n.chave.slice(-6)) : n.chave)
+          : "-";
+        var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
+        var rowBg = m === "V"
+          ? "bg-emerald-50/45 hover:bg-emerald-50/80"
+          : (m === "X" ? "bg-rose-50/45 hover:bg-rose-50/80" : "even:bg-slate-50/70 hover:bg-blue-50/60");
+
+        return (
+          '<tr class="' + rowBg + ' transition-colors">' +
+            '<td class="px-3 py-2 text-center whitespace-nowrap">' + renderizarCaixaVerificacao(n) + '</td>' +
+            '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(n.empresa || "-") + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeCfop(n.cfop) + '</td>' +
+            '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap">' + escapeHtml(formatarNumeroNota(n.numero)) + '</td>' +
+            '<td class="px-3 py-2.5 font-mono text-xs text-slate-600 whitespace-nowrap" title="' + escapeHtml(n.chave || "") + '">' + escapeHtml(chaveCurta) + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600">' + escapeHtml(n.data || "-") + '</td>' +
+            '<td class="px-3 py-2.5 text-slate-700 max-w-[230px] xl:max-w-md truncate" title="' + escapeHtml(n.parceiro || "") + '">' + escapeHtml(n.parceiro || "-") + '</td>' +
+            '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap">' + formatarMoeda(n.valor) + '</td>' +
+            '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + renderizarBotoesDrive(n) + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+    }
+
+    document.getElementById("filtroBuscaVerificadas").addEventListener("input", renderizarNotasVerificadas);
+    document.getElementById("filtroEmpresaVerificadas").addEventListener("change", renderizarNotasVerificadas);
+    document.getElementById("filtroMarcacaoVerificadas").addEventListener("change", renderizarNotasVerificadas);
+    document.getElementById("btnLimparMarcacoesVerificadas").addEventListener("click", function () {
+      var empresa = document.getElementById("filtroEmpresaVerificadas").value;
+      var busca = (document.getElementById("filtroBuscaVerificadas").value || "").trim().toLowerCase();
+      var filtroMarc = document.getElementById("filtroMarcacaoVerificadas").value;
+
+      estado.notas.forEach(function (n) {
+        if (!n.ehEntradaDestinatario) return;
+        if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return;
+        var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
+        if (filtroMarc === "V" && m !== "V") return;
+        if (filtroMarc === "X" && m !== "X") return;
+        if (filtroMarc === "SEM" && m !== "") return;
+        if (busca) {
+          var alvo = [n.empresa, n.numero, n.chave, n.parceiro].join(" ").toLowerCase();
+          if (!alvo.includes(busca)) return;
+        }
+        delete estado.verificacoesNotas[chaveMarcacaoNota(n)];
+      });
+      try {
+        localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
+      } catch (e) {}
+      renderizarNotasVerificadas();
+    });
 
     // Inicialização
     configurarFaviconELogo();
