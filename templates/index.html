@@ -3082,6 +3082,9 @@ function mapearColunas(cabecalho) {
       var empresa = document.getElementById("filtroEmpresaVerificadas").value;
       var mesVerif = (document.getElementById("filtroMesVerificadas") ? document.getElementById("filtroMesVerificadas").value : "");
       var filtroMarc = document.getElementById("filtroMarcacaoVerificadas").value;
+      var dataMinIso = (document.getElementById("dataMinimaMarcacaoVerificadas") ? String(document.getElementById("dataMinimaMarcacaoVerificadas").value || "").trim() : "");
+      var dataMaxIso = (document.getElementById("dataLimiteMarcacaoVerificadas") ? String(document.getElementById("dataLimiteMarcacaoVerificadas").value || "").trim() : "");
+      var temFiltroData = Boolean(dataMinIso || dataMaxIso);
 
       var filtradas = baseNotas.filter(function (n) {
         if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return false;
@@ -3094,6 +3097,13 @@ function mapearColunas(cabecalho) {
         if (filtroMarc === "X" && m !== "X") return false;
         if (filtroMarc === "SEM" && m !== "") return false;
 
+        if (temFiltroData) {
+          var dIso = parseDataParaIso(n.data);
+          if (!dIso) return false;
+          if (dataMinIso && dIso < dataMinIso) return false;
+          if (dataMaxIso && dIso > dataMaxIso) return false;
+        }
+
         if (busca) {
           var alvo = [
             n.empresa, n.numero, formatarNumeroNota(n.numero),
@@ -3105,7 +3115,11 @@ function mapearColunas(cabecalho) {
         return true;
       });
 
-      var somaFiltrada = filtradas.reduce(function (acc, n) {
+      var notasParaResumo = temFiltroData
+        ? filtradas.filter(function (n) { return (estado.verificacoesNotas[chaveMarcacaoNota(n)] || "") === "V"; })
+        : filtradas;
+
+      var somaFiltrada = notasParaResumo.reduce(function (acc, n) {
         return acc + Number(n.valor || 0);
       }, 0);
       var escopoEl = document.getElementById("escopoTotalSomadoFiltro");
@@ -3114,9 +3128,19 @@ function mapearColunas(cabecalho) {
       if (escopoEl) {
         var nomeMes = mesVerif ? ("Mês " + mesVerif) : "Todos os meses";
         var nomeEmp = empresa || "Todas as empresas";
-        escopoEl.textContent = nomeEmp + " • " + nomeMes;
+        var faixaResumo = "";
+        if (temFiltroData) {
+          if (dataMinIso && dataMaxIso) {
+            faixaResumo = " • " + formatarIsoParaBr(dataMinIso) + " até " + formatarIsoParaBr(dataMaxIso) + " (Certas ✓)";
+          } else if (dataMinIso) {
+            faixaResumo = " • A partir de " + formatarIsoParaBr(dataMinIso) + " (Certas ✓)";
+          } else {
+            faixaResumo = " • Até " + formatarIsoParaBr(dataMaxIso) + " (Certas ✓)";
+          }
+        }
+        escopoEl.textContent = nomeEmp + " • " + nomeMes + faixaResumo;
       }
-      if (qtdEl) qtdEl.textContent = filtradas.length + " nota(s)";
+      if (qtdEl) qtdEl.textContent = notasParaResumo.length + (temFiltroData ? " certa(s)" : " nota(s)");
       if (valEl) valEl.textContent = formatarMoeda(somaFiltrada);
 
       document.getElementById("contadorResultadosVerificadas").textContent =
@@ -3255,6 +3279,12 @@ function mapearColunas(cabecalho) {
       document.getElementById("filtroMesVerificadas").addEventListener("change", renderizarNotasVerificadas);
     }
     document.getElementById("filtroMarcacaoVerificadas").addEventListener("change", renderizarNotasVerificadas);
+    if (document.getElementById("dataMinimaMarcacaoVerificadas")) {
+      document.getElementById("dataMinimaMarcacaoVerificadas").addEventListener("change", renderizarNotasVerificadas);
+    }
+    if (document.getElementById("dataLimiteMarcacaoVerificadas")) {
+      document.getElementById("dataLimiteMarcacaoVerificadas").addEventListener("change", renderizarNotasVerificadas);
+    }
     document.getElementById("btnLimparMarcacoesVerificadas").addEventListener("click", function () {
       var empresa = document.getElementById("filtroEmpresaVerificadas").value;
       var busca = (document.getElementById("filtroBuscaVerificadas").value || "").trim().toLowerCase();
