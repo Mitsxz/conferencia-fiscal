@@ -625,6 +625,29 @@
             </select>
           </div>
           <div>
+            <label for="filtroMesVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
+              Mês da Nota
+            </label>
+            <select
+              id="filtroMesVerificadas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Todos os meses</option>
+              <option value="01">01 - JAN</option>
+              <option value="02">02 - FEV</option>
+              <option value="03">03 - MAR</option>
+              <option value="04">04 - ABR</option>
+              <option value="05">05 - MAI</option>
+              <option value="06">06 - JUN</option>
+              <option value="07">07 - JUL</option>
+              <option value="08">08 - AGO</option>
+              <option value="09">09 - SET</option>
+              <option value="10">10 - OUT</option>
+              <option value="11">11 - NOV</option>
+              <option value="12">12 - DEZ</option>
+            </select>
+          </div>
+          <div>
             <label for="filtroMarcacaoVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
               Marcação (✓ / ✕)
             </label>
@@ -637,6 +660,17 @@
               <option value="X">Somente Erradas (✕ / X)</option>
               <option value="SEM">Sem marcação</option>
             </select>
+            <div class="md:col-span-4">
+            <div id="barraTotalSomadoFiltro" class="sticky top-[112px] z-20 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-indigo-600 text-white">Resumo Valor das Notas</span>
+                <span id="escopoTotalSomadoFiltro" class="text-xs font-semibold text-slate-700">Todas as empresas • Todos os meses</span>
+              </div>
+              <div class="flex items-center gap-4">
+                <span id="qtdNotasTotalSomadoFiltro" class="text-xs font-bold text-slate-600">0 nota(s)</span>
+                <span id="valorTotalSomadoFiltro" class="text-lg font-extrabold text-indigo-900 font-mono">R$ 0,00</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -3046,10 +3080,15 @@ function mapearColunas(cabecalho) {
 
       var busca = (document.getElementById("filtroBuscaVerificadas").value || "").trim().toLowerCase();
       var empresa = document.getElementById("filtroEmpresaVerificadas").value;
+      var mesVerif = (document.getElementById("filtroMesVerificadas") ? document.getElementById("filtroMesVerificadas").value : "");
       var filtroMarc = document.getElementById("filtroMarcacaoVerificadas").value;
 
       var filtradas = baseNotas.filter(function (n) {
         if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return false;
+        if (mesVerif) {
+          var mNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
+          if (mNota !== mesVerif) return false;
+        }
         var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
         if (filtroMarc === "V" && m !== "V") return false;
         if (filtroMarc === "X" && m !== "X") return false;
@@ -3065,6 +3104,20 @@ function mapearColunas(cabecalho) {
         }
         return true;
       });
+
+      var somaFiltrada = filtradas.reduce(function (acc, n) {
+        return acc + Number(n.valor || 0);
+      }, 0);
+      var escopoEl = document.getElementById("escopoTotalSomadoFiltro");
+      var qtdEl = document.getElementById("qtdNotasTotalSomadoFiltro");
+      var valEl = document.getElementById("valorTotalSomadoFiltro");
+      if (escopoEl) {
+        var nomeMes = mesVerif ? ("Mês " + mesVerif) : "Todos os meses";
+        var nomeEmp = empresa || "Todas as empresas";
+        escopoEl.textContent = nomeEmp + " • " + nomeMes;
+      }
+      if (qtdEl) qtdEl.textContent = filtradas.length + " nota(s)";
+      if (valEl) valEl.textContent = formatarMoeda(somaFiltrada);
 
       document.getElementById("contadorResultadosVerificadas").textContent =
         "Exibindo " + filtradas.length + " de " + baseNotas.length + " notas";
@@ -3198,6 +3251,9 @@ function mapearColunas(cabecalho) {
 
     document.getElementById("filtroBuscaVerificadas").addEventListener("input", renderizarNotasVerificadas);
     document.getElementById("filtroEmpresaVerificadas").addEventListener("change", renderizarNotasVerificadas);
+    if (document.getElementById("filtroMesVerificadas")) {
+      document.getElementById("filtroMesVerificadas").addEventListener("change", renderizarNotasVerificadas);
+    }
     document.getElementById("filtroMarcacaoVerificadas").addEventListener("change", renderizarNotasVerificadas);
     document.getElementById("btnLimparMarcacoesVerificadas").addEventListener("click", function () {
       var empresa = document.getElementById("filtroEmpresaVerificadas").value;
