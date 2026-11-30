@@ -77,8 +77,7 @@
         </div>
         <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Controle Fiscal</h2>
         <p class="text-xs text-slate-500 leading-relaxed">
-          Acesso exclusivo para colaboradores com e-mail<br />
-          <strong class="text-blue-700">@medic.com.br</strong> ou <strong class="text-blue-700">@surgilog.com.br</strong>
+          Informe seu e-mail para receber o código de acesso de 6 dígitos.
         </p>
       </div>
 
@@ -95,7 +94,7 @@
             type="email"
             required
             autocomplete="email"
-            placeholder="nome@medic.com.br ou nome@surgilog.com.br"
+            placeholder="Digite seu e-mail"
             class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
@@ -170,7 +169,7 @@
     const STORAGE_KEY_AUTH_TOKEN = "controle_fiscal_otp_token_v1";
     const STORAGE_KEY_AUTH_EMAIL = "controle_fiscal_otp_email_v1";
     const STORAGE_KEY_AUTH_EXP = "controle_fiscal_otp_exp_v1";
-    const DOMINIOS_LOGIN_PERMITIDOS = ["medic.com.br", "surgilog.com.br"];
+    const EMAILS_LOGIN_PERMITIDOS = ["controladoria@medic.com.br", "contabil4@medic.com.br", "controladoria3@medic.com.br", "controladoria8@medic.com.br", "auditoria@medic.com.br", "roberto.honegger@outlook.com", "controladoria4@medic.com.br", "fiscal2@medic.com.br", "contabil6@surgilog.com.br", "contabil6@medic.com.br", "controladoria5@medic.com.br"];
   </script>
 
   <!-- Cabeçalho com Degradê Azul Horizontal -->
@@ -689,9 +688,18 @@
  * Com autenticação própria por código de 6 dígitos no e-mail (@medic.com.br e @surgilog.com.br)
  * e sessão segura por token (7 dias).
  */
-const DOMINIOS_PERMITIDOS = [
-  'medic.com.br',
-  'surgilog.com.br'
+const EMAILS_PERMITIDOS = [
+  'controladoria@medic.com.br',
+  'contabil4@medic.com.br',
+  'controladoria3@medic.com.br',
+  'controladoria8@medic.com.br',
+  'auditoria@medic.com.br',
+  'roberto.honegger@outlook.com',
+  'controladoria4@medic.com.br',
+  'fiscal2@medic.com.br',
+  'contabil6@surgilog.com.br',
+  'contabil6@medic.com.br',
+  'controladoria5@medic.com.br'
 ];
 
 const TEMPO_EXPIRACAO_OTP_SEGUNDOS = 600; // 10 minutos no CacheService
@@ -725,7 +733,7 @@ function emailEhPermitido(email) {
   const partes = limpo.split('@');
   if (partes.length !== 2 || !partes[0]) return false;
   const dominio = partes[1];
-  return DOMINIOS_PERMITIDOS.indexOf(dominio) !== -1;
+  return EMAILS_PERMITIDOS.indexOf(limpo) !== -1;
 }
 
 function enviarCodigoOtp(emailRaw) {
@@ -734,7 +742,7 @@ function enviarCodigoOtp(emailRaw) {
     return responderJson({
       ok: false,
       authError: true,
-      error: 'Acesso permitido somente para e-mails @medic.com.br ou @surgilog.com.br.'
+      error: 'Acesso não autorizado para este e-mail.'
     });
   }
 
@@ -1668,7 +1676,7 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
 
       var tokenSessao = obterTokenSessaoValido();
       if (!tokenSessao) {
-        exibirTelaLogin("Entre com seu e-mail @medic.com.br ou @surgilog.com.br para visualizar as notas.", "info");
+        exibirTelaLogin("Informe seu e-mail para receber o código de 6 dígitos.", "info");
         statusEl.textContent = "Aguardando autenticação corporativa...";
         return;
       }
@@ -2370,9 +2378,8 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
 
     function emailCorporativoPermitido(email) {
       var limpo = String(email || "").trim().toLowerCase();
-      var partes = limpo.split("@");
-      if (partes.length !== 2 || !partes[0]) return false;
-      return DOMINIOS_LOGIN_PERMITIDOS.indexOf(partes[1]) !== -1;
+      if (!limpo || limpo.indexOf("@") === -1) return false;
+      return EMAILS_LOGIN_PERMITIDOS.indexOf(limpo) !== -1;
     }
 
     function mostrarMensagemLogin(msg, tipo) {
@@ -2457,7 +2464,7 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
 
       if (!emailCorporativoPermitido(email)) {
         mostrarMensagemLogin(
-          "Acesso negado: informe um e-mail corporativo terminado em @medic.com.br ou @surgilog.com.br.",
+          "Acesso não autorizado para este e-mail.",
           "error"
         );
         return;
