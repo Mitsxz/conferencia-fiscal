@@ -682,6 +682,30 @@
         </div>
       </div>
 
+      <!-- Barra Comparativa na Aba 2: Resumo Valor das Notas × Resumo Livro Fiscal (Empresa e Meses Selecionados) -->
+      <div id="barraResumoComparativoConferencia" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="rounded-xl border border-teal-300 bg-gradient-to-r from-teal-50 via-emerald-50/70 to-teal-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-[#0d7369] text-white">Resumo Valor das Notas</span>
+            <span id="escopoTotalSomadoConferencia" class="text-xs font-semibold text-slate-700">Selecione empresa e mês</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <span id="qtdNotasTotalSomadoConferencia" class="text-xs font-bold text-slate-600">0 nota(s)</span>
+            <span id="valorTotalSomadoConferencia" class="text-lg font-extrabold text-[#063f3a] font-mono">R$ 0,00</span>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50/60 to-orange-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-[#c9381c] text-white">Resumo Livro Fiscal</span>
+            <span id="escopoResumoLivroConferencia" class="text-xs font-semibold text-slate-700">Selecione empresa e mês</span>
+          </div>
+          <div id="conteudoResumoLivroConferencia" class="flex items-center gap-4">
+            <span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>
+          </div>
+        </div>
+      </div>
+
       <div class="surface-card rounded-xl overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white">
           <div class="flex flex-wrap items-center gap-2">
@@ -1069,8 +1093,10 @@
         </div>
 
         <div id="resumoEstruturaContabil" class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-          <span>Planilha contábil configurada. Clique em <strong>Sincronizar Planilha</strong> ou envie os extratos do Viman abaixo.</span>
+          <span>Planilha contábil + pasta Drive (<code>MANHÃ</code>) + planilhas extras configuradas. Clique em <strong>Sincronizar Planilha</strong> ou envie os extratos do Viman abaixo.</span>
         </div>
+
+        <div id="resumoFontesDriveContabil" class="hidden rounded-lg bg-teal-50/70 border border-teal-200 px-3.5 py-2 text-xs text-slate-700 space-y-1"></div>
 
         <!-- Upload de Extratos Viman -->
         <div class="border-t border-slate-200 pt-4 space-y-4">
@@ -5811,6 +5837,7 @@
         estado.empresasSelecionadas.add(emp);
       }
       sincronizarControlesEmpresa();
+      atualizarResumoComparativoConferencia();
     }
 
     function selecionarTodasEmpresas(marcar) {
@@ -5819,6 +5846,7 @@
         estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
       }
       sincronizarControlesEmpresa();
+      atualizarResumoComparativoConferencia();
     }
 
     function toggleMesConferencia(code) {
@@ -5828,6 +5856,7 @@
         estado.mesesSelecionados.add(code);
       }
       sincronizarControlesEmpresa();
+      atualizarResumoComparativoConferencia();
     }
 
     function selecionarTodosMeses(marcar) {
@@ -5836,6 +5865,7 @@
         MESES.forEach(function (m) { estado.mesesSelecionados.add(m.code); });
       }
       sincronizarControlesEmpresa();
+      atualizarResumoComparativoConferencia();
     }
 
     function renderizarBadgeStatus(nota) {
@@ -6291,8 +6321,66 @@
       });
 
       estado.resultadosConferencia = resultados;
+      atualizarResumoComparativoConferencia(notasBase);
       renderizarResultadoConferencia();
       mostrarAlerta("Conferência concluída: " + resultados.length + " registro(s) consolidado(s).", "success");
+    }
+
+    function atualizarResumoComparativoConferencia(notasBaseParam) {
+      var escopoNotasEl = document.getElementById("escopoTotalSomadoConferencia");
+      var qtdNotasEl = document.getElementById("qtdNotasTotalSomadoConferencia");
+      var valNotasEl = document.getElementById("valorTotalSomadoConferencia");
+      var escopoLivroEl = document.getElementById("escopoResumoLivroConferencia");
+      var conteudoLivroEl = document.getElementById("conteudoResumoLivroConferencia");
+      if (!escopoNotasEl || !qtdNotasEl || !valNotasEl || !escopoLivroEl || !conteudoLivroEl) return;
+
+      var arrEmp = Array.from(estado.empresasSelecionadas || []);
+      var arrMes = Array.from(estado.mesesSelecionados || []);
+
+      var notasAlvo = Array.isArray(notasBaseParam) ? notasBaseParam : estado.notas.filter(function (n) {
+        if (!n.ehEntradaDestinatario) return false;
+        var emp = String(n.empresa || "").trim().toUpperCase();
+        if (arrEmp.length > 0 && arrEmp.indexOf(emp) === -1) return false;
+        if (arrMes.length > 0) {
+          var mNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
+          if (mNota && arrMes.indexOf(mNota) === -1) return false;
+        }
+        return true;
+      });
+
+      var somaNotas = notasAlvo.reduce(function (acc, n) { return acc + Number(n.valor || 0); }, 0);
+      var rotEmp = arrEmp.length === 1 ? arrEmp[0] : (arrEmp.length > 1 ? (arrEmp.length + " empresas") : "Nenhuma empresa");
+      var rotMes = arrMes.length > 0 ? arrMes.join(", ") : "Todos os meses";
+      escopoNotasEl.textContent = rotEmp + " • Mês(es): " + rotMes;
+      qtdNotasEl.textContent = notasAlvo.length + " nota(s)";
+      valNotasEl.textContent = formatarMoeda(somaNotas);
+
+      if (arrEmp.length === 1 && arrMes.length >= 1) {
+        var empUnica = arrEmp[0];
+        var qtdLivro = 0;
+        var valorLivro = 0;
+        var achouAlgum = false;
+        arrMes.forEach(function (mc) {
+          var chave = chaveLivroEmpresaMes(empUnica, mc);
+          var liv = chave ? estado.livrosSalvos[chave] : null;
+          if (liv) {
+            achouAlgum = true;
+            qtdLivro += Number(liv.quantidade || 0);
+            valorLivro += Number(liv.valorTotal || 0);
+          }
+        });
+        escopoLivroEl.textContent = empUnica + " • Mês(es): " + arrMes.join(", ");
+        if (achouAlgum) {
+          conteudoLivroEl.innerHTML =
+            '<span class="text-xs font-bold text-[#9a2b15]">' + escapeHtml(String(qtdLivro)) + ' nota(s) no livro</span>' +
+            '<span class="text-lg font-extrabold text-[#6e1c0c] font-mono">' + escapeHtml(formatarMoeda(valorLivro)) + '</span>';
+        } else {
+          conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponivel</span>';
+        }
+      } else {
+        escopoLivroEl.textContent = arrEmp.length === 1 ? (arrEmp[0] + " • Selecione o mês") : "Selecione 1 empresa para ver o livro";
+        conteudoLivroEl.innerHTML = '<span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>';
+      }
     }
 
     function renderizarResultadoConferencia() {
@@ -7299,23 +7387,29 @@
 
     var CODE_GS_CONTABIL_TEMPLATE = [
       "// ============================================================================",
-      "// SURGILOG — WEB APP CONTÁBIL (CONFERÊNCIA VIMAN × PLANILHA BANCÁRIA)",
+      "// SURGILOG — WEB APP CONTÁBIL (CONFERÊNCIA EXTRATOS DRIVE + PLANILHAS × VIMAN)",
       "// ============================================================================",
-      "// Como implantar este script (em 1 minuto):",
-      "//  1. Abra a Planilha Contábil (com a conta que tem acesso a ela) e vá em:",
-      "//     Extensões > Apps Script.",
-      "//  2. Apague o que estiver no Code.gs, cole TODO este código e salve (Ctrl+S).",
+      "// Como implantar:",
+      "//  1. Abra a Planilha Contábil (na conta que tem acesso a ela e à pasta do Drive)",
+      "//     e vá em: Extensões > Apps Script.",
+      "//  2. Cole este código, salve (Ctrl+S) e rode 1x a função `autorizarPermissoesContabil`.",
       "//  3. Clique em \"Implantar\" > \"Nova implantação\":",
       "//     - Tipo: \"App da Web\"",
-      "//     - Executar como: \"Eu\" (sua conta que tem acesso à planilha contábil)",
+      "//     - Executar como: \"Eu\"",
       "//     - Quem pode acessar: \"Qualquer pessoa\"",
-      "//  4. Autorize as permissões quando o Google pedir e copie a URL \"/exec\" gerada.",
-      "//  5. No site, na aba CONTÁBIL (ou em Fonte de Dados / Apps Script), cole essa URL \"/exec\"!",
+      "//  4. Se quiser leitura por IA em PDFs escaneados da pasta MANHÃ, rode `configurarChaveApiContabil`.",
       "// ============================================================================",
       "",
       "const CONTABIL_CONFIG = {",
       "  ID_PLANILHA_PADRAO: \"1157wp6Ij2GYXhL49ExFfPMBycBjLd7K0bC6MI0neRuM\",",
       "  GID_PADRAO: 483380392,",
+      "  ID_PASTA_EXTRATOS_DRIVE: \"15kB1i4srGLQREYvLI2Ytgp-Vva338W7L\",",
+      "  SUBPASTA_PADRAO_DRIVE: \"MANHA\",",
+      "  IDS_PLANILHAS_EXTRATOS_EXTRAS: [",
+      "    \"1dK7Y2YrJpWNQ4CPH31WYEZA-40FEFqxGO7-OoyumP-Y\",",
+      "    \"1vZXKhmTejrtgdt6McRypmRDXn9tifq0aRl1w0Wjs7gM\"",
+      "  ],",
+      "  MODELO_IA: \"gemini-2.5-flash\",",
       "  EMAILS_PERMITIDOS: [",
       "    \"controladoria@medic.com.br\",",
       "    \"contabil4@medic.com.br\",",
@@ -7367,11 +7461,21 @@
       "  return CONTABIL_CONFIG.GID_PADRAO;",
       "}",
       "",
+      "function _extrairIdPastaDrive(idOuUrl) {",
+      "  const bruto = String(idOuUrl || \"\").trim();",
+      "  if (!bruto) return CONTABIL_CONFIG.ID_PASTA_EXTRATOS_DRIVE;",
+      "  const m = bruto.match(/\\/folders\\/([a-zA-Z0-9_-]+)/);",
+      "  if (m && m[1]) return m[1];",
+      "  if (/^[a-zA-Z0-9_-]{20,}$/.test(bruto)) return bruto;",
+      "  return CONTABIL_CONFIG.ID_PASTA_EXTRATOS_DRIVE;",
+      "}",
+      "",
       "function _normalizarEmpresaContabil(nome) {",
       "  let s = normalizar(nome || \"\").replace(/[^A-Z0-9 ]/g, \" \").replace(/\\s+/g, \" \").trim();",
       "  if (!s) return \"\";",
       "  const aliases = {",
       "    \"DMF MEDICAL\": \"DMF\",",
+      "    \"INSTITUTO DMF\": \"INSTITUTO DMF\",",
       "    \"ALPINE MEDICAL\": \"ALPINE\",",
       "    \"SALVADOR MED\": \"SALVADOR\",",
       "    \"ORTHOPRIME MATRIZ\": \"ORTHOPRIME\",",
@@ -7390,10 +7494,18 @@
       "  if ((a.includes(\"FILIAL\") && !b.includes(\"FILIAL\")) || (!a.includes(\"FILIAL\") && b.includes(\"FILIAL\"))) {",
       "    return false;",
       "  }",
+      "  if ((a.includes(\"INSTITUTO\") && !b.includes(\"INSTITUTO\")) || (!a.includes(\"INSTITUTO\") && b.includes(\"INSTITUTO\"))) {",
+      "    return false;",
+      "  }",
       "  return a.startsWith(b + \" \") || b.startsWith(a + \" \");",
       "}",
       "",
       "function _normalizarChaveDiaContabil(textoData) {",
+      "  if (textoData instanceof Date && !isNaN(textoData.getTime())) {",
+      "    const dd = (\"0\" + textoData.getDate()).slice(-2);",
+      "    const mm = (\"0\" + (textoData.getMonth() + 1)).slice(-2);",
+      "    return dd + \"/\" + mm;",
+      "  }",
       "  const s = String(textoData || \"\").trim();",
       "  if (!s) return \"\";",
       "  const mBr = s.match(/^(\\d{1,2})[\\/\\-](\\d{1,2})(?:[\\/\\-](\\d{2,4}))?$/);",
@@ -7422,6 +7534,19 @@
       "    }",
       "  }",
       "  return \"\";",
+      "}",
+      "",
+      "function _parseNumeroBrSeguro(val) {",
+      "  if (typeof val === \"number\") return isNaN(val) ? 0 : val;",
+      "  let s = String(val === null || val === undefined ? \"\" : val).replace(/[R$\\s]/g, \"\").trim();",
+      "  if (!s) return 0;",
+      "  if (s.includes(\",\")) {",
+      "    s = s.replace(/\\./g, \"\").replace(\",\", \".\");",
+      "  } else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(s)) {",
+      "    s = s.replace(/\\./g, \"\");",
+      "  }",
+      "  const n = parseFloat(s);",
+      "  return isNaN(n) ? 0 : n;",
       "}",
       "",
       "function _abrirPlanilhaEAbaContabil(dadosReq) {",
@@ -7480,7 +7605,6 @@
       "  const qtdLinhasCab = Math.min(6, lastRow);",
       "  const cabDados = aba.getRange(1, 1, qtdLinhasCab, lastCol).getDisplayValues();",
       "",
-      "  // 1. Detecta a linha de subcabeçalho que repete CP | CR | CONC (ex.: linha 1)",
       "  let idxLinhaSubCab = 0;",
       "  let melhorContagemCp = 0;",
       "  for (let r = 0; r < cabDados.length; r++) {",
@@ -7495,7 +7619,6 @@
       "    }",
       "  }",
       "",
-      "  // 2. Detecta a linha das datas (ex.: linha 2, mesclada acima/abaixo de CP | CR | CONC)",
       "  let idxLinhaDatas = idxLinhaSubCab + 1 < cabDados.length ? idxLinhaSubCab + 1 : idxLinhaSubCab;",
       "  const candidatasData = [idxLinhaSubCab + 1, idxLinhaSubCab - 1].filter(r => r >= 0 && r < cabDados.length);",
       "  let melhorDatas = -1;",
@@ -7510,7 +7633,6 @@
       "    }",
       "  });",
       "",
-      "  // 3. Mapeia cada bloco de 3 colunas (CP, CR, CONC) para sua data DD/MM",
       "  const dias = [];",
       "  const mapaDias = {};",
       "  let primeiraColCp = -1;",
@@ -7530,9 +7652,9 @@
       "        const infoDia = {",
       "          chaveDia: chaveDia,",
       "          dataExibicao: textoDataBruto || chaveDia,",
-      "          colCp: colCp + 1,     // 1-based",
-      "          colCr: colCr + 1,     // 1-based",
-      "          colConc: colConc + 1  // 1-based (último bloquinho do dia -> comentário)",
+      "          colCp: colCp + 1,",
+      "          colCr: colCr + 1,",
+      "          colConc: colConc + 1",
       "        };",
       "        dias.push(infoDia);",
       "        mapaDias[chaveDia] = infoDia;",
@@ -7540,13 +7662,11 @@
       "    }",
       "  }",
       "",
-      "  if (primeiraColCp === -1) primeiraColCp = 7; // fallback coluna H (índice 7)",
+      "  if (primeiraColCp === -1) primeiraColCp = 7;",
       "",
-      "  // Lê SOMENTE as colunas fixas à esquerda (A..G) para mapear as contas super rápido (evita ler milhares de células de dias!)",
       "  const larguraFixa = Math.max(primeiraColCp, Math.min(10, lastCol));",
       "  const dadosEsquerda = aba.getRange(1, 1, lastRow, larguraFixa).getDisplayValues();",
       "",
-      "  // 4. Mapeia colunas fixas à esquerda (Empresa, Tipo, Banco, Código Viman, Agência, Conta)",
       "  let colEmpresa = 0, colTipo = 1, colBanco = -1, colCodigo = -1, colAgencia = -1, colConta = -1;",
       "  for (let c = 0; c < primeiraColCp; c++) {",
       "    const cab = normalizar((linhaDt[c] || \"\") + \" \" + (linhaSub[c] || \"\")).trim();",
@@ -7558,9 +7678,9 @@
       "    else if (cab.includes(\"CONTA\")) colConta = c;",
       "  }",
       "",
-      "  if (colBanco === -1) colBanco = primeiraColCp >= 7 ? 3 : 2; // Coluna D no layout padrão (C oculta)",
-      "  if (colAgencia === -1 && primeiraColCp >= 6) colAgencia = 5; // Coluna F",
-      "  if (colConta === -1 && primeiraColCp >= 7) colConta = 6;   // Coluna G",
+      "  if (colBanco === -1) colBanco = primeiraColCp >= 7 ? 3 : 2;",
+      "  if (colAgencia === -1 && primeiraColCp >= 6) colAgencia = 5;",
+      "  if (colConta === -1 && primeiraColCp >= 7) colConta = 6;",
       "",
       "  const linhaInicioDados = Math.max(idxLinhaSubCab, idxLinhaDatas) + 1;",
       "  if (colCodigo === -1) {",
@@ -7582,7 +7702,6 @@
       "    if (colCodigo === -1 && colBanco + 1 < primeiraColCp) colCodigo = colBanco + 1;",
       "  }",
       "",
-      "  // 5. Coleta todas as linhas de contas bancárias por empresa",
       "  const contas = [];",
       "  const empresasSet = new Set();",
       "  let ultimaEmpresa = \"\";",
@@ -7636,10 +7755,276 @@
       "  };",
       "}",
       "",
+      "// ============================================================================",
+      "// LEITURA DOS EXTRATOS DO FINANCEIRO NO DRIVE (PASTA MANHÃ) E PLANILHAS EXTRAS",
+      "// ============================================================================",
+      "function _localizarPastaManhaDrive(idPastaRaiz) {",
+      "  const raiz = DriveApp.getFolderById(idPastaRaiz);",
+      "  const subpastas = raiz.getFolders();",
+      "  while (subpastas.hasNext()) {",
+      "    const f = subpastas.next();",
+      "    const nNorm = normalizar(f.getName()).trim();",
+      "    if (nNorm === \"MANHA\" || nNorm.indexOf(\"MANHA\") === 0) {",
+      "      return f;",
+      "    }",
+      "  }",
+      "  return raiz;",
+      "}",
+      "",
+      "function _parseNomeArquivoExtratoDrive(nomeArq) {",
+      "  // Ex.: \"ALLIVIA HUMANIZACAO CIRURGICA - ITAU - 0035506-2.pdf\"",
+      "  const limpo = String(nomeArq || \"\").replace(/\\.[^.]+$/, \"\").trim();",
+      "  const partes = limpo.split(/\\s+-\\s+/).map(p => p.trim()).filter(Boolean);",
+      "  let empresa = \"\";",
+      "  let banco = \"\";",
+      "  let conta = \"\";",
+      "  if (partes.length >= 3) {",
+      "    empresa = partes[0].toUpperCase();",
+      "    banco = partes[1].toUpperCase();",
+      "    conta = partes.slice(2).join(\" - \").trim();",
+      "  } else if (partes.length === 2) {",
+      "    empresa = partes[0].toUpperCase();",
+      "    banco = partes[1].toUpperCase();",
+      "  } else {",
+      "    empresa = limpo.toUpperCase();",
+      "  }",
+      "  return { empresa: empresa, banco: banco, conta: conta, nomeOriginal: nomeArq };",
+      "}",
+      "",
+      "function _extrairMovimentosDeTextoExtrato(textoBruto, metaArq) {",
+      "  const linhas = String(textoBruto || \"\")",
+      "    .replace(/\\r/g, \"\")",
+      "    .split(\"\\n\")",
+      "    .map(l => l.replace(/\\s+/g, \" \").trim())",
+      "    .filter(Boolean);",
+      "",
+      "  const movs = [];",
+      "  let ultimaData = \"\";",
+      "",
+      "  for (let i = 0; i < linhas.length; i++) {",
+      "    const ln = linhas[i];",
+      "    if (/SALDO\\s+(ANTERIOR|INICIAL|FINAL|TOTAL|BLOQUEADO|DISPONIVEL)/i.test(normalizar(ln))) continue;",
+      "",
+      "    const mDt = ln.match(/^(\\d{2}\\/\\d{2}(?:\\/\\d{2,4})?)\\b/);",
+      "    if (mDt) {",
+      "      ultimaData = mDt[1];",
+      "    }",
+      "    const chaveDia = _normalizarChaveDiaContabil(ultimaData);",
+      "    if (!chaveDia) continue;",
+      "",
+      "    // Procura valores monetários no formato brasileiro (-1.234,56 ou 1.234,56 ou 1234,56)",
+      "    const valsMatches = [];",
+      "    const reVal = /([+\\-]?R?\\$?\\s*\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+,\\d{2})([DC+-]?)/g;",
+      "    let mV;",
+      "    while ((mV = reVal.exec(ln)) !== null) {",
+      "      const brutoNum = mV[1].replace(/[R$\\s]/g, \"\");",
+      "      const sufixo = (mV[2] || \"\").toUpperCase();",
+      "      let num = _parseNumeroBrSeguro(brutoNum);",
+      "      if (sufixo === \"D\" || sufixo === \"-\") num = -Math.abs(num);",
+      "      else if (sufixo === \"C\" || sufixo === \"+\") num = Math.abs(num);",
+      "      valsMatches.push({ valor: num, texto: mV[1].trim(), idx: mV.index, len: mV[0].length });",
+      "    }",
+      "",
+      "    if (valsMatches.length === 0) continue;",
+      "",
+      "    // Se houver 2 ou mais valores na linha (ex.: Movimento e Saldo), pega o movimento (ou penúltimo se o último for saldo)",
+      "    const escolhido = valsMatches.length >= 2 && !/SALDO/i.test(normalizar(ln))",
+      "      ? valsMatches[valsMatches.length - 2]",
+      "      : valsMatches[0];",
+      "",
+      "    let desc = ln",
+      "      .replace(/^(\\d{2}\\/\\d{2}(?:\\/\\d{2,4})?)\\s*/, \"\")",
+      "      .replace(escolhido.texto, \"\")",
+      "      .replace(/\\s+/g, \" \")",
+      "      .trim();",
+      "",
+      "    movs.push({",
+      "      chaveDia: chaveDia,",
+      "      empresa: metaArq.empresa,",
+      "      banco: metaArq.banco,",
+      "      conta: metaArq.conta,",
+      "      arquivo: metaArq.nomeOriginal,",
+      "      descricao: desc,",
+      "      valor: escolhido.valor",
+      "    });",
+      "  }",
+      "  return movs;",
+      "}",
+      "",
+      "function _lerExtratosPdfDaPastaManha(idPastaRaiz) {",
+      "  const extratosPdf = [];",
+      "  let pastaManha;",
+      "  try {",
+      "    pastaManha = _localizarPastaManhaDrive(idPastaRaiz);",
+      "  } catch (e) {",
+      "    return { ok: false, error: \"Pasta do Drive inacessível: \" + e.message, arquivos: [] };",
+      "  }",
+      "",
+      "  const arquivos = pastaManha.getFiles();",
+      "  const chaveIa = PropertiesService.getScriptProperties().getProperty(\"GEMINI_API_KEY\") || \"\";",
+      "",
+      "  while (arquivos.hasNext()) {",
+      "    const arq = arquivos.next();",
+      "    if (arq.isTrashed()) continue;",
+      "    const nome = arq.getName();",
+      "    const mime = arq.getMimeType() || \"\";",
+      "    if (mime.indexOf(\"pdf\") === -1 && !/\\.pdf$/i.test(nome)) continue;",
+      "",
+      "    const meta = _parseNomeArquivoExtratoDrive(nome);",
+      "    let textoExtraido = \"\";",
+      "",
+      "    // 1. Tenta extrair texto nativo convertendo PDF temporariamente para Google Doc via Drive API v2/v3 se disponível",
+      "    try {",
+      "      const blob = arq.getBlob();",
+      "      if (typeof Drive !== \"undefined\" && Drive.Files && typeof Drive.Files.insert === \"function\") {",
+      "        const docTemp = Drive.Files.insert(",
+      "          { title: nome + \"_OCR_TEMP\", mimeType: \"application/vnd.google-apps.document\" },",
+      "          blob,",
+      "          { ocr: true }",
+      "        );",
+      "        if (docTemp && docTemp.id) {",
+      "          textoExtraido = DocumentApp.openById(docTemp.id).getBody().getText();",
+      "          DriveApp.getFileById(docTemp.id).setTrashed(true);",
+      "        }",
+      "      }",
+      "    } catch (eOcr) {}",
+      "",
+      "    // 2. Fallback por Gemini multimodal se houver chave configurada e texto nativo vier vazio",
+      "    if (!textoExtraido && chaveIa) {",
+      "      try {",
+      "        const bytes = arq.getBlob().getBytes();",
+      "        if (bytes.length <= 15 * 1024 * 1024) {",
+      "          const resp = UrlFetchApp.fetch(",
+      "            \"https://generativelanguage.googleapis.com/v1beta/models/\" + CONTABIL_CONFIG.MODELO_IA + \":generateContent\",",
+      "            {",
+      "              method: \"post\",",
+      "              contentType: \"application/json\",",
+      "              headers: { \"x-goog-api-key\": chaveIa },",
+      "              muteHttpExceptions: true,",
+      "              payload: JSON.stringify({",
+      "                contents: [{",
+      "                  parts: [",
+      "                    { text: \"Extraia todos os lançamentos bancários deste extrato em linhas no formato: DD/MM | DESCRICAO | VALOR_COM_SINAL (ex: -1250.00 ou 3500.00). Ignore linhas de saldo inicial/final.\" },",
+      "                    { inline_data: { mime_type: \"application/pdf\", data: Utilities.base64Encode(bytes) } }",
+      "                  ]",
+      "                }],",
+      "                generationConfig: { temperature: 0 }",
+      "              })",
+      "            }",
+      "          );",
+      "          if (resp.getResponseCode() === 200) {",
+      "            const env = JSON.parse(resp.getContentText());",
+      "            const txt = env && env.candidates && env.candidates[0] && env.candidates[0].content &&",
+      "              env.candidates[0].content.parts && env.candidates[0].content.parts[0] && env.candidates[0].content.parts[0].text;",
+      "            if (txt) textoExtraido = txt;",
+      "          }",
+      "        }",
+      "      } catch (eIa) {}",
+      "    }",
+      "",
+      "    const movs = _extrairMovimentosDeTextoExtrato(textoExtraido, meta);",
+      "    extratosPdf.push({",
+      "      nomeArquivo: nome,",
+      "      empresa: meta.empresa,",
+      "      banco: meta.banco,",
+      "      conta: meta.conta,",
+      "      textoExtraido: textoExtraido,",
+      "      movimentos: movs",
+      "    });",
+      "  }",
+      "",
+      "  return {",
+      "    ok: true,",
+      "    pastaNome: pastaManha.getName(),",
+      "    arquivos: extratosPdf",
+      "  };",
+      "}",
+      "",
+      "function _lerPlanilhasExtrasContabil() {",
+      "  const planilhasLidas = [];",
+      "  const ids = CONTABIL_CONFIG.IDS_PLANILHAS_EXTRATOS_EXTRAS || [];",
+      "",
+      "  for (let p = 0; p < ids.length; p++) {",
+      "    const idPlan = ids[p];",
+      "    try {",
+      "      const ss = SpreadsheetApp.openById(idPlan);",
+      "      const abas = ss.getSheets();",
+      "      const movsPlan = [];",
+      "",
+      "      abas.forEach(aba => {",
+      "        const lastRow = aba.getLastRow();",
+      "        const lastCol = aba.getLastColumn();",
+      "        if (lastRow < 2 || lastCol < 2) return;",
+      "        const dados = aba.getRange(1, 1, lastRow, lastCol).getDisplayValues();",
+      "        const cab = (dados[0] || []).map(c => normalizar(c).trim());",
+      "",
+      "        let colData = cab.findIndex(h => h.includes(\"DATA\"));",
+      "        let colDesc = cab.findIndex(h => h.includes(\"DESCRICAO\") || h.includes(\"HISTORICO\"));",
+      "        let colBanco = cab.findIndex(h => h.includes(\"BANCO\"));",
+      "        let colEnt = cab.findIndex(h => h.includes(\"ENTRADA\"));",
+      "        let colSai = cab.findIndex(h => h.includes(\"SAIDA\"));",
+      "        let colVal = cab.findIndex(h => h === \"VALOR\" || h.includes(\"VALOR\"));",
+      "",
+      "        if (colData === -1) colData = 0;",
+      "        if (colDesc === -1) colDesc = 1;",
+      "",
+      "        for (let r = 1; r < dados.length; r++) {",
+      "          const ln = dados[r];",
+      "          const chaveDia = _normalizarChaveDiaContabil(ln[colData]);",
+      "          if (!chaveDia) continue;",
+      "",
+      "          let valor = 0;",
+      "          if (colEnt !== -1 && colSai !== -1) {",
+      "            const ent = Math.abs(_parseNumeroBrSeguro(ln[colEnt]));",
+      "            const sai = Math.abs(_parseNumeroBrSeguro(ln[colSai]));",
+      "            if (ent > 0 && sai === 0) valor = ent;",
+      "            else if (sai > 0 && ent === 0) valor = -sai;",
+      "            else if (colVal !== -1) valor = _parseNumeroBrSeguro(ln[colVal]);",
+      "          } else if (colVal !== -1) {",
+      "            valor = _parseNumeroBrSeguro(ln[colVal]);",
+      "          }",
+      "",
+      "          if (!valor) continue;",
+      "",
+      "          const bancoLinha = colBanco !== -1 ? String(ln[colBanco] || \"\").trim() : aba.getName();",
+      "          const descLinha = colDesc !== -1 ? String(ln[colDesc] || \"\").replace(/\\s+/g, \" \").trim() : \"\";",
+      "",
+      "          movsPlan.push({",
+      "            chaveDia: chaveDia,",
+      "            banco: bancoLinha,",
+      "            abaOrigem: aba.getName(),",
+      "            descricao: descLinha,",
+      "            valor: valor",
+      "          });",
+      "        }",
+      "      });",
+      "",
+      "      planilhasLidas.push({",
+      "        idPlanilha: idPlan,",
+      "        titulo: ss.getName(),",
+      "        movimentos: movsPlan",
+      "      });",
+      "    } catch (e) {",
+      "      planilhasLidas.push({",
+      "        idPlanilha: idPlan,",
+      "        titulo: idPlan,",
+      "        error: e && e.message ? e.message : String(e),",
+      "        movimentos: []",
+      "      });",
+      "    }",
+      "  }",
+      "",
+      "  return planilhasLidas;",
+      "}",
+      "",
       "function _carregarPlanilhaContabil(dadosReq) {",
       "  try {",
       "    const ctx = _abrirPlanilhaEAbaContabil(dadosReq || {});",
       "    const mapeamento = _mapearAbaConferenciaContabil(ctx.aba);",
+      "    const idPasta = _extrairIdPastaDrive(dadosReq.idPastaDrive || dadosReq.urlPastaDrive);",
+      "    const driveRes = _lerExtratosPdfDaPastaManha(idPasta);",
+      "    const planilhasExtras = _lerPlanilhasExtrasContabil();",
+      "",
       "    return _respostaJson({",
       "      ok: true,",
       "      idPlanilha: ctx.idPlanilha,",
@@ -7649,7 +8034,9 @@
       "      abas: ctx.abas,",
       "      empresas: mapeamento.empresas,",
       "      dias: mapeamento.dias,",
-      "      contas: mapeamento.contas",
+      "      contas: mapeamento.contas,",
+      "      driveExtratos: driveRes,",
+      "      planilhasExtras: planilhasExtras",
       "    });",
       "  } catch (err) {",
       "    return _respostaJson({",
@@ -7836,6 +8223,30 @@
       "  }",
       "}",
       "",
+      "function configurarChaveApiContabil() {",
+      "  try {",
+      "    const ui = SpreadsheetApp.getUi();",
+      "    const r = ui.prompt(\"Chave da API Gemini (PDFs Drive)\", \"Cole a chave da API do Google (opcional, para ler PDFs escaneados da pasta MANHÃ):\", ui.ButtonSet.OK_CANCEL);",
+      "    if (r.getSelectedButton() !== ui.Button.OK) return;",
+      "    const k = r.getResponseText().trim();",
+      "    if (!k) return ui.alert(\"Nenhuma chave informada.\");",
+      "    PropertiesService.getScriptProperties().setProperty(\"GEMINI_API_KEY\", k);",
+      "    ui.alert(\"Chave salva nas Propriedades do Script Contábil.\");",
+      "  } catch (e) {}",
+      "}",
+      "",
+      "function autorizarPermissoesContabil() {",
+      "  const ctx = _abrirPlanilhaEAbaContabil({});",
+      "  const map = _mapearAbaConferenciaContabil(ctx.aba);",
+      "  const pastaManha = _localizarPastaManhaDrive(CONTABIL_CONFIG.ID_PASTA_EXTRATOS_DRIVE);",
+      "  const msg = \"Conectado à planilha \\\"\" + ctx.ss.getName() + \"\\\" (Aba: \" + ctx.aba.getName() + \") com \" +",
+      "    map.empresas.length + \" empresa(s), \" + map.contas.length + \" conta(s) e \" + map.dias.length + \" dia(s). Pasta Drive: \\\"\" + pastaManha.getName() + \"\\\".\";",
+      "  Logger.log(msg);",
+      "  try {",
+      "    SpreadsheetApp.getUi().alert(\"✅ Tudo pronto!\", msg + \"\\n\\nAgora vá em Implantar > Nova implantação > App da Web (Executar como: Eu | Quem pode acessar: Qualquer pessoa)!\", SpreadsheetApp.getUi().ButtonSet.OK);",
+      "  } catch (e) {}",
+      "}",
+      "",
       "function _rotearRequisicaoContabil(params, postBodyObj) {",
       "  const dadosReq = Object.assign({}, params || {}, postBodyObj || {});",
       "  const emailUsuario = String(dadosReq.email || \"\").trim().toLowerCase();",
@@ -7889,19 +8300,9 @@
       "  try {",
       "    SpreadsheetApp.getUi()",
       "      .createMenu(\"🏦 Automação Contábil (Viman)\")",
-      "      .addItem(\"✅ Testar e Autorizar Planilha Contábil\", \"autorizarPermissoesContabil\")",
+      "      .addItem(\"✅ Testar e Autorizar Planilha + Drive\", \"autorizarPermissoesContabil\")",
+      "      .addItem(\"🔑 Configurar chave da API (PDFs Drive)\", \"configurarChaveApiContabil\")",
       "      .addToUi();",
-      "  } catch (e) {}",
-      "}",
-      "",
-      "function autorizarPermissoesContabil() {",
-      "  const ctx = _abrirPlanilhaEAbaContabil({});",
-      "  const map = _mapearAbaConferenciaContabil(ctx.aba);",
-      "  const msg = \"Conectado à planilha \\\"\" + ctx.ss.getName() + \"\\\" (Aba: \" + ctx.aba.getName() + \") com \" +",
-      "    map.empresas.length + \" empresa(s), \" + map.contas.length + \" conta(s) e \" + map.dias.length + \" dia(s).\";",
-      "  Logger.log(msg);",
-      "  try {",
-      "    SpreadsheetApp.getUi().alert(\"✅ Tudo pronto!\", msg + \"\\n\\nAgora vá em Implantar > Nova implantação > App da Web (Executar como: Eu | Quem pode acessar: Qualquer pessoa) e cole a URL /exec no site!\", SpreadsheetApp.getUi().ButtonSet.OK);",
       "  } catch (e) {}",
       "}"
     ].join("\n");
@@ -8121,6 +8522,22 @@
         estadoContabil.empresasPlanilha = Array.isArray(json.empresas) ? json.empresas : [];
         estadoContabil.diasPlanilha = Array.isArray(json.dias) ? json.dias : [];
         estadoContabil.contasPlanilha = Array.isArray(json.contas) ? json.contas : [];
+        estadoContabil.driveExtratos = (json.driveExtratos && Array.isArray(json.driveExtratos.arquivos)) ? json.driveExtratos.arquivos : [];
+        estadoContabil.planilhasExtras = Array.isArray(json.planilhasExtras) ? json.planilhasExtras : [];
+
+        var fontesBox = document.getElementById("resumoFontesDriveContabil");
+        if (fontesBox) {
+          var qtdMovsDrive = estadoContabil.driveExtratos.reduce(function (acc, a) {
+            return acc + (Array.isArray(a.movimentos) ? a.movimentos.length : 0);
+          }, 0);
+          var qtdMovsExtras = estadoContabil.planilhasExtras.reduce(function (acc, p) {
+            return acc + (Array.isArray(p.movimentos) ? p.movimentos.length : 0);
+          }, 0);
+          fontesBox.classList.remove("hidden");
+          fontesBox.innerHTML =
+            '<div><strong>Pasta Drive (MANHÃ):</strong> ' + estadoContabil.driveExtratos.length + ' arquivo(s) PDF lido(s) (' + qtdMovsDrive + ' lançamento(s) extraído(s)).</div>' +
+            '<div><strong>Planilhas Extras (DMF / RELLIF):</strong> ' + estadoContabil.planilhasExtras.length + ' planilha(s) lida(s) (' + qtdMovsExtras + ' lançamento(s) extraído(s)).</div>';
+        }
 
         if (json.abaAtiva && json.abaAtiva.gid !== undefined) {
           estadoContabil.gidSelecionado = String(json.abaAtiva.gid);
@@ -8679,6 +9096,82 @@
           }
         });
       });
+
+      // 5b. Cruzamento com Extratos Bancários do Drive (pasta MANHÃ) e Planilhas Extras (DMF / RELLIF)
+      var extratosExternos = [];
+      (estadoContabil.driveExtratos || []).forEach(function (arqD) {
+        (arqD.movimentos || []).forEach(function (mExt) {
+          extratosExternos.push({
+            empresa: mExt.empresa || arqD.empresa || "",
+            banco: mExt.banco || arqD.banco || "",
+            conta: mExt.conta || arqD.conta || "",
+            chaveDia: mExt.chaveDia || "",
+            descricao: mExt.descricao || "",
+            valor: Number(mExt.valor || 0),
+            casado: false
+          });
+        });
+      });
+      (estadoContabil.planilhasExtras || []).forEach(function (plE) {
+        var empPl = normalizarTextoSimples(plE.titulo || "").includes("RELLIF") ? "RELLIF" : "INSTITUTO DMF";
+        (plE.movimentos || []).forEach(function (mP) {
+          extratosExternos.push({
+            empresa: empPl,
+            banco: mP.banco || "",
+            conta: "",
+            chaveDia: mP.chaveDia || "",
+            descricao: mP.descricao || "",
+            valor: Number(mP.valor || 0),
+            casado: false
+          });
+        });
+      });
+
+      if (extratosExternos.length > 0) {
+        estadoContabil.arquivosViman.forEach(function (arqV) {
+          var contasEmpV = estadoContabil.contasPlanilha.filter(function (c) {
+            return empresasEquivalentesFront(c.empresa, arqV.empresa);
+          });
+
+          arqV.movimentos.forEach(function (mV) {
+            if (!mV.valor) return;
+            // Verifica se existe extrato externo para esta empresa neste dia
+            var candExtEmp = extratosExternos.filter(function (ex) {
+              return ex.chaveDia === mV.chaveDia && empresasEquivalentesFront(ex.empresa, arqV.empresa);
+            });
+            if (candExtEmp.length === 0) return;
+
+            var contaPlan = contasEmpV.find(function (c) { return c.codigoViman === mV.codigo; }) || null;
+            var contaNumLimpo = contaPlan ? String(contaPlan.conta || "").replace(/\D/g, "") : "";
+            var bancoPlanNorm = contaPlan ? normalizarTextoSimples(contaPlan.banco).split(" ")[0] : normalizarTextoSimples(mV.nomeBanco).split(" ")[0];
+
+            var candMesmoBanco = candExtEmp.filter(function (ex) {
+              var exContaLimpa = String(ex.conta || "").replace(/\D/g, "");
+              if (contaNumLimpo && exContaLimpa && (contaNumLimpo.includes(exContaLimpa) || exContaLimpa.includes(contaNumLimpo))) {
+                return true;
+              }
+              var exBancoNorm = normalizarTextoSimples(ex.banco).split(" ")[0];
+              return bancoPlanNorm && exBancoNorm && (bancoPlanNorm.includes(exBancoNorm) || exBancoNorm.includes(bancoPlanNorm));
+            });
+
+            if (candMesmoBanco.length === 0) return;
+
+            // Tenta casar pelo mesmo valor no dia (com pequena tolerância de centavos)
+            var idxPar = -1;
+            for (var pIdx = 0; pIdx < candMesmoBanco.length; pIdx++) {
+              if (!candMesmoBanco[pIdx].casado && Math.abs(Number(candMesmoBanco[pIdx].valor) - Number(mV.valor)) <= 0.02) {
+                idxPar = pIdx;
+                break;
+              }
+            }
+            if (idxPar !== -1) {
+              candMesmoBanco[idxPar].casado = true;
+            } else {
+              registrarProblemaMov(mV, resumirFaturaOuHistoricoParaComentario(mV));
+            }
+          });
+        });
+      }
 
       // 6. Cruzamento de ADTO / Adiantamentos entre Empresas do Grupo
       if (chkAdto) {
