@@ -1432,6 +1432,77 @@
       "  return s.replace(/\\D/g, \"\");",
       "}",
       "",
+      "function _normalizarDataCelulaPainel(val, chave) {",
+      "  const s = String(val || \"\").trim();",
+      "  if (s) {",
+      "    // Caso a célula esteja formatada como número serial do Excel/Sheets (ex.: \"46.329\" ou \"46329\" -> 03/11/2026)",
+      "    const limpoSerial = s.replace(/\\./g, \"\").replace(\",\", \".\");",
+      "    if (/^\\d{5}(?:\\.\\d+)?$/.test(limpoSerial)) {",
+      "      const dias = Math.floor(parseFloat(limpoSerial));",
+      "      if (dias >= 38000 && dias <= 55000) {",
+      "        const dt = new Date(Date.UTC(1899, 11, 30) + dias * 86400000);",
+      "        const dd = (\"0\" + dt.getUTCDate()).slice(-2);",
+      "        const mm = (\"0\" + (dt.getUTCMonth() + 1)).slice(-2);",
+      "        const yyyy = dt.getUTCFullYear();",
+      "        return dd + \"/\" + mm + \"/\" + yyyy;",
+      "      }",
+      "    }",
+      "    return s;",
+      "  }",
+      "  return \"\";",
+      "}",
+      "",
+      "function _classificarCorFundoLinha(fundosLinha, idx) {",
+      "  if (!fundosLinha || !fundosLinha.length) return { corCodigo: \"\", statusInferido: \"\", corHex: \"\" };",
+      "  const colsTeste = [0, idx.nota, idx.chave, idx.status].filter((c, i, a) => c >= 0 && c < fundosLinha.length && a.indexOf(c) === i);",
+      "  for (let k = 0; k < colsTeste.length; k++) {",
+      "    const hex = String(fundosLinha[colsTeste[k]] || \"#ffffff\").trim().toLowerCase();",
+      "    if (!hex || hex === \"#ffffff\" || hex === \"white\") continue;",
+      "    const m = hex.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/);",
+      "    if (!m) continue;",
+      "    const r = parseInt(m[1], 16), g = parseInt(m[2], 16), b = parseInt(m[3], 16);",
+      "    // Ignora cinza muito claro de tabela zebrada (R≈G≈B >= 235)",
+      "    if (Math.max(r, g, b) - Math.min(r, g, b) <= 8 && Math.min(r, g, b) >= 232) continue;",
+      "",
+      "    // Vermelho / Rosa (ex.: #ea9999, #f4cccc, #e06666) -> Desconsiderada na Planilha",
+      "    if (hex === \"#ea9999\" || hex === \"#f4cccc\" || hex === \"#e06666\" || (r > g + 22 && r > b + 15 && g < 215)) {",
+      "      return { corCodigo: \"VERMELHO\", statusInferido: \"🔴 Desconsiderada (Pintada na Planilha)\", corHex: hex };",
+      "    }",
+      "    // Verde (ex.: #d9ead3, #b6d7a8, #93c47d, #b7e1cd) -> Conferida / Localizada na Planilha",
+      "    if (hex === \"#d9ead3\" || hex === \"#b6d7a8\" || hex === \"#93c47d\" || hex === \"#b7e1cd\" || (g > r + 12 && g >= b)) {",
+      "      return { corCodigo: \"VERDE\", statusInferido: \"🟢 Conferida na Planilha\", corHex: hex };",
+      "    }",
+      "    // Laranja / Amarelo (ex.: #fce5cd, #fff2cc, #ffe599, #f9cb9c) -> Pendente / Em análise",
+      "    if (hex === \"#fce5cd\" || hex === \"#fff2cc\" || hex === \"#ffe599\" || hex === \"#f9cb9c\" || (r > 220 && g > 175 && b < 218)) {",
+      "      return { corCodigo: \"AMARELO\", statusInferido: \"🟡 Pendente na Planilha\", corHex: hex };",
+      "    }",
+      "    // Azul / Lilás / Outras cores manuais de conferência (ex.: #cfe2f3, #d9d2e9) -> Conferida na Planilha",
+      "    return { corCodigo: \"VERDE\", statusInferido: \"🟢 Conferida na Planilha\", corHex: hex };",
+      "  }",
+      "  return { corCodigo: \"\", statusInferido: \"\", corHex: \"\" };",
+      "}",
+      "",
+      "function _extrairUrlCelula(textoVisivel, formulaStr, richVal) {",
+      "  const s = String(textoVisivel || \"\").trim();",
+      "  if (/^https?:\\/\\//i.test(s)) return s;",
+      "  if (formulaStr) {",
+      "    const mH = String(formulaStr).match(/HYPERLINK\\s*\\(\\s*\"([^\"]+)\"/i) || String(formulaStr).match(/\"(https?:\\/\\/[^\"]+)\"/i);",
+      "    if (mH && mH[1]) return mH[1].trim();",
+      "  }",
+      "  if (richVal) {",
+      "    try {",
+      "      const uDireta = richVal.getLinkUrl();",
+      "      if (uDireta) return uDireta.trim();",
+      "      const runs = richVal.getRuns();",
+      "      for (let i = 0; i < runs.length; i++) {",
+      "        const uRun = runs[i].getLinkUrl();",
+      "        if (uRun) return uRun.trim();",
+      "      }",
+      "    } catch (e) {}",
+      "  }",
+      "  return s;",
+      "}",
+      "",
       "function _coletarNotasParaPainel() {",
       "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
       "  carregarRegistro();",
@@ -1448,9 +1519,19 @@
       "    const lastCol = aba.getLastColumn();",
       "    if (lastRow < 2 || lastCol < 1) return;",
       "",
-      "    const dados = aba.getDataRange().getDisplayValues();",
+      "    const range = aba.getDataRange();",
+      "    const dados = range.getDisplayValues();",
+      "    const fundos = range.getBackgrounds();",
+      "    const formulas = range.getFormulas();",
       "    const idx = mapearColunasDaAba(dados, empCfg);",
       "    const ehSurgilog = (empCfg.nome === \"SURGILOG\");",
+      "",
+      "    // Lê links clicáveis (RichText / chips do Drive) apenas das colunas de anexo e pasta (muito rápido)",
+      "    let richAnexo = null, richPasta = null;",
+      "    try {",
+      "      if (idx.anexo !== -1) richAnexo = aba.getRange(1, idx.anexo + 1, dados.length, 1).getRichTextValues();",
+      "      if (idx.pasta !== -1) richPasta = aba.getRange(1, idx.pasta + 1, dados.length, 1).getRichTextValues();",
+      "    } catch (e) {}",
       "",
       "    for (let r = 1; r < dados.length; r++) {",
       "      const linha = dados[r];",
@@ -1459,20 +1540,28 @@
       "      const notaCru = idx.nota !== -1 ? String(linha[idx.nota] || \"\").trim() : \"\";",
       "      const fornecedorCru = idx.nome !== -1 ? String(linha[idx.nome] || \"\").trim() : \"\";",
       "      const cfopLimpo = idx.cfop !== -1 ? formatarCfopCelula(linha[idx.cfop]) : \"\";",
-      "      const dataStr = idx.data !== -1 ? String(linha[idx.data] || \"\").trim() : \"\";",
-      "      const valorNum = idx.valor !== -1 ? parseValorBR(linha[idx.valor]) : 0;",
-      "      const statusOriginal = idx.status !== -1 ? String(linha[idx.status] || \"\").trim() : \"\";",
-      "      const urlArquivo = idx.anexo !== -1 ? String(linha[idx.anexo] || \"\").trim() : \"\";",
-      "      const urlPasta = idx.pasta !== -1 ? String(linha[idx.pasta] || \"\").trim() : \"\";",
       "      const cnpjForn = idx.cnpj !== -1 ? String(linha[idx.cnpj] || \"\").replace(/\\D/g, \"\") : \"\";",
+      "      const valorNum = idx.valor !== -1 ? parseValorBR(linha[idx.valor]) : 0;",
       "",
       "      const infoChave = extrairChaveDaLinha(linha, idx);",
       "      const chave = infoChave.chave || \"\";",
+      "      const dataStr = idx.data !== -1 ? _normalizarDataCelulaPainel(linha[idx.data], chave) : \"\";",
       "      const numero = notaCru.split(\"/\")[0].replace(/[^\\w\\d]/g, \"\").trim() ||",
       "        (chave.length === 44 ? String(parseInt(chave.substring(25, 34), 10)) : \"\");",
       "      const numSemZeros = numero.replace(/\\D/g, \"\").replace(/^0+/, \"\") || numero;",
       "",
       "      if (!numero && !chave && !fornecedorCru && !valorNum) continue;",
+      "",
+      "      const statusCelula = idx.status !== -1 ? String(linha[idx.status] || \"\").trim() : \"\";",
+      "      const infoCor = _classificarCorFundoLinha(fundos[r], idx);",
+      "      const statusOriginal = statusCelula || infoCor.statusInferido || \"\";",
+      "",
+      "      const urlArquivo = idx.anexo !== -1",
+      "        ? _extrairUrlCelula(linha[idx.anexo], formulas[r] && formulas[r][idx.anexo], richAnexo && richAnexo[r] && richAnexo[r][0])",
+      "        : \"\";",
+      "      const urlPasta = idx.pasta !== -1",
+      "        ? _extrairUrlCelula(linha[idx.pasta], formulas[r] && formulas[r][idx.pasta], richPasta && richPasta[r] && richPasta[r][0])",
+      "        : \"\";",
       "",
       "      const ids = idsDaNota(chave, numSemZeros, cnpjForn, fornecedorCru);",
       "      const regMatch = obterDocumento(ids);",
@@ -1497,6 +1586,8 @@
       "        valor: isNaN(valorNum) ? 0 : valorNum,",
       "        statusOriginal: statusOriginal,",
       "        statusFiscal: statusOriginal,",
+      "        corPlanilha: infoCor.corCodigo,",
+      "        corHexPlanilha: infoCor.corHex,",
       "        urlArquivo: arqFinal,",
       "        urlPasta: pastaFinal,",
       "        linkDrive: linkDrive,",
@@ -4409,6 +4500,23 @@
       return !limpo || /^[-—]+$/.test(limpo) || /^sem\s*status$/i.test(limpo) || /^n[aã]o\s*definido$/i.test(limpo);
     }
 
+    function normalizarDataSerialBr(dataRaw) {
+      var s = String(dataRaw || "").trim();
+      if (!s) return "";
+      var limpoSerial = s.replace(/\./g, "").replace(",", ".");
+      if (/^\d{5}(?:\.\d+)?$/.test(limpoSerial)) {
+        var dias = Math.floor(parseFloat(limpoSerial));
+        if (dias >= 38000 && dias <= 55000) {
+          var dt = new Date(Date.UTC(1899, 11, 30) + dias * 86400000);
+          var dd = ("0" + dt.getUTCDate()).slice(-2);
+          var mm = ("0" + (dt.getUTCMonth() + 1)).slice(-2);
+          var yyyy = dt.getUTCFullYear();
+          return dd + "/" + mm + "/" + yyyy;
+        }
+      }
+      return s;
+    }
+
     function normalizarNota(n, idx) {
       var empresaUpper = String(n.empresa || "").trim().toUpperCase();
       var chRaw = String(n.chave || "").trim();
@@ -4433,9 +4541,12 @@
       else if (ehLinkDanfe(rawLink)) urlDanfe = rawLink;
 
       var statusOriginal = String(n.statusOriginal || n.statusFiscal || "").trim();
+      var corPlanilha = String(n.corPlanilha || "").trim().toUpperCase();
       var achouEmailPorStatus = /achou\s*e-?mail/i.test(statusOriginal) || Boolean(urlEmail);
       var veioDoGmail = /gmail/i.test(statusOriginal) || /gmail/i.test(String(n.statusFiscal || ""));
-      var semDefinicao = !temDrive && !achouEmailPorStatus && !urlDanfe && ehStatusSemDefinicao(statusOriginal);
+      var conferidaVerde = corPlanilha === "VERDE" || /^🟢/.test(statusOriginal) || /conferida\s*na\s*planilha/i.test(statusOriginal);
+      var pendenteAmarelo = corPlanilha === "AMARELO" && ehStatusSemDefinicao(statusOriginal);
+      var semDefinicao = !temDrive && !achouEmailPorStatus && !urlDanfe && !conferidaVerde && !pendenteAmarelo && corPlanilha !== "VERMELHO" && ehStatusSemDefinicao(statusOriginal);
 
       var statusCor = "VERMELHO";
       var statusExibicao = "";
@@ -4449,10 +4560,18 @@
             ? statusOriginal.replace(/^[🔴🟠🟡🟢🤖⚠️⚪]+\s*/, "🟢 ")
             : "🟢 Localizada no Drive";
         }
+      } else if (conferidaVerde && !/desconsider/i.test(statusOriginal)) {
+        statusCor = "VERDE";
+        var limpoVerde = statusOriginal.replace(/^[🔴🟠🟡🟢🤖⚠️⚪]+\s*/, "").split("|")[0].trim();
+        statusExibicao = "🟢 " + (limpoVerde || "Conferida na Planilha");
       } else if (achouEmailPorStatus) {
         statusCor = "AMARELO";
         if (!urlDanfe) urlDanfe = "https://consultadanfe.com/";
         statusExibicao = "🟡 Achou e-mail, nota não validada";
+      } else if (pendenteAmarelo) {
+        statusCor = "AMARELO";
+        if (!urlDanfe) urlDanfe = "https://consultadanfe.com/";
+        statusExibicao = "🟡 Pendente na Planilha";
       } else if (semDefinicao) {
         statusCor = "BRANCO";
         statusExibicao = "⚪ Não definido";
@@ -4461,8 +4580,8 @@
         if (!urlDanfe && /consulta\s*danfe/i.test(statusOriginal)) {
           urlDanfe = "https://consultadanfe.com/";
         }
-        if (/desconsider/i.test(statusOriginal)) {
-          statusExibicao = "🔴 Não localizada (Desconsiderada)";
+        if (/desconsider/i.test(statusOriginal) || corPlanilha === "VERMELHO") {
+          statusExibicao = "🔴 Desconsiderada (Planilha)";
         } else if (statusOriginal) {
           var limpoSt = statusOriginal.replace(/^[🔴🟠🟡🟢🤖⚠️⚪]+\s*/, "").split("|")[0].trim();
           statusExibicao = "🔴 " + (limpoSt || "Não localizada");
@@ -4483,7 +4602,7 @@
       }
 
       var ehEntrada = verificarEntradaDestinatario(n, empresaUpper, cfopResolvido, chDig);
-      var dataFinal = String(n.data || n.dataFormatada || "").trim();
+      var dataFinal = normalizarDataSerialBr(n.data || n.dataFormatada || "");
 
       return Object.assign({}, n, {
         id: n.id || ((empresaUpper || "NOTA") + "_" + (idx + 1)),
