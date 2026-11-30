@@ -4,9 +4,97 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SurgiLog — Controle Fiscal &amp; Conferência Fiscal</title>
-  <link id="dynamicFavicon" rel="icon" href="static/favicon.png" />
-  <link id="dynamicShortcutFavicon" rel="shortcut icon" href="static/favicon.png" />
-  <link id="dynamicAppleIcon" rel="apple-touch-icon" href="static/favicon.png" />
+  <script>
+    window.SURGILOG_FAVICON_DATA_URI = "data:image/png;base64," + [
+      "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",
+      "AElFTkSuQmCC"
+    ].join('');
+    (function () {
+      var href = window.SURGILOG_FAVICON_DATA_URI;
+      ["icon", "shortcut icon", "apple-touch-icon"].forEach(function (rel) {
+        var link = document.createElement("link");
+        link.rel = rel;
+        if (rel !== "apple-touch-icon") link.type = "image/png";
+        link.href = href;
+        document.head.appendChild(link);
+      });
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -5261,39 +5349,22 @@
     });
 
     var SURGILOG_LOGO_DATA_URI = "";
-    var SURGILOG_FAVICON_DATA_URI = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="%230d8a7c"/><text x="60" y="94" font-family="Arial,sans-serif" font-size="84" font-weight="900" text-anchor="middle" fill="white">S</text><circle cx="100" cy="30" r="12" fill="%23e03e1a"/><circle cx="100" cy="30" r="5" fill="%230d8a7c"/></svg>';
 
     function aplicarFaviconSurgiLog(urlIcone) {
-      var linkFav = document.getElementById("dynamicFavicon");
-      var linkShort = document.getElementById("dynamicShortcutFavicon");
-      var linkApple = document.getElementById("dynamicAppleIcon");
-      if (linkFav) { linkFav.removeAttribute("type"); linkFav.href = urlIcone; }
-      if (linkShort) { linkShort.removeAttribute("type"); linkShort.href = urlIcone; }
-      if (linkApple) { linkApple.href = urlIcone; }
-    }
-
-    function aplicarLogoSurgiLog(urlLogo) {
-      document.querySelectorAll('img[alt="Logo"]').forEach(function (img) {
-        if (img.getAttribute("src") !== urlLogo) {
-          img.src = urlLogo;
-        }
-        img.style.display = "";
+      if (!urlIcone) return;
+      var antigos = document.head.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]');
+      antigos.forEach(function (el) { el.parentNode.removeChild(el); });
+      ["icon", "shortcut icon", "apple-touch-icon"].forEach(function (rel) {
+        var link = document.createElement("link");
+        link.rel = rel;
+        if (rel !== "apple-touch-icon") link.type = "image/png";
+        link.href = urlIcone;
+        document.head.appendChild(link);
       });
-      var fb1 = document.getElementById("headerLogoFallback");
-      var fb2 = document.getElementById("modalLogoFallback");
-      var fb0 = document.getElementById("loginLogoFallback");
-      if (fb0) fb0.style.display = "none";
-      if (fb1) fb1.style.display = "none";
-      if (fb2) fb2.style.display = "none";
     }
 
     function configurarFaviconELogo() {
-      var favTester = new Image();
-      favTester.onload = function () { aplicarFaviconSurgiLog("static/favicon.png"); };
-      favTester.onerror = function () {
-        if (SURGILOG_FAVICON_DATA_URI) aplicarFaviconSurgiLog(SURGILOG_FAVICON_DATA_URI);
-      };
-      favTester.src = "static/favicon.png";
+      aplicarFaviconSurgiLog(window.SURGILOG_FAVICON_DATA_URI);
     }
 
     var emailPendenteOtp = "";
