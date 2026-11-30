@@ -170,6 +170,7 @@
     const STORAGE_KEY_AUTH_EMAIL = "controle_fiscal_otp_email_v1";
     const STORAGE_KEY_AUTH_EXP = "controle_fiscal_otp_exp_v1";
     const STORAGE_KEY_VERIFICACOES = "controle_fiscal_verificacoes_v1";
+    const STORAGE_KEY_LIVROS_FISCAIS = "controle_fiscal_livros_salvos_v1";
     const EMAILS_LOGIN_PERMITIDOS = ["controladoria@medic.com.br", "contabil4@medic.com.br", "controladoria3@medic.com.br", "controladoria8@medic.com.br", "auditoria@medic.com.br", "roberto.honegger@outlook.com", "controladoria4@medic.com.br", "fiscal2@medic.com.br", "contabil6@surgilog.com.br", "contabil6@medic.com.br", "controladoria5@medic.com.br"];
   </script>
 
@@ -660,18 +661,31 @@
               <option value="X">Somente Erradas (✕ / X)</option>
               <option value="SEM">Sem marcação</option>
             </select>
-            <div class="md:col-span-4">
-            <div id="barraTotalSomadoFiltro" class="sticky top-[112px] z-20 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-indigo-600 text-white">Resumo Valor das Notas</span>
-                <span id="escopoTotalSomadoFiltro" class="text-xs font-semibold text-slate-700">Todas as empresas • Todos os meses</span>
-              </div>
-              <div class="flex items-center gap-4">
-                <span id="qtdNotasTotalSomadoFiltro" class="text-xs font-bold text-slate-600">0 nota(s)</span>
-                <span id="valorTotalSomadoFiltro" class="text-lg font-extrabold text-indigo-900 font-mono">R$ 0,00</span>
-              </div>
+          </div>
+        </div>
+
+        <div id="barraResumoComparativoVerificadas" class="sticky top-[112px] z-20 grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+          <div id="barraTotalSomadoFiltro" class="rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-indigo-600 text-white">Resumo Valor das Notas</span>
+              <span id="escopoTotalSomadoFiltro" class="text-xs font-semibold text-slate-700">Todas as empresas • Todos os meses</span>
+            </div>
+            <div class="flex items-center gap-4">
+              <span id="qtdNotasTotalSomadoFiltro" class="text-xs font-bold text-slate-600">0 nota(s)</span>
+              <span id="valorTotalSomadoFiltro" class="text-lg font-extrabold text-indigo-900 font-mono">R$ 0,00</span>
             </div>
           </div>
+
+          <div id="barraResumoLivroSalvo" class="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 via-cyan-50 to-sky-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-sky-700 text-white">Resumo Livro Fiscal</span>
+              <span id="escopoResumoLivroSalvo" class="text-xs font-semibold text-slate-700">Selecione empresa e mês</span>
+            </div>
+            <div id="conteudoResumoLivroSalvo" class="flex items-center gap-4">
+              <span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>
+            </div>
+          </div>
+        </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
@@ -1745,6 +1759,7 @@ function mapearColunas(cabecalho) {
       mesesSelecionados: new Set(["01", "02", "11"]),
       resultadosConferencia: [],
       verificacoesNotas: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_VERIFICACOES) || "{}") || {}; } catch (e) { return {}; } })(),
+      livrosSalvos: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_LIVROS_FISCAIS) || "{}") || {}; } catch (e) { return {}; } })(),
       modo: localStorage.getItem(STORAGE_KEY_MODE) || "webapp",
       webappUrl: localStorage.getItem(STORAGE_KEY_URL) || FIXED_WEBAPP_URL
     };
@@ -2397,6 +2412,66 @@ function mapearColunas(cabecalho) {
       return itens;
     }
 
+    function chaveLivroEmpresaMes(empresa, mesCode) {
+      var empUpper = String(empresa || "").trim().toUpperCase();
+      var mCode = String(mesCode || "").trim().padStart(2, "0");
+      if (!empUpper || !mCode || mCode === "00") return "";
+      return empUpper + "::" + mCode;
+    }
+
+    function persistirLivrosSalvos() {
+      try {
+        localStorage.setItem(STORAGE_KEY_LIVROS_FISCAIS, JSON.stringify(estado.livrosSalvos));
+      } catch (e) {}
+    }
+
+    function salvarLivrosNoArmazenamento(itensLivro, empresasAlvo, mesesAlvo) {
+      if (!Array.isArray(itensLivro) || itensLivro.length === 0) return;
+      var arrEmp = Array.from(empresasAlvo || []);
+      var arrMes = Array.from(mesesAlvo || []);
+      var grupos = {};
+
+      itensLivro.forEach(function (item) {
+        var empItem = String(item.empresa || (arrEmp.length === 1 ? arrEmp[0] : "")).trim().toUpperCase();
+        var mesItem = extrairMesDaData(item.data) || (arrMes.length === 1 ? arrMes[0] : "");
+        if (!empItem || !mesItem) return;
+        var chave = chaveLivroEmpresaMes(empItem, mesItem);
+        if (!chave) return;
+        if (!grupos[chave]) {
+          grupos[chave] = {
+            empresa: empItem,
+            mes: mesItem,
+            atualizadoEm: new Date().toISOString(),
+            itens: []
+          };
+        }
+        grupos[chave].itens.push({
+          numero: item.numero || "",
+          chave: item.chave || "",
+          data: item.data || "",
+          valor: Number(item.valor || 0),
+          raw: item.raw || ""
+        });
+      });
+
+      var chavesGrupos = Object.keys(grupos);
+      if (chavesGrupos.length === 0) return;
+
+      chavesGrupos.forEach(function (chave) {
+        var g = grupos[chave];
+        var totalValor = g.itens.reduce(function (acc, it) { return acc + Number(it.valor || 0); }, 0);
+        estado.livrosSalvos[chave] = {
+          empresa: g.empresa,
+          mes: g.mes,
+          atualizadoEm: g.atualizadoEm,
+          quantidade: g.itens.length,
+          valorTotal: totalValor,
+          itens: g.itens
+        };
+      });
+      persistirLivrosSalvos();
+    }
+
     function executarConferencia() {
       var empresasAlvo = estado.empresasSelecionadas;
       var mesesAlvo = estado.mesesSelecionados;
@@ -2418,7 +2493,10 @@ function mapearColunas(cabecalho) {
         return true;
       });
 
-      var itensLivro = parsearLivroFiscal(textoLivro).filter(function (item) {
+      var todosItensLivro = parsearLivroFiscal(textoLivro);
+      salvarLivrosNoArmazenamento(todosItensLivro, empresasAlvo, mesesAlvo);
+
+      var itensLivro = todosItensLivro.filter(function (item) {
         if (item.empresa && !empresasAlvo.has(item.empresa)) return false;
         if (mesesAlvo.size > 0 && item.data) {
           var mesItem = extrairMesDaData(item.data);
@@ -3142,6 +3220,25 @@ function mapearColunas(cabecalho) {
       }
       if (qtdEl) qtdEl.textContent = notasParaResumo.length + (temFiltroData ? " certa(s)" : " nota(s)");
       if (valEl) valEl.textContent = formatarMoeda(somaFiltrada);
+
+      var escopoLivroEl = document.getElementById("escopoResumoLivroSalvo");
+      var conteudoLivroEl = document.getElementById("conteudoResumoLivroSalvo");
+      if (escopoLivroEl && conteudoLivroEl) {
+        var chaveLivro = chaveLivroEmpresaMes(empresa, mesVerif);
+        var livroEncontrado = chaveLivro ? estado.livrosSalvos[chaveLivro] : null;
+        if (!empresa || !mesVerif) {
+          escopoLivroEl.textContent = (empresa || "Todas as empresas") + " • " + (mesVerif ? ("Mês " + mesVerif) : "Selecione o mês");
+          conteudoLivroEl.innerHTML = '<span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>';
+        } else if (livroEncontrado) {
+          escopoLivroEl.textContent = empresa + " • Mês " + mesVerif;
+          conteudoLivroEl.innerHTML =
+            '<span class="text-xs font-bold text-sky-800">' + escapeHtml(String(livroEncontrado.quantidade || 0)) + ' nota(s) no livro</span>' +
+            '<span class="text-lg font-extrabold text-sky-950 font-mono">' + escapeHtml(formatarMoeda(livroEncontrado.valorTotal || 0)) + '</span>';
+        } else {
+          escopoLivroEl.textContent = empresa + " • Mês " + mesVerif;
+          conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponivel</span>';
+        }
+      }
 
       document.getElementById("contadorResultadosVerificadas").textContent =
         "Exibindo " + filtradas.length + " de " + baseNotas.length + " notas";
