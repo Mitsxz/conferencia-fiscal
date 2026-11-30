@@ -26,16 +26,6 @@
       background: linear-gradient(90deg, #064e46 0%, #0d7a6f 35%, #128c7e 52%, #c9401e 82%, #e04819 100%);
       box-shadow: 0 10px 28px -6px rgba(6, 58, 52, 0.42);
     }
-    .logo-badge-header {
-      background: rgba(5, 32, 29, 0.55);
-      border: 1px solid rgba(94, 234, 212, 0.28);
-      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.18);
-    }
-    .logo-badge-login {
-      background: linear-gradient(145deg, #062f2b 0%, #0b4a44 100%);
-      border: 1px solid rgba(45, 212, 191, 0.35);
-      box-shadow: 0 8px 20px -4px rgba(6, 46, 43, 0.35);
-    }
     .surface-card {
       background-color: #ffffff;
       border: 1px solid rgba(148, 163, 184, 0.55);
@@ -74,14 +64,14 @@
   >
     <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/30 max-w-md w-full p-7 sm:p-8 space-y-6">
       <div class="text-center space-y-2">
-        <div class="w-full max-w-[330px] h-24 px-4 py-2 mx-auto rounded-2xl logo-badge-login flex items-center justify-center overflow-hidden">
+        <div class="w-full max-w-[330px] h-24 mx-auto flex items-center justify-center">
           <img
             src="static/logo.png"
             alt="Logo"
-            class="w-full h-full object-contain drop-shadow-sm"
+            class="w-full h-full object-contain drop-shadow-md"
             onerror="this.style.display='none'; document.getElementById('loginLogoFallback').style.display='flex';"
           />
-          <span id="loginLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-teal-300 font-extrabold text-xl tracking-wide">
+          <span id="loginLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-[#0d7369] font-extrabold text-2xl tracking-wide">
             SurgiLog
           </span>
         </div>
@@ -188,14 +178,14 @@
   <header class="header-pika border-b border-teal-400/25 sticky top-0 z-40">
     <div class="max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-4">
-        <div class="h-14 sm:h-16 w-[220px] sm:w-[275px] md:w-[310px] px-3 py-1.5 rounded-xl logo-badge-header flex items-center justify-center overflow-hidden shrink-0">
+        <div class="h-14 sm:h-16 w-[220px] sm:w-[275px] md:w-[310px] flex items-center justify-center shrink-0">
           <img
             src="static/logo.png"
             alt="Logo"
-            class="w-full h-full object-contain"
+            class="w-full h-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
             onerror="this.style.display='none'; document.getElementById('headerLogoFallback').style.display='flex';"
           />
-          <span id="headerLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-teal-200 font-extrabold text-base tracking-wide">
+          <span id="headerLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-teal-200 font-extrabold text-lg tracking-wide">
             SurgiLog
           </span>
         </div>
@@ -778,14 +768,14 @@
     <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-xl">
       <div class="flex items-start justify-between gap-4">
         <div class="flex items-center gap-3.5">
-          <div class="h-12 w-[185px] px-2.5 py-1 rounded-xl logo-badge-login flex items-center justify-center overflow-hidden shrink-0">
+          <div class="h-12 w-[185px] flex items-center justify-center shrink-0">
             <img
               src="static/logo.png"
               alt="Logo"
-              class="w-full h-full object-contain"
+              class="w-full h-full object-contain drop-shadow-sm"
               onerror="this.style.display='none'; document.getElementById('modalLogoFallback').style.display='flex';"
             />
-            <span id="modalLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-teal-200 font-bold text-xs">
+            <span id="modalLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-[#0d7369] font-extrabold text-sm">
               SurgiLog
             </span>
           </div>
