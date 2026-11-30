@@ -262,6 +262,8 @@
     const STORAGE_KEY_LIVROS_FISCAIS = "controle_fiscal_livros_salvos_v1";
     const STORAGE_KEY_SETOR_ATIVO = "surgilog_setor_ativo_v1";
     const STORAGE_KEY_PLANILHA_CONTABIL = "surgilog_planilha_contabil_url_v1";
+    const STORAGE_KEY_CONTABIL_WEBAPP_URL = "surgilog_contabil_webapp_url_v2";
+    const FIXED_CONTABIL_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwm5Pp_3em7CxPFvoPRHn-DQJ47nowB8HQfg21pdQTECzVWrD13HI6T19XMEVCFVbFo/exec";
     const DEFAULT_CONTABIL_SHEET_URL = "https://docs.google.com/spreadsheets/d/1157wp6Ij2GYXhL49ExFfPMBycBjLd7K0bC6MI0neRuM/edit?gid=483380392#gid=483380392";
     const EMAILS_LOGIN_PERMITIDOS = ["controladoria@medic.com.br", "contabil4@medic.com.br", "controladoria3@medic.com.br", "controladoria8@medic.com.br", "auditoria@medic.com.br", "roberto.honegger@outlook.com", "controladoria4@medic.com.br", "fiscal2@medic.com.br", "contabil6@surgilog.com.br", "contabil6@medic.com.br", "controladoria5@medic.com.br"];
   </script>
@@ -1009,7 +1011,7 @@
         </div>
       </div>
 
-      <!-- Painel 1: Planilha de Conferência Contábil + Importação de Extratos Viman -->
+      <!-- Painel 1: Conexão Web App Contábil + Planilha de Conferência + Extratos Viman -->
       <div class="surface-card rounded-xl p-5 space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
           <div class="lg:col-span-6">
@@ -1306,14 +1308,14 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <label for="inputWebAppUrl" class="block text-xs font-semibold text-slate-700">
-              URL do Web App (/exec)
+              URL do Web App FISCAL (/exec)
             </label>
             <button
               id="btnRestaurarUrlPadrao"
               type="button"
               class="text-xs text-[#0d7369] hover:underline cursor-pointer"
             >
-              Restaurar link padrão fixo
+              Restaurar link padrão Fiscal
             </button>
           </div>
           <input
@@ -1322,22 +1324,52 @@
             class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono"
           />
         </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="inputWebAppContabilModal" class="block text-xs font-semibold text-slate-700">
+              URL do Web App CONTÁBIL (/exec — Projeto Separado da Planilha Contábil)
+            </label>
+            <button
+              type="button"
+              onclick="document.getElementById('inputWebAppContabilModal').value = FIXED_CONTABIL_WEBAPP_URL;"
+              class="text-xs text-[#0d7369] hover:underline cursor-pointer"
+            >
+              Restaurar link padrão Contábil
+            </button>
+          </div>
+          <input
+            id="inputWebAppContabilModal"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono"
+          />
+        </div>
       </div>
 
       <div class="space-y-2">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-700">
-            Código Code.gs para o Apps Script da Planilha
+            Códigos Code.gs para o Apps Script
           </span>
-          <button
-            id="btnCopiarCodeGs"
-            type="button"
-            class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer"
-          >
-            Copiar Code.gs
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnCopiarCodeGs"
+              type="button"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer"
+            >
+              Copiar Code.gs FISCAL
+            </button>
+            <button
+              type="button"
+              onclick="copiarCodeGsContabil()"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md bg-teal-100 hover:bg-teal-200 text-teal-950 cursor-pointer"
+            >
+              Copiar Code.gs CONTÁBIL
+            </button>
+          </div>
         </div>
-        <pre id="preCodeGs" class="rounded-xl bg-slate-900 text-slate-100 p-3 text-xs overflow-x-auto max-h-60"></pre>
+        <pre id="preCodeGs" class="rounded-xl bg-slate-900 text-slate-100 p-3 text-xs overflow-x-auto max-h-52"></pre>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -6361,7 +6393,13 @@
     }
 
     // Eventos
-    document.getElementById("btnAtualizarDados").addEventListener("click", carregarDadosPlanilha);
+    document.getElementById("btnAtualizarDados").addEventListener("click", function () {
+      if (typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo === "contabil") {
+        carregarEstruturaPlanilhaContabil(false);
+      } else {
+        carregarDadosPlanilha();
+      }
+    });
     document.getElementById("filtroBuscaNotas").addEventListener("input", renderizarNotasPlanilha);
     document.getElementById("filtroEmpresaNotas").addEventListener("change", renderizarNotasPlanilha);
     document.getElementById("filtroStatusFiscalNotas").addEventListener("change", function (e) {
@@ -6445,6 +6483,8 @@
     document.getElementById("btnAbrirFonteDados").addEventListener("click", function () {
       document.getElementById("selectModoFonte").value = estado.modo;
       document.getElementById("inputWebAppUrl").value = estado.webappUrl || FIXED_WEBAPP_URL;
+      var inpContModal = document.getElementById("inputWebAppContabilModal");
+      if (inpContModal) inpContModal.value = estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "";
       modal.classList.remove("hidden");
     });
     document.getElementById("btnFecharModal").addEventListener("click", function () {
@@ -6467,12 +6507,24 @@
     document.getElementById("btnSalvarFonteDados").addEventListener("click", function () {
       var novoModo = document.getElementById("selectModoFonte").value;
       var novaUrl = (document.getElementById("inputWebAppUrl").value || FIXED_WEBAPP_URL).trim();
+      var inpContModal = document.getElementById("inputWebAppContabilModal");
+      var novaUrlCont = (inpContModal ? String(inpContModal.value || "").trim() : "") || FIXED_CONTABIL_WEBAPP_URL;
+
       estado.modo = novoModo;
       estado.webappUrl = novaUrl;
       localStorage.setItem(STORAGE_KEY_MODE, novoModo);
       localStorage.setItem(STORAGE_KEY_URL, novaUrl);
+
+      estadoContabil.webappUrlContabil = novaUrlCont;
+      localStorage.setItem(STORAGE_KEY_CONTABIL_WEBAPP_URL, novaUrlCont);
+      var inpInline = document.getElementById("inputWebAppContabilInline");
+      if (inpInline) inpInline.value = novaUrlCont;
+
       modal.classList.add("hidden");
       carregarDadosPlanilha();
+      if (novaUrlCont && estadoContabil.setorAtivo === "contabil") {
+        carregarEstruturaPlanilhaContabil();
+      }
     });
 
     var SURGILOG_LOGO_DATA_URI = "";
@@ -6684,6 +6736,9 @@
 
         ocultarTelaLogin(json.email || emailPendenteOtp);
         carregarDadosPlanilha();
+        if (estadoContabil.setorAtivo === "contabil") {
+          carregarEstruturaPlanilhaContabil(true);
+        }
       } catch (err) {
         mostrarMensagemLogin(err.message || "Não foi possível validar o código.", "error");
       } finally {
@@ -6723,6 +6778,9 @@
       if (tokenValido && emailSalvo) {
         ocultarTelaLogin(emailSalvo);
         carregarDadosPlanilha();
+        if (estadoContabil.setorAtivo === "contabil" && !estadoContabil.planilhaCarregada && !estadoContabil.carregandoPlanilha) {
+          carregarEstruturaPlanilhaContabil(true);
+        }
       } else if (estado.modo === "demo") {
         ocultarTelaLogin("Modo Demonstração");
         carregarDadosPlanilha();
@@ -7239,9 +7297,619 @@
       "MEDFACTOR", "SURGILOG", "SALVADOR", "ALPINE", "RENOVA", "MEDIC", "AVANT", "DMF", "DNA"
     ];
 
+    var CODE_GS_CONTABIL_TEMPLATE = [
+      "// ============================================================================",
+      "// SURGILOG — WEB APP CONTÁBIL (CONFERÊNCIA VIMAN × PLANILHA BANCÁRIA)",
+      "// ============================================================================",
+      "// Como implantar este script (em 1 minuto):",
+      "//  1. Abra a Planilha Contábil (com a conta que tem acesso a ela) e vá em:",
+      "//     Extensões > Apps Script.",
+      "//  2. Apague o que estiver no Code.gs, cole TODO este código e salve (Ctrl+S).",
+      "//  3. Clique em \"Implantar\" > \"Nova implantação\":",
+      "//     - Tipo: \"App da Web\"",
+      "//     - Executar como: \"Eu\" (sua conta que tem acesso à planilha contábil)",
+      "//     - Quem pode acessar: \"Qualquer pessoa\"",
+      "//  4. Autorize as permissões quando o Google pedir e copie a URL \"/exec\" gerada.",
+      "//  5. No site, na aba CONTÁBIL (ou em Fonte de Dados / Apps Script), cole essa URL \"/exec\"!",
+      "// ============================================================================",
+      "",
+      "const CONTABIL_CONFIG = {",
+      "  ID_PLANILHA_PADRAO: \"1157wp6Ij2GYXhL49ExFfPMBycBjLd7K0bC6MI0neRuM\",",
+      "  GID_PADRAO: 483380392,",
+      "  EMAILS_PERMITIDOS: [",
+      "    \"controladoria@medic.com.br\",",
+      "    \"contabil4@medic.com.br\",",
+      "    \"controladoria3@medic.com.br\",",
+      "    \"controladoria8@medic.com.br\",",
+      "    \"auditoria@medic.com.br\",",
+      "    \"roberto.honegger@outlook.com\",",
+      "    \"controladoria4@medic.com.br\",",
+      "    \"fiscal2@medic.com.br\",",
+      "    \"contabil6@surgilog.com.br\",",
+      "    \"contabil6@medic.com.br\",",
+      "    \"controladoria5@medic.com.br\"",
+      "  ]",
+      "};",
+      "",
+      "function _respostaJson(obj) {",
+      "  return ContentService",
+      "    .createTextOutput(JSON.stringify(obj))",
+      "    .setMimeType(ContentService.MimeType.JSON);",
+      "}",
+      "",
+      "function normalizar(t) {",
+      "  return String(t || \"\").toUpperCase().normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\");",
+      "}",
+      "",
+      "function _emailAutorizado(emailRaw) {",
+      "  const limpo = String(emailRaw || \"\").trim().toLowerCase();",
+      "  if (!limpo || limpo.indexOf(\"@\") === -1) return false;",
+      "  return CONTABIL_CONFIG.EMAILS_PERMITIDOS.indexOf(limpo) !== -1;",
+      "}",
+      "",
+      "function _extrairIdPlanilhaContabil(idOuUrl) {",
+      "  const bruto = String(idOuUrl || \"\").trim();",
+      "  if (!bruto) return CONTABIL_CONFIG.ID_PLANILHA_PADRAO;",
+      "  const m = bruto.match(/\\/spreadsheets\\/d\\/([a-zA-Z0-9_-]+)/);",
+      "  if (m && m[1]) return m[1];",
+      "  if (/^[a-zA-Z0-9_-]{20,}$/.test(bruto)) return bruto;",
+      "  return CONTABIL_CONFIG.ID_PLANILHA_PADRAO;",
+      "}",
+      "",
+      "function _extrairGidUrlContabil(idOuUrl, gidExplicito) {",
+      "  if (gidExplicito !== undefined && gidExplicito !== null && String(gidExplicito).trim() !== \"\") {",
+      "    const n = parseInt(String(gidExplicito).trim(), 10);",
+      "    if (!isNaN(n)) return n;",
+      "  }",
+      "  const bruto = String(idOuUrl || \"\").trim();",
+      "  const m = bruto.match(/[?#&]gid=(\\d+)/);",
+      "  if (m && m[1]) return parseInt(m[1], 10);",
+      "  return CONTABIL_CONFIG.GID_PADRAO;",
+      "}",
+      "",
+      "function _normalizarEmpresaContabil(nome) {",
+      "  let s = normalizar(nome || \"\").replace(/[^A-Z0-9 ]/g, \" \").replace(/\\s+/g, \" \").trim();",
+      "  if (!s) return \"\";",
+      "  const aliases = {",
+      "    \"DMF MEDICAL\": \"DMF\",",
+      "    \"ALPINE MEDICAL\": \"ALPINE\",",
+      "    \"SALVADOR MED\": \"SALVADOR\",",
+      "    \"ORTHOPRIME MATRIZ\": \"ORTHOPRIME\",",
+      "    \"ORTHOPRIME FILIAL\": \"ORTHOPRIME FILIAL\",",
+      "    \"SURGILOG MATRIZ\": \"SURGILOG\"",
+      "  };",
+      "  if (aliases[s]) return aliases[s];",
+      "  return s;",
+      "}",
+      "",
+      "function _empresasEquivalentesContabil(empPlanilha, empExtrato) {",
+      "  const a = _normalizarEmpresaContabil(empPlanilha);",
+      "  const b = _normalizarEmpresaContabil(empExtrato);",
+      "  if (!a || !b) return false;",
+      "  if (a === b) return true;",
+      "  if ((a.includes(\"FILIAL\") && !b.includes(\"FILIAL\")) || (!a.includes(\"FILIAL\") && b.includes(\"FILIAL\"))) {",
+      "    return false;",
+      "  }",
+      "  return a.startsWith(b + \" \") || b.startsWith(a + \" \");",
+      "}",
+      "",
+      "function _normalizarChaveDiaContabil(textoData) {",
+      "  const s = String(textoData || \"\").trim();",
+      "  if (!s) return \"\";",
+      "  const mBr = s.match(/^(\\d{1,2})[\\/\\-](\\d{1,2})(?:[\\/\\-](\\d{2,4}))?$/);",
+      "  if (mBr) {",
+      "    const dd = (\"0\" + parseInt(mBr[1], 10)).slice(-2);",
+      "    const mm = (\"0\" + parseInt(mBr[2], 10)).slice(-2);",
+      "    if (parseInt(dd, 10) >= 1 && parseInt(dd, 10) <= 31 && parseInt(mm, 10) >= 1 && parseInt(mm, 10) <= 12) {",
+      "      return dd + \"/\" + mm;",
+      "    }",
+      "  }",
+      "  const mIso = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);",
+      "  if (mIso) {",
+      "    return (\"0\" + parseInt(mIso[3], 10)).slice(-2) + \"/\" + (\"0\" + parseInt(mIso[2], 10)).slice(-2);",
+      "  }",
+      "  const mesesPt = { JAN: \"01\", FEV: \"02\", MAR: \"03\", ABR: \"04\", MAI: \"05\", JUN: \"06\", JUL: \"07\", AGO: \"08\", SET: \"09\", OUT: \"10\", NOV: \"11\", DEZ: \"12\" };",
+      "  const mMesTxt = normalizar(s).match(/^(\\d{1,2})[\\/\\-\\s]+([A-Z]{3})/);",
+      "  if (mMesTxt && mesesPt[mMesTxt[2]]) {",
+      "    return (\"0\" + parseInt(mMesTxt[1], 10)).slice(-2) + \"/\" + mesesPt[mMesTxt[2]];",
+      "  }",
+      "  const limpoSerial = s.replace(/\\./g, \"\").replace(\",\", \".\");",
+      "  if (/^\\d{5}(?:\\.\\d+)?$/.test(limpoSerial)) {",
+      "    const dias = Math.floor(parseFloat(limpoSerial));",
+      "    if (dias >= 38000 && dias <= 55000) {",
+      "      const dt = new Date(Date.UTC(1899, 11, 30) + dias * 86400000);",
+      "      return (\"0\" + dt.getUTCDate()).slice(-2) + \"/\" + (\"0\" + (dt.getUTCMonth() + 1)).slice(-2);",
+      "    }",
+      "  }",
+      "  return \"\";",
+      "}",
+      "",
+      "function _abrirPlanilhaEAbaContabil(dadosReq) {",
+      "  const idPlanilha = _extrairIdPlanilhaContabil(dadosReq.spreadsheetId || dadosReq.urlPlanilha);",
+      "  const gidAlvo = _extrairGidUrlContabil(dadosReq.spreadsheetId || dadosReq.urlPlanilha, dadosReq.gid);",
+      "  const nomeAbaAlvo = String(dadosReq.nomeAba || \"\").trim();",
+      "",
+      "  let ssContabil = null;",
+      "  try {",
+      "    const ativa = SpreadsheetApp.getActiveSpreadsheet();",
+      "    if (ativa && ativa.getId() === idPlanilha) {",
+      "      ssContabil = ativa;",
+      "    }",
+      "  } catch (e) {}",
+      "",
+      "  if (!ssContabil) {",
+      "    try {",
+      "      ssContabil = SpreadsheetApp.openById(idPlanilha);",
+      "    } catch (e) {",
+      "      throw new Error(",
+      "        \"Sem permissão para abrir a Planilha Contábil (ID: \" + idPlanilha + \"). \" +",
+      "        \"Confirme se este projeto do Apps Script foi implantado pela conta do Contábil que tem acesso à planilha.\"",
+      "      );",
+      "    }",
+      "  }",
+      "",
+      "  const todasAbas = ssContabil.getSheets();",
+      "  const listaAbas = todasAbas.map(s => ({ nome: s.getName(), gid: s.getSheetId() }));",
+      "",
+      "  let abaEscolhida = null;",
+      "  if (nomeAbaAlvo) {",
+      "    abaEscolhida = todasAbas.find(s => normalizar(s.getName()).trim() === normalizar(nomeAbaAlvo).trim()) || null;",
+      "  }",
+      "  if (!abaEscolhida && gidAlvo !== null && !isNaN(gidAlvo)) {",
+      "    abaEscolhida = todasAbas.find(s => s.getSheetId() === gidAlvo) || null;",
+      "  }",
+      "  if (!abaEscolhida) {",
+      "    abaEscolhida = todasAbas[0];",
+      "  }",
+      "",
+      "  return {",
+      "    ss: ssContabil,",
+      "    idPlanilha: idPlanilha,",
+      "    aba: abaEscolhida,",
+      "    abas: listaAbas",
+      "  };",
+      "}",
+      "",
+      "function _mapearAbaConferenciaContabil(aba) {",
+      "  const lastRow = aba.getLastRow();",
+      "  const lastCol = aba.getLastColumn();",
+      "  if (lastRow < 2 || lastCol < 5) {",
+      "    return { linhaInicioDados: 3, dias: [], mapaDias: {}, contas: [], empresas: [] };",
+      "  }",
+      "",
+      "  const qtdLinhasCab = Math.min(6, lastRow);",
+      "  const cabDados = aba.getRange(1, 1, qtdLinhasCab, lastCol).getDisplayValues();",
+      "",
+      "  // 1. Detecta a linha de subcabeçalho que repete CP | CR | CONC (ex.: linha 1)",
+      "  let idxLinhaSubCab = 0;",
+      "  let melhorContagemCp = 0;",
+      "  for (let r = 0; r < cabDados.length; r++) {",
+      "    let contCp = 0;",
+      "    for (let c = 0; c < cabDados[r].length; c++) {",
+      "      const v = normalizar(cabDados[r][c] || \"\").trim();",
+      "      if (v === \"CP\" || v === \"CONC\") contCp++;",
+      "    }",
+      "    if (contCp > melhorContagemCp) {",
+      "      melhorContagemCp = contCp;",
+      "      idxLinhaSubCab = r;",
+      "    }",
+      "  }",
+      "",
+      "  // 2. Detecta a linha das datas (ex.: linha 2, mesclada acima/abaixo de CP | CR | CONC)",
+      "  let idxLinhaDatas = idxLinhaSubCab + 1 < cabDados.length ? idxLinhaSubCab + 1 : idxLinhaSubCab;",
+      "  const candidatasData = [idxLinhaSubCab + 1, idxLinhaSubCab - 1].filter(r => r >= 0 && r < cabDados.length);",
+      "  let melhorDatas = -1;",
+      "  candidatasData.forEach(r => {",
+      "    let qtdDatas = 0;",
+      "    for (let c = 3; c < cabDados[r].length; c++) {",
+      "      if (_normalizarChaveDiaContabil(cabDados[r][c])) qtdDatas++;",
+      "    }",
+      "    if (qtdDatas > melhorDatas) {",
+      "      melhorDatas = qtdDatas;",
+      "      idxLinhaDatas = r;",
+      "    }",
+      "  });",
+      "",
+      "  // 3. Mapeia cada bloco de 3 colunas (CP, CR, CONC) para sua data DD/MM",
+      "  const dias = [];",
+      "  const mapaDias = {};",
+      "  let primeiraColCp = -1;",
+      "  const linhaSub = cabDados[idxLinhaSubCab] || [];",
+      "  const linhaDt = cabDados[idxLinhaDatas] || [];",
+      "",
+      "  for (let c = 0; c < linhaSub.length; c++) {",
+      "    const sub = normalizar(linhaSub[c] || \"\").trim();",
+      "    if (sub === \"CP\") {",
+      "      if (primeiraColCp === -1) primeiraColCp = c;",
+      "      const colCp = c;",
+      "      const colCr = c + 1 < linhaSub.length ? c + 1 : c;",
+      "      const colConc = c + 2 < linhaSub.length ? c + 2 : colCr;",
+      "      const textoDataBruto = String(linhaDt[colCp] || linhaDt[colCr] || linhaDt[colConc] || \"\").trim();",
+      "      const chaveDia = _normalizarChaveDiaContabil(textoDataBruto);",
+      "      if (chaveDia) {",
+      "        const infoDia = {",
+      "          chaveDia: chaveDia,",
+      "          dataExibicao: textoDataBruto || chaveDia,",
+      "          colCp: colCp + 1,     // 1-based",
+      "          colCr: colCr + 1,     // 1-based",
+      "          colConc: colConc + 1  // 1-based (último bloquinho do dia -> comentário)",
+      "        };",
+      "        dias.push(infoDia);",
+      "        mapaDias[chaveDia] = infoDia;",
+      "      }",
+      "    }",
+      "  }",
+      "",
+      "  if (primeiraColCp === -1) primeiraColCp = 7; // fallback coluna H (índice 7)",
+      "",
+      "  // Lê SOMENTE as colunas fixas à esquerda (A..G) para mapear as contas super rápido (evita ler milhares de células de dias!)",
+      "  const larguraFixa = Math.max(primeiraColCp, Math.min(10, lastCol));",
+      "  const dadosEsquerda = aba.getRange(1, 1, lastRow, larguraFixa).getDisplayValues();",
+      "",
+      "  // 4. Mapeia colunas fixas à esquerda (Empresa, Tipo, Banco, Código Viman, Agência, Conta)",
+      "  let colEmpresa = 0, colTipo = 1, colBanco = -1, colCodigo = -1, colAgencia = -1, colConta = -1;",
+      "  for (let c = 0; c < primeiraColCp; c++) {",
+      "    const cab = normalizar((linhaDt[c] || \"\") + \" \" + (linhaSub[c] || \"\")).trim();",
+      "    if (cab.includes(\"EMPRESA\")) colEmpresa = c;",
+      "    else if (cab.includes(\"TIPO\")) colTipo = c;",
+      "    else if (cab.includes(\"BANCO\") || cab.includes(\"CAIXA\")) colBanco = c;",
+      "    else if (cab.includes(\"COD\")) colCodigo = c;",
+      "    else if (cab.includes(\"AGENCIA\") || cab.includes(\"AG.\")) colAgencia = c;",
+      "    else if (cab.includes(\"CONTA\")) colConta = c;",
+      "  }",
+      "",
+      "  if (colBanco === -1) colBanco = primeiraColCp >= 7 ? 3 : 2; // Coluna D no layout padrão (C oculta)",
+      "  if (colAgencia === -1 && primeiraColCp >= 6) colAgencia = 5; // Coluna F",
+      "  if (colConta === -1 && primeiraColCp >= 7) colConta = 6;   // Coluna G",
+      "",
+      "  const linhaInicioDados = Math.max(idxLinhaSubCab, idxLinhaDatas) + 1;",
+      "  if (colCodigo === -1) {",
+      "    let melhorScoreCod = 0;",
+      "    for (let c = colBanco + 1; c < primeiraColCp; c++) {",
+      "      if (c === colAgencia || c === colConta) continue;",
+      "      let inteiros = 0, preenchidos = 0;",
+      "      for (let r = linhaInicioDados; r < Math.min(dadosEsquerda.length, linhaInicioDados + 80); r++) {",
+      "        const v = String(dadosEsquerda[r][c] || \"\").trim();",
+      "        if (!v) continue;",
+      "        preenchidos++;",
+      "        if (/^\\d{1,4}$/.test(v)) inteiros++;",
+      "      }",
+      "      if (preenchidos > 0 && inteiros / preenchidos >= 0.7 && inteiros > melhorScoreCod) {",
+      "        melhorScoreCod = inteiros;",
+      "        colCodigo = c;",
+      "      }",
+      "    }",
+      "    if (colCodigo === -1 && colBanco + 1 < primeiraColCp) colCodigo = colBanco + 1;",
+      "  }",
+      "",
+      "  // 5. Coleta todas as linhas de contas bancárias por empresa",
+      "  const contas = [];",
+      "  const empresasSet = new Set();",
+      "  let ultimaEmpresa = \"\";",
+      "  let ultimoTipo = \"\";",
+      "",
+      "  for (let r = linhaInicioDados; r < dadosEsquerda.length; r++) {",
+      "    const linha = dadosEsquerda[r];",
+      "    const empCru = String(linha[colEmpresa] || \"\").trim();",
+      "    const tipoCru = colTipo !== -1 ? String(linha[colTipo] || \"\").trim() : \"\";",
+      "    const bancoCru = colBanco !== -1 ? String(linha[colBanco] || \"\").trim() : \"\";",
+      "    const codCru = colCodigo !== -1 ? String(linha[colCodigo] || \"\").trim() : \"\";",
+      "    const agenciaCru = colAgencia !== -1 ? String(linha[colAgencia] || \"\").trim() : \"\";",
+      "    const contaCru = colConta !== -1 ? String(linha[colConta] || \"\").trim() : \"\";",
+      "",
+      "    if (normalizar(bancoCru) === \"BANCO\" && normalizar(tipoCru) === \"TIPO\") continue;",
+      "    if (!empCru && !bancoCru && !codCru) {",
+      "      ultimaEmpresa = \"\";",
+      "      ultimoTipo = \"\";",
+      "      continue;",
+      "    }",
+      "",
+      "    const empresaLinha = empCru ? empCru.toUpperCase() : ultimaEmpresa;",
+      "    if (empCru) {",
+      "      if (empCru.toUpperCase() !== ultimaEmpresa) ultimoTipo = \"\";",
+      "      ultimaEmpresa = empCru.toUpperCase();",
+      "    }",
+      "    const tipoLinha = tipoCru ? tipoCru.toUpperCase() : ultimoTipo;",
+      "    if (tipoCru) ultimoTipo = tipoCru.toUpperCase();",
+      "",
+      "    if (!empresaLinha || (!bancoCru && !codCru)) continue;",
+      "    empresasSet.add(empresaLinha);",
+      "",
+      "    const codLimpo = codCru.replace(/\\.0+$/, \"\").replace(/\\D/g, \"\");",
+      "    contas.push({",
+      "      linhaPlanilha: r + 1,",
+      "      empresa: empresaLinha,",
+      "      tipo: tipoLinha,",
+      "      banco: bancoCru,",
+      "      codigoViman: codLimpo,",
+      "      agencia: agenciaCru,",
+      "      conta: contaCru",
+      "    });",
+      "  }",
+      "",
+      "  return {",
+      "    linhaInicioDados: linhaInicioDados + 1,",
+      "    dias: dias,",
+      "    mapaDias: mapaDias,",
+      "    contas: contas,",
+      "    empresas: Array.from(empresasSet)",
+      "  };",
+      "}",
+      "",
+      "function _carregarPlanilhaContabil(dadosReq) {",
+      "  try {",
+      "    const ctx = _abrirPlanilhaEAbaContabil(dadosReq || {});",
+      "    const mapeamento = _mapearAbaConferenciaContabil(ctx.aba);",
+      "    return _respostaJson({",
+      "      ok: true,",
+      "      idPlanilha: ctx.idPlanilha,",
+      "      tituloPlanilha: ctx.ss.getName(),",
+      "      urlPlanilha: \"https://docs.google.com/spreadsheets/d/\" + ctx.idPlanilha + \"/edit#gid=\" + ctx.aba.getSheetId(),",
+      "      abaAtiva: { nome: ctx.aba.getName(), gid: ctx.aba.getSheetId() },",
+      "      abas: ctx.abas,",
+      "      empresas: mapeamento.empresas,",
+      "      dias: mapeamento.dias,",
+      "      contas: mapeamento.contas",
+      "    });",
+      "  } catch (err) {",
+      "    return _respostaJson({",
+      "      ok: false,",
+      "      error: err && err.message ? err.message : String(err)",
+      "    });",
+      "  }",
+      "}",
+      "",
+      "function _atualizarPlanilhaContabil(dadosReq, emailAutor) {",
+      "  const lock = LockService.getScriptLock();",
+      "  lock.tryLock(15000);",
+      "  try {",
+      "    const ctx = _abrirPlanilhaEAbaContabil(dadosReq || {});",
+      "    const aba = ctx.aba;",
+      "    const mapeamento = _mapearAbaConferenciaContabil(aba);",
+      "",
+      "    let listaAtualizacoes = dadosReq.atualizacoes;",
+      "    if (typeof listaAtualizacoes === \"string\") {",
+      "      listaAtualizacoes = JSON.parse(listaAtualizacoes || \"[]\");",
+      "    }",
+      "    if (!Array.isArray(listaAtualizacoes) || listaAtualizacoes.length === 0) {",
+      "      return _respostaJson({ ok: false, error: \"Nenhuma atualização enviada para gravar na planilha.\" });",
+      "    }",
+      "",
+      "    const contaPorLinha = {};",
+      "    mapeamento.contas.forEach(c => { contaPorLinha[c.linhaPlanilha] = c; });",
+      "",
+      "    const alteracoesPorLinha = {};",
+      "    const naoMapeados = [];",
+      "    let totalBlocosDia = 0;",
+      "    let totalOk = 0;",
+      "    let totalExec = 0;",
+      "",
+      "    for (let i = 0; i < listaAtualizacoes.length; i++) {",
+      "      const item = listaAtualizacoes[i] || {};",
+      "      const chaveDia = _normalizarChaveDiaContabil(item.chaveDia || item.data);",
+      "      const infoDia = chaveDia ? mapeamento.mapaDias[chaveDia] : null;",
+      "      if (!infoDia) {",
+      "        naoMapeados.push({ motivo: \"Data não encontrada nas colunas da aba (\" + (item.chaveDia || item.data || \"?\") + \")\", item: item });",
+      "        continue;",
+      "      }",
+      "",
+      "      let contaAlvo = null;",
+      "      if (item.linhaPlanilha && contaPorLinha[Number(item.linhaPlanilha)]) {",
+      "        contaAlvo = contaPorLinha[Number(item.linhaPlanilha)];",
+      "      } else {",
+      "        const codBusca = String(item.codigoViman || \"\").replace(/\\.0+$/, \"\").replace(/\\D/g, \"\");",
+      "        const empBusca = String(item.empresa || \"\").trim();",
+      "        contaAlvo = mapeamento.contas.find(c =>",
+      "          _empresasEquivalentesContabil(c.empresa, empBusca) &&",
+      "          codBusca && c.codigoViman === codBusca",
+      "        ) || null;",
+      "",
+      "        if (!contaAlvo && item.banco) {",
+      "          const bNorm = normalizar(item.banco).trim();",
+      "          contaAlvo = mapeamento.contas.find(c =>",
+      "            _empresasEquivalentesContabil(c.empresa, empBusca) &&",
+      "            normalizar(c.banco).includes(bNorm)",
+      "          ) || null;",
+      "        }",
+      "      }",
+      "",
+      "      if (!contaAlvo) {",
+      "        naoMapeados.push({",
+      "          motivo: \"Conta não localizada na planilha (\" + (item.empresa || \"?\") + \" • Cód. \" + (item.codigoViman || \"?\") + \" - \" + (item.banco || \"\") + \")\",",
+      "          item: item",
+      "        });",
+      "        continue;",
+      "      }",
+      "",
+      "      const statusFinal = String(item.status || \"OK\").trim().toUpperCase() === \"EXEC\" ? \"EXEC\" : \"OK\";",
+      "      const comentarioFinal = statusFinal === \"EXEC\" ? String(item.comentario || \"\").trim() : \"\";",
+      "",
+      "      if (!alteracoesPorLinha[contaAlvo.linhaPlanilha]) {",
+      "        alteracoesPorLinha[contaAlvo.linhaPlanilha] = [];",
+      "      }",
+      "      alteracoesPorLinha[contaAlvo.linhaPlanilha].push({",
+      "        infoDia: infoDia,",
+      "        status: statusFinal,",
+      "        comentario: comentarioFinal",
+      "      });",
+      "",
+      "      totalBlocosDia++;",
+      "      if (statusFinal === \"EXEC\") totalExec++;",
+      "      else totalOk++;",
+      "    }",
+      "",
+      "    const linhasAfetadas = Object.keys(alteracoesPorLinha).map(Number).sort((a, b) => a - b);",
+      "    let celulasGravadas = 0;",
+      "",
+      "    for (let idxL = 0; idxL < linhasAfetadas.length; idxL++) {",
+      "      const numLinha = linhasAfetadas[idxL];",
+      "      const listaDiasLinha = alteracoesPorLinha[numLinha];",
+      "      listaDiasLinha.sort((a, b) => a.infoDia.colCp - b.infoDia.colCp);",
+      "",
+      "      let grupo = [listaDiasLinha[0]];",
+      "      const gruposContiguos = [grupo];",
+      "      for (let k = 1; k < listaDiasLinha.length; k++) {",
+      "        const ant = grupo[grupo.length - 1].infoDia;",
+      "        const atu = listaDiasLinha[k].infoDia;",
+      "        if (atu.colCp === ant.colConc + 1) {",
+      "          grupo.push(listaDiasLinha[k]);",
+      "        } else {",
+      "          grupo = [listaDiasLinha[k]];",
+      "          gruposContiguos.push(grupo);",
+      "        }",
+      "      }",
+      "",
+      "      for (let g = 0; g < gruposContiguos.length; g++) {",
+      "        const bloco = gruposContiguos[g];",
+      "        const colIni = bloco[0].infoDia.colCp;",
+      "        const colFim = bloco[bloco.length - 1].infoDia.colConc;",
+      "        const largura = colFim - colIni + 1;",
+      "",
+      "        const rangeBloco = aba.getRange(numLinha, colIni, 1, largura);",
+      "        const valoresAtuais = rangeBloco.getValues()[0];",
+      "        const notasAtuais = rangeBloco.getNotes()[0];",
+      "        const validacoes = rangeBloco.getDataValidations()[0];",
+      "",
+      "        let precisaPintarManual = false;",
+      "        const coresFundo = rangeBloco.getBackgrounds()[0];",
+      "        const coresFonte = rangeBloco.getFontColors()[0];",
+      "",
+      "        for (let b = 0; b < bloco.length; b++) {",
+      "          const alt = bloco[b];",
+      "          const offCp = alt.infoDia.colCp - colIni;",
+      "          const offCr = alt.infoDia.colCr - colIni;",
+      "          const offConc = alt.infoDia.colConc - colIni;",
+      "",
+      "          valoresAtuais[offCp] = alt.status;",
+      "          valoresAtuais[offCr] = alt.status;",
+      "          valoresAtuais[offConc] = alt.status;",
+      "",
+      "          // Comentário explicando o erro no ÚLTIMO bloquinho do dia (CONC)",
+      "          notasAtuais[offConc] = alt.comentario || \"\";",
+      "",
+      "          [offCp, offCr, offConc].forEach(off => {",
+      "            if (!validacoes[off]) {",
+      "              precisaPintarManual = true;",
+      "              if (alt.status === \"OK\") {",
+      "                coresFundo[off] = \"#11734b\";",
+      "                coresFonte[off] = \"#ffffff\";",
+      "              } else {",
+      "                coresFundo[off] = \"#fce8b2\";",
+      "                coresFonte[off] = \"#7f6000\";",
+      "              }",
+      "            }",
+      "          });",
+      "          celulasGravadas += 3;",
+      "        }",
+      "",
+      "        rangeBloco.setValues([valoresAtuais]);",
+      "        rangeBloco.setNotes([notasAtuais]);",
+      "        if (precisaPintarManual) {",
+      "          rangeBloco.setBackgrounds([coresFundo]);",
+      "          rangeBloco.setFontColors([coresFonte]);",
+      "        }",
+      "      }",
+      "    }",
+      "",
+      "    SpreadsheetApp.flush();",
+      "",
+      "    return _respostaJson({",
+      "      ok: true,",
+      "      atualizadoPor: emailAutor || \"\",",
+      "      abaNome: aba.getName(),",
+      "      abaGid: aba.getSheetId(),",
+      "      urlPlanilha: \"https://docs.google.com/spreadsheets/d/\" + ctx.idPlanilha + \"/edit#gid=\" + aba.getSheetId(),",
+      "      blocosDiaAtualizados: totalBlocosDia,",
+      "      celulasGravadas: celulasGravadas,",
+      "      diasOk: totalOk,",
+      "      diasExec: totalExec,",
+      "      linhasAfetadas: linhasAfetadas.length,",
+      "      naoMapeados: naoMapeados.slice(0, 30)",
+      "    });",
+      "  } catch (err) {",
+      "    return _respostaJson({",
+      "      ok: false,",
+      "      error: err && err.message ? err.message : String(err)",
+      "    });",
+      "  } finally {",
+      "    try { lock.releaseLock(); } catch (e) {}",
+      "  }",
+      "}",
+      "",
+      "function _rotearRequisicaoContabil(params, postBodyObj) {",
+      "  const dadosReq = Object.assign({}, params || {}, postBodyObj || {});",
+      "  const emailUsuario = String(dadosReq.email || \"\").trim().toLowerCase();",
+      "",
+      "  if (!_emailAutorizado(emailUsuario)) {",
+      "    return _respostaJson({",
+      "      ok: false,",
+      "      authError: true,",
+      "      error: \"E-mail corporativo não autorizado no Web App Contábil (\" + (emailUsuario || \"vazio\") + \"). Faça login no painel.\"",
+      "    });",
+      "  }",
+      "",
+      "  const acao = String(dadosReq.action || \"carregar_planilha_contabil\").trim().toLowerCase();",
+      "  if (acao === \"atualizar_planilha_contabil\" || acao === \"atualizar_planilha_contabil_lote\") {",
+      "    return _atualizarPlanilhaContabil(dadosReq, emailUsuario);",
+      "  }",
+      "  return _carregarPlanilhaContabil(dadosReq);",
+      "}",
+      "",
+      "function doGet(e) {",
+      "  try {",
+      "    const params = (e && e.parameter) ? e.parameter : {};",
+      "    return _rotearRequisicaoContabil(params, null);",
+      "  } catch (err) {",
+      "    return _respostaJson({",
+      "      ok: false,",
+      "      error: err && err.message ? err.message : String(err)",
+      "    });",
+      "  }",
+      "}",
+      "",
+      "function doPost(e) {",
+      "  try {",
+      "    const params = (e && e.parameter) ? e.parameter : {};",
+      "    let bodyObj = {};",
+      "    if (e && e.postData && e.postData.contents) {",
+      "      try {",
+      "        bodyObj = JSON.parse(e.postData.contents) || {};",
+      "      } catch (parseErr) {}",
+      "    }",
+      "    return _rotearRequisicaoContabil(params, bodyObj);",
+      "  } catch (err) {",
+      "    return _respostaJson({",
+      "      ok: false,",
+      "      error: err && err.message ? err.message : String(err)",
+      "    });",
+      "  }",
+      "}",
+      "",
+      "function onOpen() {",
+      "  try {",
+      "    SpreadsheetApp.getUi()",
+      "      .createMenu(\"🏦 Automação Contábil (Viman)\")",
+      "      .addItem(\"✅ Testar e Autorizar Planilha Contábil\", \"autorizarPermissoesContabil\")",
+      "      .addToUi();",
+      "  } catch (e) {}",
+      "}",
+      "",
+      "function autorizarPermissoesContabil() {",
+      "  const ctx = _abrirPlanilhaEAbaContabil({});",
+      "  const map = _mapearAbaConferenciaContabil(ctx.aba);",
+      "  const msg = \"Conectado à planilha \\\"\" + ctx.ss.getName() + \"\\\" (Aba: \" + ctx.aba.getName() + \") com \" +",
+      "    map.empresas.length + \" empresa(s), \" + map.contas.length + \" conta(s) e \" + map.dias.length + \" dia(s).\";",
+      "  Logger.log(msg);",
+      "  try {",
+      "    SpreadsheetApp.getUi().alert(\"✅ Tudo pronto!\", msg + \"\\n\\nAgora vá em Implantar > Nova implantação > App da Web (Executar como: Eu | Quem pode acessar: Qualquer pessoa) e cole a URL /exec no site!\", SpreadsheetApp.getUi().ButtonSet.OK);",
+      "  } catch (e) {}",
+      "}"
+    ].join("\n");
+
     var estadoContabil = {
       setorAtivo: localStorage.getItem(STORAGE_KEY_SETOR_ATIVO) || "fiscal",
       abaFiscalAtiva: "notas",
+      webappUrlContabil: localStorage.getItem(STORAGE_KEY_CONTABIL_WEBAPP_URL) || FIXED_CONTABIL_WEBAPP_URL || "",
       urlPlanilha: localStorage.getItem(STORAGE_KEY_PLANILHA_CONTABIL) || DEFAULT_CONTABIL_SHEET_URL,
       gidSelecionado: "483380392",
       carregandoPlanilha: false,
@@ -7356,19 +8024,60 @@
       carregarEstruturaPlanilhaContabil();
     }
 
+    async function copiarCodeGsContabil() {
+      try {
+        await navigator.clipboard.writeText(CODE_GS_CONTABIL_TEMPLATE);
+        mostrarAlerta("Código Code.gs CONTÁBIL copiado! Cole no novo projeto do Apps Script da planilha contábil e implante como App da Web.", "success");
+      } catch (e) {
+        mostrarAlerta("Não foi possível copiar automaticamente; baixe o arquivo Code-contabil-viman.js.", "warn");
+      }
+    }
+
+    function salvarUrlWebAppContabilInline() {
+      var inp = document.getElementById("inputWebAppContabilInline");
+      var url = inp ? String(inp.value || "").trim() : "";
+      if (!url || !/^https:\/\/script\.google\.com\/macros\/s\//i.test(url)) {
+        mostrarAlerta("Informe uma URL válida do Apps Script terminando em /exec.", "warn");
+        if (inp) inp.focus();
+        return;
+      }
+      estadoContabil.webappUrlContabil = url;
+      try { localStorage.setItem(STORAGE_KEY_CONTABIL_WEBAPP_URL, url); } catch (e) {}
+      var inpModal = document.getElementById("inputWebAppContabilModal");
+      if (inpModal) inpModal.value = url;
+      carregarEstruturaPlanilhaContabil(false);
+    }
+
     async function carregarEstruturaPlanilhaContabil(silencioso) {
       var inpUrl = document.getElementById("inputUrlPlanilhaContabil");
       var urlPlan = inpUrl ? String(inpUrl.value || DEFAULT_CONTABIL_SHEET_URL).trim() : DEFAULT_CONTABIL_SHEET_URL;
       estadoContabil.urlPlanilha = urlPlan;
       try { localStorage.setItem(STORAGE_KEY_PLANILHA_CONTABIL, urlPlan); } catch (e) {}
 
-      var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+      var inpWebInline = document.getElementById("inputWebAppContabilInline");
+      if (inpWebInline && String(inpWebInline.value || "").trim()) {
+        estadoContabil.webappUrlContabil = String(inpWebInline.value || "").trim();
+        try { localStorage.setItem(STORAGE_KEY_CONTABIL_WEBAPP_URL, estadoContabil.webappUrlContabil); } catch (e) {}
+      }
+
+      var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
       var tokenSessao = obterTokenSessaoValido();
+      var emailLogado = (localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
       var resumoEl = document.getElementById("resumoEstruturaContabil");
 
-      if (!tokenSessao || estado.modo === "demo") {
+      if (!urlAtivaContabil) {
         if (resumoEl) {
-          resumoEl.innerHTML = '<span>Faça login corporativo (e atualize o <code>Code.gs</code> no Apps Script) para sincronizar automaticamente a estrutura da planilha contábil.</span>';
+          resumoEl.innerHTML = '<span class="text-amber-900 font-medium">👆 Cole acima a <strong>URL /exec do novo Apps Script Contábil</strong> (criado na conta que tem acesso à planilha contábil) e clique em <strong>Salvar e Conectar</strong>.</span>';
+        }
+        if (!silencioso) {
+          mostrarAlerta("Cole primeiro a URL /exec do novo projeto do Apps Script Contábil.", "warn");
+        }
+        return;
+      }
+
+      if (!tokenSessao || !emailLogado || estado.modo === "demo") {
+        if (resumoEl) {
+          resumoEl.innerHTML = '<span>Faça login corporativo para sincronizar a estrutura da planilha contábil.</span>';
         }
         return;
       }
@@ -7384,10 +8093,11 @@
       }
 
       try {
-        var sep = urlAtiva.includes("?") ? "&" : "?";
+        var sep = urlAtivaContabil.includes("?") ? "&" : "?";
         var gidReq = estadoContabil.gidSelecionado || extrairGidDeUrlPlanilha(urlPlan);
-        var endpoint = urlAtiva + sep +
+        var endpoint = urlAtivaContabil + sep +
           "action=carregar_planilha_contabil" +
+          "&email=" + encodeURIComponent(emailLogado) +
           "&token=" + encodeURIComponent(tokenSessao) +
           "&urlPlanilha=" + encodeURIComponent(urlPlan) +
           "&gid=" + encodeURIComponent(gidReq) +
@@ -8389,45 +9099,95 @@
         };
       });
 
+      var inpWebInline = document.getElementById("inputWebAppContabilInline");
+      if (inpWebInline && String(inpWebInline.value || "").trim()) {
+        estadoContabil.webappUrlContabil = String(inpWebInline.value || "").trim();
+        try { localStorage.setItem(STORAGE_KEY_CONTABIL_WEBAPP_URL, estadoContabil.webappUrlContabil); } catch (e) {}
+      }
+      var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
+      if (!urlAtivaContabil) {
+        mostrarAlerta("Cole primeiro a URL /exec do Web App Contábil no topo da aba Contábil e clique em Salvar e Conectar.", "warn");
+        if (inpWebInline) inpWebInline.focus();
+        return;
+      }
+
+      var emailLogado = (localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
       var btn = document.getElementById("btnAtualizarPlanilhaContabil");
       if (btn) {
         btn.disabled = true;
         btn.textContent = "Gravando na Planilha Google Sheets...";
       }
 
-      var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
       var inpUrl = document.getElementById("inputUrlPlanilhaContabil");
       var urlPlan = inpUrl ? String(inpUrl.value || DEFAULT_CONTABIL_SHEET_URL).trim() : DEFAULT_CONTABIL_SHEET_URL;
       var gidReq = estadoContabil.gidSelecionado || extrairGidDeUrlPlanilha(urlPlan);
 
       try {
-        var sep = urlAtiva.includes("?") ? "&" : "?";
-        var resp = await fetch(urlAtiva + sep + "_t=" + Date.now(), {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "atualizar_planilha_contabil",
-            token: tokenSessao,
-            urlPlanilha: urlPlan,
-            gid: gidReq,
-            atualizacoes: payloadAtualizacoes
-          })
-        });
+        var sep = urlAtivaContabil.includes("?") ? "&" : "?";
+        var jsonFinal = null;
 
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        var json = await resp.json();
+        try {
+          var resp = await fetch(urlAtivaContabil + sep + "_t=" + Date.now(), {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "atualizar_planilha_contabil",
+              email: emailLogado,
+              token: tokenSessao,
+              urlPlanilha: urlPlan,
+              gid: gidReq,
+              atualizacoes: payloadAtualizacoes
+            })
+          });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          jsonFinal = await resp.json();
+        } catch (postErr) {
+          // Fallback automático em lotes curtos via GET caso o navegador bloqueie redirecionamento POST
+          var tamLote = 10;
+          var acumOk = 0, acumExec = 0, acumBlocos = 0, abaRes = "", naoMapAcum = [];
+          for (var i = 0; i < payloadAtualizacoes.length; i += tamLote) {
+            var fatia = payloadAtualizacoes.slice(i, i + tamLote);
+            var urlGet = urlAtivaContabil + sep +
+              "action=atualizar_planilha_contabil_lote" +
+              "&email=" + encodeURIComponent(emailLogado) +
+              "&token=" + encodeURIComponent(tokenSessao) +
+              "&urlPlanilha=" + encodeURIComponent(urlPlan) +
+              "&gid=" + encodeURIComponent(gidReq) +
+              "&atualizacoes=" + encodeURIComponent(JSON.stringify(fatia)) +
+              "&_t=" + Date.now() + "_" + i;
+            var rLote = await fetch(urlGet, { method: "GET" });
+            if (!rLote.ok) throw new Error("HTTP " + rLote.status);
+            var jLote = await rLote.json();
+            if (!jLote || jLote.ok === false) {
+              throw new Error(jLote && jLote.error ? jLote.error : "Falha ao gravar lote na planilha contábil.");
+            }
+            abaRes = jLote.abaNome || abaRes;
+            acumBlocos += Number(jLote.blocosDiaAtualizados || 0);
+            acumOk += Number(jLote.diasOk || 0);
+            acumExec += Number(jLote.diasExec || 0);
+            if (Array.isArray(jLote.naoMapeados)) naoMapAcum = naoMapAcum.concat(jLote.naoMapeados);
+          }
+          jsonFinal = {
+            ok: true,
+            abaNome: abaRes,
+            blocosDiaAtualizados: acumBlocos,
+            diasOk: acumOk,
+            diasExec: acumExec,
+            naoMapeados: naoMapAcum
+          };
+        }
 
-        if (!json || json.ok === false) {
-          throw new Error(json && json.error ? json.error : "Falha ao gravar na planilha contábil.");
+        if (!jsonFinal || jsonFinal.ok === false) {
+          throw new Error(jsonFinal && jsonFinal.error ? jsonFinal.error : "Falha ao gravar na planilha contábil.");
         }
 
         var msgSucesso =
-          "Planilha atualizada automaticamente (" + (json.abaNome || "") + "): " +
-          json.blocosDiaAtualizados + " bloco(s) gravados (" +
-          json.diasOk + " em OK e " + json.diasExec + " em EXEC com comentário na coluna CONC)!";
+          "Planilha atualizada automaticamente (" + (jsonFinal.abaNome || "") + "): " +
+          jsonFinal.blocosDiaAtualizados + " bloco(s) gravados (" +
+          jsonFinal.diasOk + " em OK e " + jsonFinal.diasExec + " em EXEC com comentário na coluna CONC)!";
 
-        if (Array.isArray(json.naoMapeados) && json.naoMapeados.length > 0) {
-          msgSucesso += " Obs.: " + json.naoMapeados.length + " item(ns) não possuíam linha/data correspondente na aba.";
+        if (Array.isArray(jsonFinal.naoMapeados) && jsonFinal.naoMapeados.length > 0) {
+          msgSucesso += " Obs.: " + jsonFinal.naoMapeados.length + " item(ns) não possuíam linha/data correspondente na aba.";
         }
         mostrarAlerta(msgSucesso, "success");
       } catch (err) {
@@ -8440,12 +9200,16 @@
       }
     }
 
-    // Inicializa campo da URL da planilha contábil
+    // Inicializa campos da URL da planilha e do Web App Contábil
     (function inicializarCamposContabil() {
       var inp = document.getElementById("inputUrlPlanilhaContabil");
       if (inp) {
         inp.value = estadoContabil.urlPlanilha || DEFAULT_CONTABIL_SHEET_URL;
         estadoContabil.gidSelecionado = extrairGidDeUrlPlanilha(inp.value);
+      }
+      var inpWeb = document.getElementById("inputWebAppContabilInline");
+      if (inpWeb && estadoContabil.webappUrlContabil) {
+        inpWeb.value = estadoContabil.webappUrlContabil;
       }
       selecionarSetor(estadoContabil.setorAtivo || "fiscal");
     })();
