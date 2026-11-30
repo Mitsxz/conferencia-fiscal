@@ -661,7 +661,7 @@
             <button
               id="btnMarcarAteDataCerto"
               type="button"
-              onclick="marcarAteDataEspecifica(\x27V\x27)"
+              onclick="marcarAteDataEspecifica('V')"
               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
             >
               ✓ Certas no período
@@ -669,7 +669,7 @@
             <button
               id="btnMarcarAteDataErrado"
               type="button"
-              onclick="marcarAteDataEspecifica(\x27X\x27)"
+              onclick="marcarAteDataEspecifica('X')"
               class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
             >
               ✕ Erradas no período
@@ -829,89 +829,181 @@
       "RENOVA": ["31047312000184"]
     };
 
-    var CODE_GS_TEMPLATE = `/**
- * Code.gs - Controle Fiscal & Conferência com Livro Fiscal
- * Com autenticação própria por código de 6 dígitos no e-mail (@medic.com.br e @surgilog.com.br)
- * e sessão segura por token (7 dias).
- */
-const EMAILS_PERMITIDOS = [
-  'controladoria@medic.com.br',
-  'contabil4@medic.com.br',
-  'controladoria3@medic.com.br',
-  'controladoria8@medic.com.br',
-  'auditoria@medic.com.br',
-  'roberto.honegger@outlook.com',
-  'controladoria4@medic.com.br',
-  'fiscal2@medic.com.br',
-  'contabil6@surgilog.com.br',
-  'contabil6@medic.com.br',
-  'controladoria5@medic.com.br'
-];
+    var CODE_GS_TEMPLATE = `// ============================================================================
+// AUTOMAÇÃO FISCAL — VERSÃO CORRIGIDA
+// Principais correções (detalhes no fim do arquivo):
+//  1. Coluna "Nome" do fornecedor era confundida com "Descricao do codigo fiscal operacao"
+//  2. Chave de acesso: leitura da coluna AV com fallback, validação do DV e detecção
+//     de notação científica; busca no Gmail por chave contínua, espaçada e filename:
+//  3. Registro global de notas em aba oculta (REGISTRO_NOTAS) com URL do arquivo,
+//     consultado ANTES de qualquer busca -> linhas repetidas da mesma nota não geram cópia
+//  4. Antes de criar o arquivo, verifica se já existe um com o mesmo nome na pasta
+//  5. SURGILOG: busca no Drive em todas as filiais; heurística "0006" removida
+//  6. Linha já PINTADA (conferida) é pulada: não busca no Drive/Gmail nem chama a IA
+//     (ver PULAR_LINHAS_PINTADAS e CORES_NAO_CONFERIDAS no CONFIG)
+//  7. Busca no Gmail reforçada:
+//     - PDF "NF 4223 ... PC 1320.pdf" não é mais descartado por conter "PC"
+//     - XML confirma a nota e o DANFE é procurado na CONVERSA toda (não só na mesma mensagem)
+//     - PDF com número errado no nome é aceito se a IA confirmar a chave pelo conteúdo
+//     - chave idêntica lida pela IA basta (IA confundia emitente com destinatário entre empresas do grupo)
+//     - número + fornecedor valida mesmo com "valor contábil" diferente do total da nota
+//     - busca pelo número SEMPRE roda (antes só rodava se a busca com fornecedor viesse vazia)
+//     - "Pertence a X" sem arquivo salvo não trava mais a linha para sempre
+//     - abre anexos .ZIP; o status e a aba LOG_AUDITORIA dizem POR QUE a nota não foi salva
+//     - Diagnóstico simula a busca completa da linha sem salvar nada
+//  8. TRAVA FINAL antes de salvar (travaDeSalvamento): emitente e número vêm da CHAVE
+//     (dígito verificador), não da leitura da IA; destinatário tem que ser a empresa da aba;
+//     fornecedor do grupo (ex.: "SURGILOG SALVADOR") exige emitente confirmado por chave/XML;
+//     o mesmo PDF não pode ser salvo para duas notas; nome do arquivo sempre com o nome da aba;
+//     SURGILOG nunca cai em F01 "por padrão". Menu "🧾 Conferir arquivos salvos da ABA ATUAL".
+//  9. RETOMADA: se o tempo da rodada acaba, a linha onde parou fica guardada por aba
+//     (RETOMADA_<id>) e a próxima execução continua dali. Menu: "do início" e "a partir de uma linha".
+// 10. VERSÃO 2026-11-27 (erros relatados pelo fiscal: RENOVA x SURGILOG SALVADOR, MEDFACTOR x AVANT):
+//     - Aba x empresa: a aba é reconhecida pelo NOME. O gid só vale se o nome bater.
+//       (MEDFACTOR estava com gid 0 = 1ª aba da planilha -> notas da AVANT salvas como MEDFACTOR)
+//     - Conferência da aba: se muitas linhas têm a PRÓPRIA empresa como fornecedor, a aba não é
+//       processada (sinal de que os dados são de outra empresa ou do livro de saídas)
+//     - Nenhuma nota é salva sem o DESTINATÁRIO confirmado (XML ou leitura do PDF). Caiu o atalho
+//       "chave igual à da linha = nota desta empresa", que deixava passar notas de outra empresa.
+//     - Venda/transferência comparada pela raiz do CNPJ (filial com outro CNPJ escapava)
+//     - Duplicidade: a nota é registrada também pela chave lida no arquivo e por nº + CNPJ do
+//       emitente; NF-e com chave vai sempre para a subpasta NFE; mesmo PDF da mesma nota é reaproveitado
+//     - Arquivo com o mesmo nome e outra nota NÃO vai mais para a lixeira: a linha fica para conferência
+//     - Menu "🧪 Auditar arquivos salvos da ABA ATUAL com IA": arquivos errados vão para a pasta
+//       _REVISAR_ROBO (não são apagados) e a linha é limpa
+//     - Chave da API fora do código (use o menu "🔑 Configurar chave da API")
+// 11. VERSÃO 2026-11-30: a aba NÃO é mais bloqueada quando há linhas com a própria empresa como
+//     fornecedor. Só essas linhas são desconsideradas e a varredura segue até o fim.
+//     (Substitui a "conferência da aba" do item 10.) Se a coluna lida como fornecedor traz a
+//     própria empresa em muitas linhas, o robô procura a coluna certa (ex.: a ao lado do CNPJ).
+// ============================================================================
 
-const TEMPO_EXPIRACAO_OTP_SEGUNDOS = 600; // 10 minutos no CacheService
-const DIAS_VALIDADE_SESSAO = 7;
-
-const CNPJS_PROPRIOS_ABA = {
-  'ALPINE': ['42168779000107'],
-  'MEDIC': ['08049999000175'],
-  'NEOSURGICAL': ['43615156000190'],
-  'SALVADOR': ['32550505000116'],
-  'NEUROPHARMA': ['14141981000100'],
-  'DMF': ['10492279000121'],
-  'DNA': ['05445388000158'],
-  'ORTHOPRIME': ['18755438000145', '05445388000158'],
-  'ORTHOPRIME FILIAL': ['18755438000226'],
-  'SURGILOG': ['34565565000138', '34565565000219', '34565565000308', '34565565000480'],
-  'AVANT': ['43347548000115'],
-  'MEDFACTOR': ['42313325000174', '43347548000115'],
-  'RENOVA': ['31047312000184']
+const CONFIG = {
+  EMAIL_FISCAL: "fiscal@medic.com.br",
+  CHAVE_API_GOOGLE: "",
+  PASTA_REVISAO: "_REVISAR_ROBO",
+  LIMITE_LINHAS_PROPRIA_EMPRESA: 0.3,
+  MODELO_IA: "gemini-2.5-flash",
+  LIMITE_BYTES_IA: 18 * 1024 * 1024,
+  COLUNAS_CHAVE: ["AV", "AY"],
+  ABA_REGISTRO: "REGISTRO_NOTAS",
+  FORNECEDORES_DO_GRUPO: {
+    "SURGILOG": "34565565", "RENOVA": "31047312", "ALPINE": "42168779", "NEOSURGICAL": "43615156",
+    "NEUROPHARMA": "14141981", "ORTHOPRIME": "18755438", "AVANT": "43347548", "MEDFACTOR": "42313325"
+  },
+  MAX_IA_POR_NOTA: 6,
+  PULAR_LINHAS_PINTADAS: true,
+  CORES_NAO_CONFERIDAS: ["#ffffff", "#fce5cd"],
+  DESTINATARIOS_VALIDOS: {
+    "42168779000107": "ALPINE",
+    "08049999000175": "MEDIC",
+    "32550505000116": "SALVADOR",
+    "43615156000190": "NEOSURGICAL",
+    "14141981000100": "NEUROPHARMA",
+    "10492279000121": "DMF",
+    "05445388000158": "DNA",
+    "18755438000145": "ORTHOPRIME",
+    "18755438000226": "ORTHOPRIME FILIAL",
+    "43347548000115": "AVANT",
+    "42313325000174": "MEDFACTOR",
+    "31047312000184": "RENOVA",
+    "34565565000138": "SURGILOG_F01",
+    "34565565000219": "SURGILOG_F02",
+    "34565565000308": "SURGILOG_F03",
+    "34565565000480": "SURGILOG_F04",
+    "34565565000561": "SURGILOG_F05",
+    "34565565000642": "SURGILOG_F06"
+  },
+  PASTAS_SURGILOG: {
+    "34565565000138": "1cKAAYOqQu62EBKlxOhJbfYbpyAPM2TE8",
+    "34565565000219": "1P8XSNHMEMGoiuXNGbGQi7I7qOD3wox6Y",
+    "34565565000308": "1B9zuzmJhVzKoBeWCp-2-wGLKWpZWv88f",
+    "34565565000480": "1injMa8uLoeErO17PtjfRYBMp2_ntKf1O",
+    "34565565000561": "179dCitK2M7d4yvmBiscL10-J4sDvxvms",
+    "34565565000642": "179CFvWrSEZxpmJfTDhKQPqrwfLZh47cy"
+  },
+  ABAS_EMPRESAS: [
+    { nome: "ALPINE", gid: 1801203490, idPasta: "1iPe00W6XUnKySC8Y-Pb5iNCUQu5z7uOy", cnpj: "42168779000107" },
+    { nome: "MEDIC", gid: 657347289, idPasta: "1JyoPhEqQ3rbYvTPa23kZbhgdW5WyfxJY", cnpj: "08049999000175" },
+    { nome: "SALVADOR", gid: 827073080, idPasta: "1cJW3lUMTeVTjPLn-fYFwbfpmTIWL9GZo", cnpj: "32550505000116" },
+    { nome: "NEOSURGICAL", gid: 1636346125, idPasta: "1buHCN_DXPUXXuzZq2HIy_WW4vIe5znVa", cnpj: "43615156000190" },
+    { nome: "NEUROPHARMA", gid: 392728906, idPasta: "1c1VeviRKyU2ONNkl-N5kH2El3Kx8xePI", cnpj: "14141981000100" },
+    { nome: "DMF", gid: 191742193, idPasta: "1bA1mpIa436ZVMSIvH7LFdheLuLrmmGd3", cnpj: "10492279000121" },
+    { nome: "DNA", gid: 2142601918, idPasta: "1bCHH0CacNpY_eliNrg56jvcb5ZHATHVX", cnpj: "05445388000158" },
+    { nome: "ORTHOPRIME", gid: 422294873, idPasta: "1c5MBqn1z0KfCODoJp2c4js_Qh0s0Q3CH", cnpj: "18755438000145" },
+    { nome: "ORTHOPRIME FILIAL", gid: 224035783, idPasta: "1c5MBqn1z0KfCODoJp2c4js_Qh0s0Q3CH", cnpj: "18755438000226" },
+    { nome: "SURGILOG", gid: 787743324, idPasta: "1cKAAYOqQu62EBKlxOhJbfYbpyAPM2TE8", cnpj: "34565565000138" },
+    { nome: "AVANT", gid: 214427512, idPasta: "1b-bFI0UFX5ApU7XtrkgDbNjehcl-ggFO", cnpj: "43347548000115" },
+    { nome: "MEDFACTOR", gid: 0, idPasta: "1bsrnsBhLiABSH4iohPi_QNJ6Z4g-AQZ9", cnpj: "42313325000174" },
+    { nome: "RENOVA", gid: 328314920, idPasta: "1cCdm_uMa1TLaBfZ35KSo6jHEld1Hqtn1", cnpj: "31047312000184" }
+  ],
+  PALAVRAS_IGNORADAS: [
+    "HOSPITAL", "HOSPITALAR", "HOSPITALARES", "REDE", "INSTITUTO", "CENTRO", "CLINICA", "SANTA CASA",
+    "FUNDACAO", "POLICLINICA", "HOSP", "BRADESCO", "GRAMEG", "MATERNIDADE", "CASA", "WACHHOLZ",
+    "ASSOCIACAO", "BENEFICENCIA", "IMPORTADORA", "DR", "DRA", "MEDICO", "MEDICOS", "MEDICA",
+    "MEDICAS", "MEDICINA", "SAUDE", "CONSULTORIO", "CIRURGIA", "LABORATORIO", "MLH", "ESHO"
+  ],
+  TERMOS_BLOQUEIO_SURGILOG: ["HOSPITAL", "HOSP", "SANTA CASA", "MATERNIDADE", "CLINICA", "INSTITUTO"],
+  CORES: { VERMELHO: "#ea9999", VERDE: "#d9ead3", LARANJA: "#fce5cd", CABEÇALHO: "#34495e", BRANCO: "#ffffff" }
 };
 
-function responderJson(obj) {
+const LOGIN_OTP = {
+  EMAILS_PERMITIDOS: [
+    "controladoria@medic.com.br",
+    "contabil4@medic.com.br",
+    "controladoria3@medic.com.br",
+    "controladoria8@medic.com.br",
+    "auditoria@medic.com.br",
+    "roberto.honegger@outlook.com",
+    "controladoria4@medic.com.br",
+    "fiscal2@medic.com.br",
+    "contabil6@surgilog.com.br",
+    "contabil6@medic.com.br",
+    "controladoria5@medic.com.br"
+  ],
+  TEMPO_EXPIRACAO_OTP_SEGUNDOS: 600,
+  DIAS_VALIDADE_SESSAO: 7
+};
+
+function _respostaJson(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function emailEhPermitido(email) {
-  const limpo = String(email || '').trim().toLowerCase();
-  if (!limpo || limpo.indexOf('@') === -1) return false;
-  const partes = limpo.split('@');
-  if (partes.length !== 2 || !partes[0]) return false;
-  const dominio = partes[1];
-  return EMAILS_PERMITIDOS.indexOf(limpo) !== -1;
+function _emailPermitido(email) {
+  const limpo = String(email || "").trim().toLowerCase();
+  if (!limpo || limpo.indexOf("@") === -1) return false;
+  return LOGIN_OTP.EMAILS_PERMITIDOS.indexOf(limpo) !== -1;
 }
 
-function enviarCodigoOtp(emailRaw) {
-  const email = String(emailRaw || '').trim().toLowerCase();
-  if (!emailEhPermitido(email)) {
-    return responderJson({
+function _enviarCodigoOtp(emailRaw) {
+  const email = String(emailRaw || "").trim().toLowerCase();
+  if (!_emailPermitido(email)) {
+    return _respostaJson({
       ok: false,
       authError: true,
-      error: 'Acesso não autorizado para este e-mail.'
+      error: "Acesso não autorizado para este e-mail."
     });
   }
 
   const cache = CacheService.getScriptCache();
-  const chaveRate = 'OTP_RATE_' + email;
+  const chaveRate = "OTP_RATE_" + email;
   if (cache.get(chaveRate)) {
-    return responderJson({
+    return _respostaJson({
       ok: false,
-      error: 'Aguarde 30 segundos antes de solicitar um novo código.'
+      error: "Aguarde 30 segundos antes de solicitar um novo código."
     });
   }
 
   const codigo = String(Math.floor(100000 + Math.random() * 900000));
-  const payloadOtp = JSON.stringify({
+  cache.put("OTP_CODE_" + email, JSON.stringify({
     codigo: codigo,
     tentativas: 0,
     criadoEm: Date.now()
-  });
+  }), LOGIN_OTP.TEMPO_EXPIRACAO_OTP_SEGUNDOS);
+  cache.put(chaveRate, "1", 30);
 
-  cache.put('OTP_CODE_' + email, payloadOtp, TEMPO_EXPIRACAO_OTP_SEGUNDOS);
-  cache.put(chaveRate, '1', 30);
-
-  const assunto = 'Código de Acesso: ' + codigo + ' - Controle Fiscal';
   const corpoHtml =
     '<div style="font-family:Segoe UI,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;background:#ffffff;color:#0f172a;">' +
       '<h2 style="margin:0 0 8px 0;color:#0b2559;font-size:18px;">Controle Fiscal &amp; Conferência</h2>' +
@@ -924,79 +1016,76 @@ function enviarCodigoOtp(emailRaw) {
 
   MailApp.sendEmail({
     to: email,
-    subject: assunto,
-    body: 'Seu código de acesso ao Controle Fiscal é: ' + codigo + ' (válido por 10 minutos).',
+    subject: "Código de Acesso: " + codigo + " - Controle Fiscal",
+    body: "Seu código de acesso ao Controle Fiscal é: " + codigo + " (válido por 10 minutos).",
     htmlBody: corpoHtml,
-    name: 'Controle Fiscal'
+    name: "Controle Fiscal"
   });
 
-  return responderJson({
+  return _respostaJson({
     ok: true,
-    mensagem: 'Código de 6 dígitos enviado para ' + email
+    mensagem: "Código de 6 dígitos enviado para " + email
   });
 }
 
-function verificarCodigoOtp(emailRaw, codigoRaw) {
-  const email = String(emailRaw || '').trim().toLowerCase();
-  const codigoDigitado = String(codigoRaw || '').replace(/\\D/g, '');
+function _verificarCodigoOtp(emailRaw, codigoRaw) {
+  const email = String(emailRaw || "").trim().toLowerCase();
+  const codigoDigitado = String(codigoRaw || "").replace(/\\D/g, "");
 
-  if (!emailEhPermitido(email)) {
-    return responderJson({
+  if (!_emailPermitido(email)) {
+    return _respostaJson({
       ok: false,
       authError: true,
-      error: 'Domínio de e-mail não autorizado.'
+      error: "Acesso não autorizado para este e-mail."
     });
   }
 
   if (codigoDigitado.length !== 6) {
-    return responderJson({
+    return _respostaJson({
       ok: false,
-      error: 'Informe os 6 dígitos do código enviado.'
+      error: "Informe os 6 dígitos do código enviado."
     });
   }
 
   const cache = CacheService.getScriptCache();
-  const chaveOtp = 'OTP_CODE_' + email;
+  const chaveOtp = "OTP_CODE_" + email;
   const salvoStr = cache.get(chaveOtp);
-
   if (!salvoStr) {
-    return responderJson({
+    return _respostaJson({
       ok: false,
-      error: 'Código expirado ou não encontrado. Solicite um novo código.'
+      error: "Código expirado ou não encontrado. Solicite um novo código."
     });
   }
 
   const dadosOtp = JSON.parse(salvoStr);
   if (dadosOtp.tentativas >= 5) {
     cache.remove(chaveOtp);
-    return responderJson({
+    return _respostaJson({
       ok: false,
-      error: 'Muitas tentativas incorretas. Solicite um novo código.'
+      error: "Muitas tentativas incorretas. Solicite um novo código."
     });
   }
 
   if (dadosOtp.codigo !== codigoDigitado) {
     dadosOtp.tentativas += 1;
     cache.put(chaveOtp, JSON.stringify(dadosOtp), 300);
-    return responderJson({
+    return _respostaJson({
       ok: false,
-      error: 'Código incorreto. Verifique seu e-mail e tente novamente.'
+      error: "Código incorreto. Verifique seu e-mail e tente novamente."
     });
   }
 
   cache.remove(chaveOtp);
 
-  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
-  const expiraEm = Date.now() + (DIAS_VALIDADE_SESSAO * 24 * 60 * 60 * 1000);
-  const sessaoObj = {
+  const token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+  const expiraEm = Date.now() + (LOGIN_OTP.DIAS_VALIDADE_SESSAO * 24 * 60 * 60 * 1000);
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty("SESSAO_" + token, JSON.stringify({
     email: email,
     expiraEm: expiraEm
-  };
+  }));
 
-  const props = PropertiesService.getScriptProperties();
-  props.setProperty('SESSAO_' + token, JSON.stringify(sessaoObj));
-
-  return responderJson({
+  return _respostaJson({
     ok: true,
     token: token,
     email: email,
@@ -1004,12 +1093,12 @@ function verificarCodigoOtp(emailRaw, codigoRaw) {
   });
 }
 
-function validarSessaoToken(tokenRaw) {
-  const token = String(tokenRaw || '').trim();
+function _validarSessao(tokenRaw) {
+  const token = String(tokenRaw || "").trim();
   if (!token || token.length < 20) return null;
 
   const props = PropertiesService.getScriptProperties();
-  const chave = 'SESSAO_' + token;
+  const chave = "SESSAO_" + token;
   const bruto = props.getProperty(chave);
   if (!bruto) return null;
 
@@ -1019,7 +1108,7 @@ function validarSessaoToken(tokenRaw) {
       props.deleteProperty(chave);
       return null;
     }
-    if (Date.now() > Number(sessao.expiraEm) || !emailEhPermitido(sessao.email)) {
+    if (Date.now() > Number(sessao.expiraEm) || !_emailPermitido(sessao.email)) {
       props.deleteProperty(chave);
       return null;
     }
@@ -1030,250 +1119,272 @@ function validarSessaoToken(tokenRaw) {
   }
 }
 
-function encerrarSessaoToken(tokenRaw) {
-  const token = String(tokenRaw || '').trim();
+function _encerrarSessao(tokenRaw) {
+  const token = String(tokenRaw || "").trim();
   if (token) {
-    PropertiesService.getScriptProperties().deleteProperty('SESSAO_' + token);
+    PropertiesService.getScriptProperties().deleteProperty("SESSAO_" + token);
   }
-  return responderJson({ ok: true });
+  return _respostaJson({ ok: true });
 }
 
-function doGet(e) {
+function obterVerificacoesCompartilhadas() {
   try {
-    const params = (e && e.parameter) ? e.parameter : {};
-    const acao = String(params.action || 'dados').trim().toLowerCase();
-
-    if (acao === 'solicitar_codigo') {
-      return enviarCodigoOtp(params.email);
-    }
-
-    if (acao === 'verificar_codigo') {
-      return verificarCodigoOtp(params.email, params.codigo);
-    }
-
-    if (acao === 'logout') {
-      return encerrarSessaoToken(params.token);
-    }
-
-    const sessao = validarSessaoToken(params.token);
-    if (!sessao) {
-      return responderJson({
-        ok: false,
-        authError: true,
-        error: 'Sessão expirada ou não autenticada. Entre novamente com seu e-mail corporativo.'
-      });
-    }
-
-    const payload = obterDadosConsolidadosPlanilha();
-    return responderJson({
-      ok: true,
-      usuario: { email: sessao.email, expiraEm: sessao.expiraEm },
-      atualizadoEm: payload.atualizadoEm,
-      anoReferencia: payload.anoReferencia,
-      empresas: payload.empresas,
-      notas: payload.notas,
-      data: payload
-    });
-  } catch (err) {
-    return responderJson({
-      ok: false,
-      error: err && err.message ? err.message : String(err)
-    });
+    const raw = PropertiesService.getScriptProperties().getProperty("VERIFICACOES_NOTAS_V1");
+    if (!raw) return {};
+    const obj = JSON.parse(raw);
+    return (obj && typeof obj === "object") ? obj : {};
+  } catch (e) {
+    return {};
   }
 }
 
-/**
- * Execute esta função 1 vez pelo editor do Apps Script (botão Executar)
- * apenas para o Google solicitar a permissão de envio de e-mail (MailApp).
- */
-function autorizarPermissoesEmail() {
-  const restante = MailApp.getRemainingDailyQuota();
-  Logger.log('Permissão de e-mail ativa! Cota diária restante: ' + restante);
+function salvarVerificacoesCompartilhadas(rawJson, emailAutor) {
+  try {
+    const incoming = JSON.parse(rawJson || "{}");
+    if (!incoming || typeof incoming !== "object") {
+      return _respostaJson({ ok: false, error: "Formato de verificações inválido." });
+    }
+    const lock = LockService.getScriptLock();
+    lock.tryLock(5000);
+    try {
+      const atual = obterVerificacoesCompartilhadas();
+      Object.keys(incoming).forEach(function (k) {
+        const val = String(incoming[k] || "").trim().toUpperCase();
+        if (val === "V" || val === "X") {
+          atual[k] = val;
+        } else {
+          delete atual[k];
+        }
+      });
+      PropertiesService.getScriptProperties().setProperty("VERIFICACOES_NOTAS_V1", JSON.stringify(atual));
+      return _respostaJson({ ok: true, verificacoes: atual, atualizadoPor: emailAutor || "" });
+    } finally {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  } catch (err) {
+    return _respostaJson({ ok: false, error: err && err.message ? err.message : String(err) });
+  }
 }
 
-function obterDadosConsolidadosPlanilha() {
+function _coletarNotasParaPainel() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const ignorarAbas = new Set([
-    'DEPARA', 'REGISTRO_NOTAS', 'LOG_AUDITORIA', 'PAGINA29', 'PÁGINA29',
-    'PARAMETROS', 'CONFIG', 'LOG', 'RESUMO'
-  ]);
-  const registroMap = new Map();
+  carregarRegistro();
+  const notas = [];
   const empresasDetectadas = new Set();
 
-  let anoReferencia = 2026;
-  const abaDepara = ss.getSheetByName('DEPARA');
-  if (abaDepara) {
-    const valsDepara = abaDepara.getDataRange().getValues();
-    outer: for (let r = 0; r < valsDepara.length; r++) {
-      for (let c = 0; c < valsDepara[r].length; c++) {
-        const cellStr = String(valsDepara[r][c] || '').trim();
-        if (/^20\\d{2}$/.test(cellStr)) {
-          anoReferencia = parseInt(cellStr, 10);
-          break outer;
-        }
-      }
-    }
-  }
-
-  const registroSheet = ss.getSheetByName('REGISTRO_NOTAS');
-  if (registroSheet && registroSheet.getLastRow() > 1) {
-    const regData = registroSheet.getDataRange().getValues();
-    const headers = regData[0].map(normalizarCabecalho);
-    const idxId = acharColuna(headers, ['ID', 'IDENTIFICADOR', 'CHAVE']);
-    const idxEmp = acharColuna(headers, ['EMPRESA', 'UNIDADE', 'FILIAL']);
-    const idxArq = acharColuna(headers, ['URL ARQUIVO', 'LINK ARQUIVO', 'ARQUIVO']);
-    const idxPasta = acharColuna(headers, ['URL PASTA', 'LINK PASTA', 'LINK DA PASTA', 'PASTA']);
-    const idxData = acharColuna(headers, ['DATA/HORA', 'DATA HORA', 'DATA']);
-
-    const urlsArqExtra = idxArq >= 0 ? extrairLinksColuna(registroSheet, regData.length, idxArq) : [];
-    const urlsPastaExtra = idxPasta >= 0 ? extrairLinksColuna(registroSheet, regData.length, idxPasta) : [];
-
-    for (let i = 1; i < regData.length; i++) {
-      const row = regData[i];
-      const idRaw = idxId >= 0 ? limparErro(row[idxId]) : '';
-      if (!idRaw) continue;
-      const emp = idxEmp >= 0 ? String(row[idxEmp] || '').trim().toUpperCase() : '';
-      const urlArquivo = limparUrl(idxArq >= 0 ? row[idxArq] : '') || urlsArqExtra[i] || '';
-      const urlPasta = limparUrl(idxPasta >= 0 ? row[idxPasta] : '') || urlsPastaExtra[i] || '';
-      const dataHora = idxData >= 0 ? formatarData(row[idxData], anoReferencia) : '';
-      indexarChave(registroMap, idRaw, emp, {
-        empresa: emp,
-        urlArquivo: urlArquivo,
-        urlPasta: urlPasta,
-        dataHora: dataHora
-      });
-    }
-  }
-
-  const notas = [];
-  ss.getSheets().forEach(sheet => {
-    const nomeAba = String(sheet.getName() || '').trim();
-    const nomeUpper = nomeAba.toUpperCase();
-    const nomeNorm = normalizarCabecalho(nomeAba);
-    if (ignorarAbas.has(nomeUpper) || ignorarAbas.has(nomeNorm)) return;
-
-    const lastRow = sheet.getLastRow();
-    const lastCol = sheet.getLastColumn();
-    if (lastRow < 2 || lastCol < 1) return;
-
-    const data = sheet.getRange(1, 1, lastRow, lastCol).getValues();
-    const infoCab = detectarLinhaCabecalho(data);
-    if (!infoCab) return;
-
-    const headers = infoCab.headers;
-    const colChave = acharColuna(headers, ['CHAVE DE ACESSO DA NFE', 'CHAVE DE ACESSO', 'CHAVE NFE', 'CHAVE NF-E', 'CHAVE']);
-    const colNumero = acharColunaNumeroNota(headers);
-    const colCfop = acharColunaCfop(headers);
-    const colCliFor = acharColuna(headers, ['1-CLI/2-FOR', 'CLI/FOR', 'TIPO PARCEIRO']);
-    const colData = acharColuna(headers, ['DATA ENTRADA', 'DATA DE ENTRADA', 'DATA EMISSAO', 'DATA DE EMISSAO', 'ENTRADA', 'EMISSAO', 'DATA']);
-    const colParceiro = acharColuna(headers, ['NOME', 'DESTINATARIO/REMETENTE', 'DESTINATARIO / REMETENTE', 'DESTINATARIO', 'REMETENTE', 'EMITENTE', 'FORNECEDOR', 'CLIENTE', 'NOME / RAZAO SOCIAL', 'RAZAO SOCIAL', 'PARCEIRO']);
-    const colCnpj = acharColuna(headers, ['CNPJ/CPF', 'CPF/CNPJ', 'CNPJ']);
-    const colValor = acharColuna(headers, ['VALOR CONTABIL', 'VALOR TOTAL', 'VALOR MERCADORIA', 'VALOR DA MERCADORIA', 'VALOR NF', 'VLR CONTABIL', 'VALOR']);
-    const colStatus = acharColuna(headers, ['STATUS FISCAL', 'STATUS', 'SITUACAO FISCAL']);
-    const colUrlArq = acharColuna(headers, ['LINK ANEXO', 'URL ARQUIVO', 'LINK ARQUIVO', 'ANEXO', 'LINK DRIVE', 'ARQUIVO']);
-    const colUrlPasta = acharColuna(headers, ['LINK DA PASTA', 'URL PASTA', 'LINK PASTA', 'PASTA DRIVE', 'PASTA']);
-
-    if (colChave < 0 && colNumero < 0 && colParceiro < 0 && colValor < 0 && colStatus < 0) return;
+  CONFIG.ABAS_EMPRESAS.forEach(empCfg => {
+    const aba = localizarAbaDaEmpresa(ss, empCfg);
+    if (!aba) return;
+    const nomeUpper = empCfg.nome.toUpperCase();
     empresasDetectadas.add(nomeUpper);
 
-    const urlsArqExtra = colUrlArq >= 0 ? extrairLinksColuna(sheet, data.length, colUrlArq) : [];
-    const urlsPastaExtra = colUrlPasta >= 0 ? extrairLinksColuna(sheet, data.length, colUrlPasta) : [];
-    const cnpjsProprios = CNPJS_PROPRIOS_ABA[nomeUpper] || [];
+    const lastRow = aba.getLastRow();
+    const lastCol = aba.getLastColumn();
+    if (lastRow < 2 || lastCol < 1) return;
 
-    for (let r = infoCab.headerRowIdx + 1; r < data.length; r++) {
-      const row = data[r];
-      const temAlgumValor = row.some(cel => cel !== null && cel !== undefined && String(cel).trim() !== '');
-      if (!temAlgumValor) continue;
+    const dados = aba.getDataRange().getDisplayValues();
+    const idx = mapearColunasDaAba(dados, empCfg);
+    const ehSurgilog = (empCfg.nome === "SURGILOG");
 
-      const chaveBruta = colChave >= 0 ? String(row[colChave] || '').trim() : '';
-      const chaveLimpa = limparErro(chaveBruta);
-      const chaveDigitos = chaveLimpa.replace(/\\D/g, '');
-      let numero = colNumero >= 0 ? formatarInteiroLimpo(row[colNumero]) : '';
-      if (!numero && chaveDigitos.length === 44) {
-        numero = chaveDigitos.slice(25, 34).replace(/^0+/, '') || '0';
-      }
-      const cfop = colCfop >= 0 ? formatarCfopPlanilha(row[colCfop]) : '';
-      const cliFor = colCliFor >= 0 ? formatarInteiroLimpo(row[colCliFor]) : '';
-      const parceiro = colParceiro >= 0 ? limparErro(row[colParceiro]) : '';
-      const cnpj = colCnpj >= 0 ? limparErro(row[colCnpj]) : '';
-      const cnpjDigitos = cnpj.replace(/\\D/g, '');
-      const valor = colValor >= 0 ? parseValor(row[colValor]) : 0;
-      const statusOriginal = colStatus >= 0 ? limparErro(row[colStatus]) : '';
-      const dataStr = colData >= 0 ? formatarData(row[colData], anoReferencia) : '';
+    for (let r = 1; r < dados.length; r++) {
+      const linha = dados[r];
+      const temValor = linha.some(c => String(c || "").trim() !== "");
+      if (!temValor) continue;
 
-      if (ehCabecalhoRepetidoOuTotal(parceiro, numero, statusOriginal, chaveLimpa, cfop, row)) continue;
+      const notaCru = idx.nota !== -1 ? String(linha[idx.nota] || "").trim() : "";
+      const fornecedorCru = idx.nome !== -1 ? String(linha[idx.nome] || "").trim() : "";
+      const dataStr = idx.data !== -1 ? String(linha[idx.data] || "").trim() : "";
+      const valorNum = idx.valor !== -1 ? parseValorBR(linha[idx.valor]) : 0;
+      const statusOriginal = idx.status !== -1 ? String(linha[idx.status] || "").trim() : "";
+      const urlArquivo = idx.anexo !== -1 ? String(linha[idx.anexo] || "").trim() : "";
+      const urlPasta = idx.pasta !== -1 ? String(linha[idx.pasta] || "").trim() : "";
+      const cnpjForn = idx.cnpj !== -1 ? String(linha[idx.cnpj] || "").replace(/\\D/g, "") : "";
 
-      const temCampoNota = Boolean(
-        chaveBruta || numero || parceiro || statusOriginal || cfop || valor > 0 ||
-        dataStr || urlsArqExtra[r] || urlsPastaExtra[r]
-      );
-      if (!temCampoNota) continue;
+      const infoChave = extrairChaveDaLinha(linha, idx);
+      const chave = infoChave.chave || "";
+      const numero = notaCru.split("/")[0].replace(/[^\\w\\d]/g, "").trim() ||
+        (chave.length === 44 ? String(parseInt(chave.substring(25, 34), 10)) : "");
+      const numSemZeros = numero.replace(/\\D/g, "").replace(/^0+/, "") || numero;
 
-      const cnpjEmitenteChave = chaveDigitos.length === 44 ? chaveDigitos.slice(6, 20) : '';
-      const modeloChave = chaveDigitos.length === 44 ? chaveDigitos.slice(20, 22) : '';
-      const cfopSaida = cfop && /^[567]/.test(cfop);
-      const emissaoPropria = Boolean(
-        (cnpjEmitenteChave && cnpjsProprios.indexOf(cnpjEmitenteChave) !== -1 && modeloChave === '55' && (!cnpjDigitos || cnpjDigitos !== cnpjEmitenteChave)) ||
-        (cnpjEmitenteChave && cnpjDigitos && cnpjEmitenteChave !== cnpjDigitos && cliFor === '1')
-      );
+      const ids = idsDaNota(chave, numSemZeros, cnpjForn, fornecedorCru);
+      const regMatch = obterDocumento(ids);
+      const arqFinal = urlArquivo || (regMatch ? regMatch.url : "") || "";
+      const pastaFinal = urlPasta || (regMatch ? regMatch.pastaUrl : "") || "";
+      const linkDrive = arqFinal || pastaFinal || "";
 
-      const matchReg = buscarNoRegistro(registroMap, nomeUpper, chaveLimpa, numero, cnpj);
-      const urlArquivo = (colUrlArq >= 0 ? limparUrl(row[colUrlArq]) : '') || urlsArqExtra[r] || (matchReg ? matchReg.urlArquivo : '');
-      const urlPasta = (colUrlPasta >= 0 ? limparUrl(row[colUrlPasta]) : '') || urlsPastaExtra[r] || (matchReg ? matchReg.urlPasta : '');
-      const linkDrive = urlArquivo || urlPasta || '';
-
-      const temDriveGs = /drive\\.google\\.com/i.test(linkDrive);
-      const temEmailGs = /mail\\.google\\.com/i.test(urlArquivo) || /mail\\.google\\.com/i.test(urlPasta) || /achou\\s*e-?mail/i.test(statusOriginal);
-      const veioDoGmail = /gmail/i.test(statusOriginal);
-      let statusFinal = statusOriginal;
-      let statusCorGs = 'VERMELHO';
-      if (temDriveGs) {
-        statusCorGs = 'VERDE';
-        if (veioDoGmail) statusFinal = '🟢 Localizada';
-        else if (!statusFinal) statusFinal = '🟢 Localizada no Drive';
-      } else if (temEmailGs) {
-        statusCorGs = 'AMARELO';
-        statusFinal = '🟡 Achou e-mail, nota não validada';
-        if (!urlPasta) urlPasta = 'https://consultadanfe.com/';
-      } else {
-        statusCorGs = 'VERMELHO';
-        statusFinal = /desconsider/i.test(statusOriginal) ? '🔴 Não localizada (Desconsiderada)' : ('🔴 ' + (statusOriginal.split('|')[0].trim() || 'Não localizada'));
-      }
+      const emissaoPropria = fornecedorEhPropriaEmpresa(cnpjForn, fornecedorCru, empCfg);
 
       notas.push({
-        id: nomeUpper + '_L' + (r + 1),
+        id: nomeUpper + "_L" + (r + 1),
         linhaPlanilha: r + 1,
         empresa: nomeUpper,
         numero: numero,
-        cfop: cfop,
-        cliFor: cliFor,
-        cnpjParceiro: cnpjDigitos,
+        cnpjParceiro: cnpjForn,
         emissaoPropria: emissaoPropria,
-        ehEntradaDestinatario: !cfopSaida && !emissaoPropria,
-        chave: chaveDigitos || chaveLimpa,
+        ehEntradaDestinatario: !emissaoPropria,
+        chave: chave,
         data: dataStr,
-        parceiro: parceiro || 'Não informado',
-        valor: valor,
+        parceiro: fornecedorCru || "Não informado",
+        valor: isNaN(valorNum) ? 0 : valorNum,
         statusOriginal: statusOriginal,
-        statusFiscal: statusFinal,
-        statusCor: statusCorGs,
-        urlArquivo: urlArquivo,
-        urlPasta: urlPasta,
-        linkDrive: linkDrive
+        statusFiscal: statusOriginal,
+        urlArquivo: arqFinal,
+        urlPasta: pastaFinal,
+        linkDrive: linkDrive,
+        ehSurgilog: ehSurgilog
       });
     }
   });
 
   return {
     atualizadoEm: new Date().toISOString(),
-    anoReferencia: anoReferencia,
     empresas: Array.from(empresasDetectadas).sort(),
     notas: notas
   };
 }
 
+function doGet(e) {
+  try {
+    const params = (e && e.parameter) ? e.parameter : {};
+    const acao = String(params.action || "dados").trim().toLowerCase();
+
+    if (acao === "solicitar_codigo") {
+      return _enviarCodigoOtp(params.email);
+    }
+
+    if (acao === "verificar_codigo") {
+      return _verificarCodigoOtp(params.email, params.codigo);
+    }
+
+    if (acao === "logout") {
+      return _encerrarSessao(params.token);
+    }
+
+    const sessao = _validarSessao(params.token);
+    if (!sessao) {
+      return _respostaJson({
+        ok: false,
+        authError: true,
+        error: "Sessão expirada ou não autenticada. Entre novamente para receber o código de 6 dígitos."
+      });
+    }
+
+    if (acao === "salvar_verificacoes") {
+      return salvarVerificacoesCompartilhadas(params.verificacoes, sessao.email);
+    }
+
+    const payload = _coletarNotasParaPainel();
+    const verificacoesSalvas = obterVerificacoesCompartilhadas();
+    payload.verificacoes = verificacoesSalvas;
+    return _respostaJson({
+      ok: true,
+      usuario: { email: sessao.email, expiraEm: sessao.expiraEm },
+      atualizadoEm: payload.atualizadoEm,
+      empresas: payload.empresas,
+      notas: payload.notas,
+      verificacoes: verificacoesSalvas,
+      data: payload
+    });
+  } catch (err) {
+    return _respostaJson({
+      ok: false,
+      error: err && err.message ? err.message : String(err)
+    });
+  }
+}
+
+function autorizarPermissoesEmail() {
+  const restante = MailApp.getRemainingDailyQuota();
+  Logger.log("Permissão de e-mail ativa! Cota diária restante: " + restante);
+}
+
+// Fração das linhas (com nota e texto na coluna) em que a coluna "col" traz a própria empresa
+function medirColunaFornecedor(dados, idx, col, nomes) {
+  let total = 0, proprias = 0, comLetras = 0;
+  const distintos = {};
+  for (let i = 1; i < dados.length; i++) {
+    let texto = normalizar(dados[i][col] || "").trim();
+    if (!texto || !(dados[i][idx.nota] || "").toString().trim()) continue;
+    total++;
+    distintos[texto] = true;
+    if (/[A-Z]{3}/.test(texto)) comLetras++;
+    if (nomes.some(n => contemTermo(texto, n))) proprias++;
+  }
+  return { total: total, fracaoPropria: total ? proprias / total : 0,
+           fracaoTexto: total ? comLetras / total : 0, distintos: Object.keys(distintos).length };
+}
+
+// Coluna em que a maioria das células tem formato de CNPJ formatado (usada se o cabeçalho não ajudar)
+function colunasComCnpj(dados) {
+  const res = [];
+  for (let c = 0; c < dados[0].length; c++) {
+    let total = 0, cnpjs = 0;
+    for (let i = 1; i < dados.length && total < 200; i++) {
+      let v = (dados[i][c] || "").toString().trim();
+      if (!v) continue;
+      total++;
+      if (/^\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}$/.test(v)) cnpjs++;
+    }
+    if (total && cnpjs / total >= 0.7) res.push(c);
+  }
+  return res;
+}
+
+function nomesPropriosDaEmpresa(empresaConfig) {
+  const raizAba = (empresaConfig.cnpj || "").substring(0, 8);
+  return Object.keys(CONFIG.FORNECEDORES_DO_GRUPO || {}).filter(n => (CONFIG.FORNECEDORES_DO_GRUPO[n] || "") === raizAba);
+}
+
+// Livro de ENTRADAS não tem a própria empresa como fornecedor na maioria das linhas. Se a coluna
+// escolhida tiver, ela provavelmente é a do estabelecimento/filial: procura a coluna certa entre
+// as de cabeçalho de nome e a que fica logo à direita do CNPJ. Nunca bloqueia a aba: se não achar
+// outra, mantém a coluna atual e as linhas próprias são desconsideradas uma a uma.
+function mapearColunasDaAba(dados, empresaConfig) {
+  const idx = mapearColunas(dados[0]);
+  const nomes = nomesPropriosDaEmpresa(empresaConfig);
+  if (!nomes.length || idx.nota === -1) return idx;
+  if (idx.nome !== -1 && medirColunaFornecedor(dados, idx, idx.nome, nomes).fracaoPropria < CONFIG.LIMITE_LINHAS_PROPRIA_EMPRESA) return idx;
+
+  const candidatas = [];
+  const incluir = (c) => {
+    if (c >= 0 && c < dados[0].length && c !== idx.nome && !candidatas.some(x => x.col === c) &&
+        [idx.nota, idx.anexo, idx.pasta, idx.status, idx.chave, idx.cnpj, idx.valor].indexOf(c) === -1) {
+      candidatas.push({ col: c });
+    }
+  };
+  const colsCnpj = (idx.cnpj !== -1 ? [idx.cnpj] : []).concat(colunasComCnpj(dados));
+  colsCnpj.forEach(c => incluir(c + 1));
+  dados[0].forEach((h, c) => {
+    if (/NOME|FORNECEDOR|RAZAO SOCIAL|EMITENTE/.test(normalizar(h))) incluir(c);
+  });
+
+  const total = idx.nome !== -1 ? medirColunaFornecedor(dados, idx, idx.nome, nomes).total : 0;
+  const escolhida = candidatas.find(x => {
+    const m = medirColunaFornecedor(dados, idx, x.col, nomes);
+    return m.total > 0 && m.total >= total * 0.7 && m.fracaoTexto >= 0.9 &&
+           (m.total < 5 || m.distintos >= 3) && m.fracaoPropria < CONFIG.LIMITE_LINHAS_PROPRIA_EMPRESA;
+  });
+  if (escolhida) {
+    idx.nome = escolhida.col;
+    if (idx.cnpj === -1 && colsCnpj.indexOf(escolhida.col - 1) !== -1) idx.cnpj = escolhida.col - 1;
+  }
+  return idx;
+}
+
+// A linha é da própria empresa? (só ela é desconsiderada; a varredura continua)
+function fornecedorEhPropriaEmpresa(cnpjFornecedor, fornecedor, empresaConfig) {
+  const cnpjAba = empresaConfig.cnpj || "";
+  const raizAba = cnpjAba.substring(0, 8);
+  if (cnpjFornecedor && cnpjFornecedor.length === 14) {
+    return empresaConfig.nome === "SURGILOG" ? cnpjFornecedor.substring(0, 8) === raizAba : cnpjFornecedor === cnpjAba;
+  }
+  if (CONFIG.ABAS_EMPRESAS.filter(e => (e.cnpj || "").substring(0, 8) === raizAba).length > 1) return false;
+  const texto = normalizar(fornecedor);
+  return nomesPropriosDaEmpresa(empresaConfig).some(n => contemTermo(texto, n));
+}
+
 function normalizarCabecalho(h) {
-  return String(h || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/\\s+/g, ' ').trim().toUpperCase();
+  return String(h || '').normalize('NFD').replace(/[\\\\u0300-\\\\u036f]/g, '').replace(/\\\\s+/g, ' ').trim().toUpperCase();
 }
 
 function detectarLinhaCabecalho(data) {
@@ -1304,7 +1415,7 @@ function acharColunaCfop(headers) {
   }
   const idxCfop = headers.findIndex(h => h && h.includes('CFOP'));
   if (idxCfop !== -1) return idxCfop;
-  return headers.findIndex(h => h && /^CODIGO\\b/.test(h) && !h.includes('DESCRICAO'));
+  return headers.findIndex(h => h && /^CODIGO\\\\b/.test(h) && !h.includes('DESCRICAO'));
 }
 
 function formatarCfopPlanilha(val) {
@@ -1316,7 +1427,7 @@ function formatarCfopPlanilha(val) {
   }
   const s = limparErro(val);
   if (!s) return '';
-  return s.replace(/\\D/g, '');
+  return s.replace(/\\\\D/g, '');
 }
 
 function acharColunaNumeroNota(headers) {
@@ -1362,7 +1473,7 @@ function formatarInteiroLimpo(val) {
   }
   const s = limparErro(val);
   if (!s) return '';
-  if (/^\\d{1,3}([.,]\\d{3})+$/.test(s)) {
+  if (/^\\\\d{1,3}([.,]\\\\d{3})+$/.test(s)) {
     return s.replace(/[.,]/g, '');
   }
   return s;
@@ -1374,7 +1485,7 @@ function ehCabecalhoRepetidoOuTotal(parceiro, numero, status, chave, cfop, row) 
   if (sNorm === 'STATUS FISCAL' || pNorm === 'NOME' || pNorm.includes('DESTINATARIO/REMETENTE')) return true;
   if (!numero && !chave && !status && !cfop) {
     const txt = normalizarCabecalho(row.join(' '));
-    if (/^(SUB)?TOTAL(\\s+GERAL)?\\b/.test(txt) || (pNorm && /^(SUB)?TOTAL/.test(pNorm))) return true;
+    if (/^(SUB)?TOTAL(\\\\s+GERAL)?\\\\b/.test(txt) || (pNorm && /^(SUB)?TOTAL/.test(pNorm))) return true;
   }
   return false;
 }
@@ -1386,7 +1497,7 @@ function extrairLinksColuna(sheet, numRows, colIdx) {
     for (let i = 0; i < formulas.length; i++) {
       const f = formulas[i][0];
       if (f) {
-        const m = f.match(/https?:\\/\\/[^\\s"');]+/i);
+        const m = f.match(/https?:\\\\/\\\\/[^\\\\s"');]+/i);
         if (m) res[i] = m[0].trim();
       }
     }
@@ -1404,7 +1515,7 @@ function extrairLinksColuna(sheet, numRows, colIdx) {
           if (runs[k].getLinkUrl()) { link = runs[k].getLinkUrl(); break; }
         }
       }
-      if (link && /^https?:\\/\\//i.test(link)) res[i] = link.trim();
+      if (link && /^https?:\\\\/\\\\//i.test(link)) res[i] = link.trim();
     }
   } catch (e) {}
   return res;
@@ -1420,7 +1531,7 @@ function limparErro(val) {
 function limparUrl(val) {
   const s = limparErro(val);
   if (!s) return '';
-  const m = s.match(/https?:\\/\\/[^\\s"']+/i);
+  const m = s.match(/https?:\\\\/\\\\/[^\\\\s"']+/i);
   return m ? m[0] : '';
 }
 
@@ -1433,7 +1544,7 @@ function formatarData(val, anoPadrao) {
     return dd + '/' + mm + '/' + yyyy;
   }
   const s = limparErro(val);
-  const m = s.match(/(\\d{1,2})[\\/\\-](\\d{1,2})(?:[\\/\\-](\\d{2,4}))?/);
+  const m = s.match(/(\\\\d{1,2})[\\\\/\\\\-](\\\\d{1,2})(?:[\\\\/\\\\-](\\\\d{2,4}))?/);
   if (m) {
     const dd = m[1].padStart(2, '0');
     const mm = String(parseInt(m[2], 10)).padStart(2, '0');
@@ -1448,7 +1559,7 @@ function parseValor(val) {
   if (typeof val === 'number') return isFinite(val) ? val : 0;
   const s = limparErro(val);
   if (!s) return 0;
-  const limpo = s.replace(/[^0-9,.-]/g, '').replace(/\\.(?=.*,)/g, '').replace(',', '.');
+  const limpo = s.replace(/[^0-9,.-]/g, '').replace(/\\\\.(?=.*,)/g, '').replace(',', '.');
   const num = parseFloat(limpo);
   return isNaN(num) ? 0 : num;
 }
@@ -1456,14 +1567,14 @@ function parseValor(val) {
 function indexarChave(map, idRaw, emp, entry) {
   const norm = String(idRaw).trim().toUpperCase();
   const chaves = new Set([norm]);
-  const dig = norm.replace(/\\D/g, '');
+  const dig = norm.replace(/\\\\D/g, '');
   if (dig.length === 44) chaves.add(dig);
 
-  const matchNum = norm.match(/^NUM_0*(\\d+)(?:_(\\d+))?/);
+  const matchNum = norm.match(/^NUM_0*(\\\\d+)(?:_(\\\\d+))?/);
   if (matchNum) {
     chaves.add('NUM_' + matchNum[1]);
     if (matchNum[2]) chaves.add('NUM_' + matchNum[1] + '_' + matchNum[2]);
-  } else if (/^\\d+$/.test(norm)) {
+  } else if (/^\\\\d+$/.test(norm)) {
     chaves.add(norm.replace(/^0+/, '') || norm);
   }
 
@@ -1483,12 +1594,12 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
   const candidatos = [];
   if (chave) {
     const cNorm = chave.trim().toUpperCase();
-    const cDig = cNorm.replace(/\\D/g, '');
+    const cDig = cNorm.replace(/\\\\D/g, '');
     candidatos.push(emp + '::' + cNorm, emp + '::' + cDig, cNorm, cDig);
   }
   if (numero) {
-    const nDig = String(numero).replace(/\\D/g, '').replace(/^0+/, '');
-    const cnpjDig = String(cnpj || '').replace(/\\D/g, '');
+    const nDig = String(numero).replace(/\\\\D/g, '').replace(/^0+/, '');
+    const cnpjDig = String(cnpj || '').replace(/\\\\D/g, '');
     if (nDig) {
       if (cnpjDig) candidatos.push(emp + '::NUM_' + nDig + '_' + cnpjDig, 'NUM_' + nDig + '_' + cnpjDig);
       candidatos.push(emp + '::NUM_' + nDig, emp + '::' + nDig, 'NUM_' + nDig);
@@ -1498,7 +1609,56 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
     if (candidatos[i] && map.has(candidatos[i])) return map.get(candidatos[i]);
   }
   return null;
-}`;
+}
+function normalizar(t) {
+  return (t || "").toString().toUpperCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+}
+
+function contemTermo(textoNormalizado, termo) {
+  const t = normalizar(termo);
+  const esc = t.replace(/[-/\\\\^$*+?.()[\\]{}]/g, "\\\\$&");
+  return new RegExp("(^|[^A-Z0-9])" + esc + "([^A-Z0-9]|$)").test(textoNormalizado);
+}
+
+function parseValorBR(v) {
+  if (v === null || v === undefined) return NaN;
+  let s = v.toString().replace(/[R$\\s]/g, "");
+  if (!s) return NaN;
+  if (s.includes(",")) s = s.replace(/\\./g, "").replace(",", ".");
+  else if (/^\\d{1,3}(\\.\\d{3})+$/.test(s)) s = s.replace(/\\./g, "");
+  return parseFloat(s);
+}
+
+function mapearColunas(cabecalho) {
+  let idx = { nota: -1, nome: -1, data: 3, valor: -1, anexo: -1, pasta: -1, ie: -1, status: -1, chave: -1, cnpj: -1 };
+  let nomeFraco = -1, chaveFraca = -1, dataEmissao = -1, dataEntrada = -1, valorPreferido = -1;
+  for (let c = 0; c < cabecalho.length; c++) {
+    let val = normalizar(cabecalho[c]).trim();
+    if (!val) continue;
+    if (val.includes("CHAVE")) {
+      if (/ACESSO|NFE|NF-E|NOTA/.test(val)) { if (idx.chave === -1) idx.chave = c; }
+      else if (chaveFraca === -1) chaveFraca = c;
+    } else if (val.includes("STATUS FISCAL")) idx.status = c;
+    else if (val === "LINK DA PASTA" || val === "PASTA") idx.pasta = c;
+    else if (val.includes("ANEXO") || val === "LINK" || val === "URL") idx.anexo = c;
+    else if (val.includes("NOTA") && !val.includes("DATA")) { if (idx.nota === -1) idx.nota = c; }
+    else if (val === "NOME" || val === "FORNECEDOR" || val.includes("RAZAO SOCIAL") || val.startsWith("NOME ")) { if (idx.nome === -1) idx.nome = c; }
+    else if (val.includes("DESCRICAO")) {
+      if (!/CODIGO|OPERACAO|CFOP|FISCAL|PRODUTO|ITEM|NATUREZA/.test(val) && nomeFraco === -1) nomeFraco = c;
+    } else if (val === "CNPJ/CPF" || val === "CPF/CNPJ" || val === "CNPJ" || val.includes("CNPJ FORNECEDOR")) { if (idx.cnpj === -1) idx.cnpj = c; }
+    else if (val.includes("DATA DE EMISSAO") || val.includes("DATA EMISSAO")) dataEmissao = c;
+    else if (val.includes("DATA") && val.includes("ENTRADA")) dataEntrada = c;
+    else if (val.includes("VALOR CONTABIL") || val.includes("VALOR TOTAL")) { if (valorPreferido === -1) valorPreferido = c; }
+    else if (val.includes("VALOR") || val.includes("TOTAL")) { if (idx.valor === -1) idx.valor = c; }
+    else if (val.includes("INSCRICAO ESTADUAL") || val.includes("INSC.ESTADUAL") || val === "IE") idx.ie = c;
+  }
+  if (idx.nome === -1) idx.nome = nomeFraco;
+  if (idx.chave === -1) idx.chave = chaveFraca;
+  if (valorPreferido !== -1) idx.valor = valorPreferido;
+  if (dataEmissao !== -1) idx.data = dataEmissao;
+  else if (dataEntrada !== -1) idx.data = dataEntrada;
+  return idx;
+}`;`;`;
 
     var DADOS_DEMO = [
       {
@@ -1851,6 +2011,12 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
         }
 
         var payload = json.notas ? json : (json.data || {});
+        if (payload.verificacoes && typeof payload.verificacoes === "object") {
+          estado.verificacoesNotas = Object.assign({}, estado.verificacoesNotas, payload.verificacoes);
+          try {
+            localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
+          } catch (e) {}
+        }
         var listaBruta = Array.isArray(payload.notas) ? payload.notas : [];
         estado.notas = listaBruta.map(function (n, i) { return normalizarNota(n, i); });
 
@@ -2767,25 +2933,57 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
       }
     }
 
+    async function sincronizarMarcacoesServidor(alteracoesMap) {
+      var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+      var tokenSessao = obterTokenSessaoValido();
+      if (!urlAtiva || !tokenSessao || !alteracoesMap) return;
+      var chaves = Object.keys(alteracoesMap);
+      if (chaves.length === 0) return;
+
+      try {
+        var sep = urlAtiva.includes("?") ? "&" : "?";
+        var payloadEncoded = encodeURIComponent(JSON.stringify(alteracoesMap));
+        var urlReq = urlAtiva + sep +
+          "action=salvar_verificacoes&token=" + encodeURIComponent(tokenSessao) +
+          "&verificacoes=" + payloadEncoded +
+          "&_t=" + Date.now();
+        await fetch(urlReq, { method: "GET" });
+      } catch (e) {
+        console.warn("Falha ao sincronizar marcação no servidor:", e);
+      }
+    }
+
     function chaveMarcacaoNota(nota) {
+      if (!nota) return "";
       var ch = String(nota.chave || "").replace(/\D/g, "");
       if (ch.length === 44) return "CH_" + ch;
-      return String(nota.empresa || "") + "::" + String(nota.numero || "") + "::" + String(nota.id || "");
+      return String(nota.empresa || "EMP") + "::" + String(nota.numero || "NUM") + "::" + String(nota.id || "");
+    }
+
+    function persistirVerificacoesLocais() {
+      try {
+        localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
+      } catch (e) {}
     }
 
     function salvarMarcacaoNota(nota, marca) {
       var key = chaveMarcacaoNota(nota);
       if (!key) return;
       var atual = estado.verificacoesNotas[key] || "";
-      if (atual === marca) {
-        delete estado.verificacoesNotas[key];
+      var novoValor = (atual === marca) ? "" : marca;
+
+      if (novoValor) {
+        estado.verificacoesNotas[key] = novoValor;
       } else {
-        estado.verificacoesNotas[key] = marca;
+        delete estado.verificacoesNotas[key];
       }
-      try {
-        localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
-      } catch (e) {}
+
+      persistirVerificacoesLocais();
       renderizarNotasVerificadas();
+
+      var delta = {};
+      delta[key] = novoValor;
+      sincronizarMarcacoesServidor(delta);
     }
 
     function sincronizarFiltroEmpresaVerificadas() {
@@ -2813,8 +3011,8 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
       var idxNota = estado.notas.indexOf(nota);
       return (
         '<div class="inline-flex items-center rounded-lg border border-slate-300 bg-slate-100 p-0.5 gap-1" data-verif-marca="' + escapeHtml(marca) + '">' +
-          '<button type="button" title="Certo (V)" onclick="marcarNotaPorIndice(' + idxNota + ', \x27V\x27)" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + okCls + '">✓</button>' +
-          '<button type="button" title="Errado (X)" onclick="marcarNotaPorIndice(' + idxNota + ', \x27X\x27)" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + errCls + '">✕</button>' +
+          '<button type="button" title="Certo (V)" onclick="marcarNotaPorIndice(' + idxNota + ', \'V\')" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + okCls + '">✓</button>' +
+          '<button type="button" title="Errado (X)" onclick="marcarNotaPorIndice(' + idxNota + ', \'X\')" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + errCls + '">✕</button>' +
         '</div>'
       );
     }
@@ -2829,9 +3027,7 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
       var tbody = document.getElementById("tbodyNotasVerificadas");
       if (!tbody) return;
 
-      var baseNotas = estado.notas.filter(function (n) {
-        return Boolean(n.ehEntradaDestinatario);
-      });
+      var baseNotas = estado.notas;
 
       var totalOk = 0;
       var totalErr = 0;
@@ -2952,10 +3148,11 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
       var filtroMarc = document.getElementById("filtroMarcacaoVerificadas").value;
 
       var afetadas = 0;
+      var delta = {};
       estado.notas.forEach(function (n) {
-        if (!n.ehEntradaDestinatario) return;
         if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return;
-        var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
+        var k = chaveMarcacaoNota(n);
+        var m = estado.verificacoesNotas[k] || "";
         if (filtroMarc === "V" && m !== "V") return;
         if (filtroMarc === "X" && m !== "X") return;
         if (filtroMarc === "SEM" && m !== "") return;
@@ -2973,15 +3170,14 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
         if (dataMinIso && dataNotaIso < dataMinIso) return;
         if (dataMaxIso && dataNotaIso > dataMaxIso) return;
 
-        estado.verificacoesNotas[chaveMarcacaoNota(n)] = marca;
+        estado.verificacoesNotas[k] = marca;
+        delta[k] = marca;
         afetadas++;
       });
 
-      try {
-        localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
-      } catch (e) {}
-
+      persistirVerificacoesLocais();
       renderizarNotasVerificadas();
+      sincronizarMarcacoesServidor(delta);
 
       var faixaTexto = "";
       if (dataMinIso && dataMaxIso) {
@@ -3008,10 +3204,11 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
       var busca = (document.getElementById("filtroBuscaVerificadas").value || "").trim().toLowerCase();
       var filtroMarc = document.getElementById("filtroMarcacaoVerificadas").value;
 
+      var delta = {};
       estado.notas.forEach(function (n) {
-        if (!n.ehEntradaDestinatario) return;
         if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return;
-        var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
+        var k = chaveMarcacaoNota(n);
+        var m = estado.verificacoesNotas[k] || "";
         if (filtroMarc === "V" && m !== "V") return;
         if (filtroMarc === "X" && m !== "X") return;
         if (filtroMarc === "SEM" && m !== "") return;
@@ -3019,12 +3216,12 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
           var alvo = [n.empresa, n.numero, n.chave, n.parceiro].join(" ").toLowerCase();
           if (!alvo.includes(busca)) return;
         }
-        delete estado.verificacoesNotas[chaveMarcacaoNota(n)];
+        delete estado.verificacoesNotas[k];
+        delta[k] = "";
       });
-      try {
-        localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
-      } catch (e) {}
+      persistirVerificacoesLocais();
       renderizarNotasVerificadas();
+      sincronizarMarcacoesServidor(delta);
     });
 
     // Inicialização
