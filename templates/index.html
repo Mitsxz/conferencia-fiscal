@@ -640,17 +640,54 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span id="contadorResultadosVerificadas" class="text-xs font-semibold text-slate-700">
-            Exibindo 0 notas
-          </span>
-          <button
-            id="btnLimparMarcacoesVerificadas"
-            type="button"
-            class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
-          >
-            Limpar marcações exibidas
-          </button>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="dataMinimaMarcacaoVerificadas" class="text-xs font-semibold text-slate-700">
+              De:
+            </label>
+            <input
+              id="dataMinimaMarcacaoVerificadas"
+              type="date"
+              class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <label for="dataLimiteMarcacaoVerificadas" class="text-xs font-semibold text-slate-700">
+              Até:
+            </label>
+            <input
+              id="dataLimiteMarcacaoVerificadas"
+              type="date"
+              class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              id="btnMarcarAteDataCerto"
+              type="button"
+              onclick="marcarAteDataEspecifica(\x27V\x27)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+            >
+              ✓ Certas no período
+            </button>
+            <button
+              id="btnMarcarAteDataErrado"
+              type="button"
+              onclick="marcarAteDataEspecifica(\x27X\x27)"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
+            >
+              ✕ Erradas no período
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <span id="contadorResultadosVerificadas" class="text-xs font-semibold text-slate-700">
+              Exibindo 0 notas
+            </span>
+            <button
+              id="btnLimparMarcacoesVerificadas"
+              type="button"
+              class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+            >
+              Limpar marcações exibidas
+            </button>
+          </div>
         </div>
       </div>
 
@@ -2864,6 +2901,103 @@ function buscarNoRegistro(map, emp, chave, numero, cnpj) {
           '</tr>'
         );
       }).join("");
+    }
+
+    function parseDataParaIso(dataStr) {
+      if (!dataStr) return "";
+      var s = String(dataStr).trim();
+      var isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        return isoMatch[1] + "-" + isoMatch[2] + "-" + isoMatch[3];
+      }
+      var brMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (brMatch) {
+        var dd = brMatch[1].padStart(2, "0");
+        var mm = brMatch[2].padStart(2, "0");
+        var yyyy = brMatch[3];
+        if (yyyy.length === 2) yyyy = "20" + yyyy;
+        return yyyy + "-" + mm + "-" + dd;
+      }
+      return "";
+    }
+
+    function formatarIsoParaBr(isoStr) {
+      if (!isoStr) return "";
+      var partes = String(isoStr).trim().split("-");
+      if (partes.length === 3) {
+        return partes[2] + "/" + partes[1] + "/" + partes[0];
+      }
+      return isoStr;
+    }
+
+    function marcarAteDataEspecifica(marca) {
+      var inputMin = document.getElementById("dataMinimaMarcacaoVerificadas");
+      var inputMax = document.getElementById("dataLimiteMarcacaoVerificadas");
+      var dataMinIso = inputMin ? String(inputMin.value || "").trim() : "";
+      var dataMaxIso = inputMax ? String(inputMax.value || "").trim() : "";
+
+      if (!dataMinIso && !dataMaxIso) {
+        mostrarAlerta("Informe a data inicial (De), a data final (Até) ou ambas para marcar as notas.", "warn");
+        if (inputMin) inputMin.focus();
+        return;
+      }
+
+      if (dataMinIso && dataMaxIso && dataMinIso > dataMaxIso) {
+        mostrarAlerta("A data inicial (De) não pode ser maior que a data final (Até).", "warn");
+        return;
+      }
+
+      var empresa = document.getElementById("filtroEmpresaVerificadas").value;
+      var busca = (document.getElementById("filtroBuscaVerificadas").value || "").trim().toLowerCase();
+      var filtroMarc = document.getElementById("filtroMarcacaoVerificadas").value;
+
+      var afetadas = 0;
+      estado.notas.forEach(function (n) {
+        if (!n.ehEntradaDestinatario) return;
+        if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return;
+        var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
+        if (filtroMarc === "V" && m !== "V") return;
+        if (filtroMarc === "X" && m !== "X") return;
+        if (filtroMarc === "SEM" && m !== "") return;
+        if (busca) {
+          var alvo = [
+            n.empresa, n.numero, formatarNumeroNota(n.numero),
+            n.cfop, formatarCfop(n.cfop),
+            n.chave, n.parceiro, n.data
+          ].join(" ").toLowerCase();
+          if (!alvo.includes(busca)) return;
+        }
+
+        var dataNotaIso = parseDataParaIso(n.data);
+        if (!dataNotaIso) return;
+        if (dataMinIso && dataNotaIso < dataMinIso) return;
+        if (dataMaxIso && dataNotaIso > dataMaxIso) return;
+
+        estado.verificacoesNotas[chaveMarcacaoNota(n)] = marca;
+        afetadas++;
+      });
+
+      try {
+        localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
+      } catch (e) {}
+
+      renderizarNotasVerificadas();
+
+      var faixaTexto = "";
+      if (dataMinIso && dataMaxIso) {
+        faixaTexto = "de " + formatarIsoParaBr(dataMinIso) + " até " + formatarIsoParaBr(dataMaxIso);
+      } else if (dataMinIso) {
+        faixaTexto = "a partir de " + formatarIsoParaBr(dataMinIso);
+      } else {
+        faixaTexto = "até " + formatarIsoParaBr(dataMaxIso);
+      }
+
+      var rotuloTipo = marca === "V" ? "Certas (✓ / V)" : "Erradas (✕ / X)";
+      if (afetadas > 0) {
+        mostrarAlerta(afetadas + " nota(s) (" + faixaTexto + ") marcadas como " + rotuloTipo + ".", "success");
+      } else {
+        mostrarAlerta("Nenhuma nota encontrada (" + faixaTexto + ") com os filtros atuais.", "warn");
+      }
     }
 
     document.getElementById("filtroBuscaVerificadas").addEventListener("input", renderizarNotasVerificadas);
