@@ -3628,7 +3628,7 @@
       "          });",
       "      }",
       "    </script>",
-      "  `;",
+      "   ";",
       "",
       "  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(600).setHeight(520), \"🗂️ Gerenciar Abas (EMPRESA-MÊS e Novos Meses)\");",
       "}",
@@ -4004,9 +4004,9 @@
       "        </button>",
       "      </div>",
       "    </div>",
-      "    </scr\" + \"ipt>",
-      "      var abaAtiva = ${JSON.stringify(abaAtivaNome)};",
-      "      var linhaSel = ${Number(linhaSelecionadaAgora) || 2};",
+      "    </scr\" + \"ipt>\",",
+      "      \"      var abaAtiva = \" + JSON.stringify(abaAtivaNome) + \";\",",
+      "      \"      var linhaSel = \" + (Number(linhaSelecionadaAgora) || 2) + \";\",",
       "",
       "      function usarLinhaSelecionada() {",
       "        document.getElementById('linhaInicialInput').value = linhaSel;",
@@ -6033,7 +6033,8 @@
         statusFiscal: "🟢 Baixada do Gmail",
         urlArquivo: "https://drive.google.com/file/d/exemplo-avant-10-27460/view",
         urlPasta: "https://drive.google.com/drive/folders/exemplo-pasta-avant-10"
-      },
+      }
+    ];
       {
         id: "AVANT-11_L36",
         empresa: "AVANT-11",
