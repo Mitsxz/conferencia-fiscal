@@ -9300,11 +9300,15 @@
             if (idxPar !== -1) {
               candBancoDia[idxPar].casado = true;
             } else {
-              // Se o lançamento for transferência entre contas (TRANSF. ENTRE CONTAS / TEG EX GAR) e houver um movimento de mesmo valor no banco no dia, considera conciliado
               var temValorNoBancoDia = candBancoDia.some(function (ex) {
                 return Math.abs(Number(ex.valor) - Number(mV.valor)) <= 0.02;
               });
-              if (!temValorNoBancoDia) {
+              var temValorMesmoDiaEmpresa = extratosBancos.some(function (ex) {
+                return ex.chaveDia === mV.chaveDia &&
+                  (!ex.empresa || empresasEquivalentesFront(ex.empresa, arq.empresa)) &&
+                  Math.abs(Number(ex.valor) - Number(mV.valor)) <= 0.02;
+              });
+              if (!temValorNoBancoDia && !temValorMesmoDiaEmpresa) {
                 registrarProblemaMov(mV, resumirFaturaOuHistoricoParaComentario(mV));
               }
             }
