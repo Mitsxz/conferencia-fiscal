@@ -1030,88 +1030,33 @@
           <div id="contMetricExec" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
         </div>
         <div class="surface-card rounded-xl border-l-4 border-l-[#c9381c] p-4">
-          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Contas Vinculadas na Planilha</div>
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Linhas Marcadas na Planilha</div>
           <div id="contMetricContasPlanilha" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
         </div>
       </div>
 
-      <!-- Painel 1: Conexão Web App Contábil + Planilha de Conferência + Extratos Viman -->
+      <!-- Painel 1: Extrato Viman (Todos os Bancos) + Extratos de Cada Banco + Planilha de Marcação -->
       <div class="surface-card rounded-xl p-5 space-y-5">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-          <div class="lg:col-span-6">
-            <div class="flex items-center justify-between mb-1">
-              <label for="inputUrlPlanilhaContabil" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                1. Planilha de Conferência Contábil (Google Sheets)
-              </label>
-              <button
-                type="button"
-                onclick="restaurarUrlPlanilhaContabil()"
-                class="text-xs text-[#0d7369] hover:underline cursor-pointer"
-              >
-                Restaurar planilha padrão
-              </button>
-            </div>
-            <input
-              id="inputUrlPlanilhaContabil"
-              type="text"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
-            />
-          </div>
-
-          <div class="lg:col-span-3">
-            <label for="selectAbaPlanilhaContabil" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              Aba / Período da Planilha
-            </label>
-            <select
-              id="selectAbaPlanilhaContabil"
-              onchange="aoTrocarAbaPlanilhaContabil()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
-            >
-              <option value="483380392">Aba padrão (gid: 483380392)</option>
-            </select>
-          </div>
-
-          <div class="lg:col-span-3 flex flex-wrap gap-2">
-            <button
-              id="btnSincronizarPlanilhaContabil"
-              type="button"
-              onclick="carregarEstruturaPlanilhaContabil()"
-              class="flex-1 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0d7369] hover:bg-[#095951] text-white shadow-xs transition cursor-pointer"
-            >
-              Sincronizar Planilha
-            </button>
-            <a
-              id="linkAbrirPlanilhaContabil"
-              href="https://docs.google.com/spreadsheets/d/1157wp6Ij2GYXhL49ExFfPMBycBjLd7K0bC6MI0neRuM/edit?gid=483380392#gid=483380392"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition"
-            >
-              Abrir ↗
-            </a>
-          </div>
+        <div class="rounded-xl bg-teal-50/70 border border-teal-200 px-4 py-3 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong>Fluxo da Conferência:</strong> Compara o <strong>extrato de cada banco</strong> com o <strong>extrato do Viman de todos os bancos</strong>. A <strong>planilha do Google Sheets</strong> é usada apenas para gravar a marcação (<code>OK</code> ou <code>EXEC</code> + comentário no bloco <code>CONC</code>).
+          </span>
         </div>
 
-        <div id="resumoEstruturaContabil" class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-          <span>Planilha contábil + pasta Drive (<code>MANHÃ</code>) + planilhas extras configuradas. Clique em <strong>Sincronizar Planilha</strong> ou envie os extratos do Viman abaixo.</span>
-        </div>
-
-        <div id="resumoFontesDriveContabil" class="hidden rounded-lg bg-teal-50/70 border border-teal-200 px-3.5 py-2 text-xs text-slate-700 space-y-1"></div>
-
-        <!-- Upload de Extratos Viman -->
-        <div class="border-t border-slate-200 pt-4 space-y-4">
+        <!-- Upload de Extratos Viman (Todos os Bancos) -->
+        <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                2. Enviar Extrato(s) do Viman (.ods, .xlsx, .xls ou .csv)
+                1. Extrato do Viman de Todos os Bancos (.ods, .xlsx, .xls ou .csv)
               </span>
               <span class="text-xs text-slate-500">
-                Você pode enviar 1 ou vários extratos de empresas diferentes de uma só vez para cruzar transferências e ADTOs automaticamente.
+                Envie a planilha do Viman contendo os lançamentos de todos os bancos/caixas da empresa.
               </span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <label class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition cursor-pointer">
-                + Selecionar Planilha(s) do Viman
+                + Selecionar Extrato(s) do Viman
                 <input
                   id="inputArquivosViman"
                   type="file"
@@ -1129,49 +1074,148 @@
               </button>
             </div>
           </div>
-
-          <!-- Lista de Arquivos Viman Carregados -->
           <div id="listaArquivosViman" class="hidden space-y-2"></div>
+        </div>
 
-          <!-- Regras Automáticas de Conferência -->
-          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
-            <div class="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Regras Automáticas para Marcar EXEC + Comentário na Coluna CONC
+        <!-- Extratos de Cada Banco (Pasta MANHÃ / Planilhas Extras / Upload Local) -->
+        <div class="border-t border-slate-200 pt-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                2. Extratos de Cada Banco (PDF, CSV, TXT, XLSX ou Pasta MANHÃ)
+              </span>
+              <span class="text-xs text-slate-500">
+                A conferência cruza os lançamentos de cada extrato bancário contra o extrato do Viman correspondente.
+              </span>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 text-xs text-slate-700">
-              <label class="inline-flex items-start gap-2 cursor-pointer">
-                <input id="chkRegraSemHistorico" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
-                <span><strong>Fatura / Histórico em branco</strong> (ex.: <code class="text-[#c9381c]">RECEBIMENTO - 300,00</code>)</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3.5 py-2 rounded-lg text-xs font-bold border border-teal-700 bg-teal-50 hover:bg-teal-100 text-teal-950 transition cursor-pointer">
+                + Anexar Extrato(s) de Banco (PDF/CSV/XLSX)
+                <input
+                  id="inputExtratosBancosLocais"
+                  type="file"
+                  multiple
+                  accept=".pdf,.csv,.tsv,.txt,.xlsx,.xls,.ods"
+                  class="hidden"
+                />
               </label>
-              <label class="inline-flex items-start gap-2 cursor-pointer">
-                <input id="chkRegraTransfEntreContas" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
-                <span><strong>Transferência entre contas sem par</strong> no mesmo dia (<code class="text-slate-600">TRANSF. ENTRE CONTAS</code>)</span>
-              </label>
-              <label class="inline-flex items-start gap-2 cursor-pointer">
-                <input id="chkRegraAdtoGrupo" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
-                <span><strong>ADTO / Adiantamento entre empresas</strong> sem contrapartida nos extratos enviados</span>
-              </label>
-              <label class="inline-flex items-start gap-2 cursor-pointer">
-                <input id="chkRegraAdtoExigirTodos" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
-                <span>Exigir par de <strong>todo ADTO de empresa</strong> mesmo quando só 1 extrato foi enviado</span>
-              </label>
-              <label class="inline-flex items-start gap-2 cursor-pointer">
-                <input id="chkRegraEstornoSemPar" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
-                <span><strong>Estorno indevido</strong> sem lançamento oposto anulando o valor no dia</span>
-              </label>
-              <label class="inline-flex items-start gap-2 cursor-pointer">
-                <input id="chkRegraSaldoViman" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
-                <span><strong>Divergência matemática de Saldo</strong> no extrato do Viman</span>
-              </label>
-              <label class="inline-flex items-start gap-2 cursor-pointer">
-                <input id="chkRegraTituloZero" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
-                <span>Sinalizar baixa com <strong>Título zerado</strong> (<code class="text-slate-600">Titulo: 0-...</code>)</span>
-              </label>
-              <label class="inline-flex items-start gap-2 cursor-pointer md:col-span-2">
-                <input id="chkIncluirContasSemMovimento" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
-                <span>Marcar <strong>OK</strong> também nas contas <strong>MOV. / VINC.</strong> da empresa sem movimento nos dias do extrato (mantém <em>APLIC.</em> em branco)</span>
-              </label>
+              <button
+                type="button"
+                onclick="limparExtratosBancosLocais()"
+                class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+              >
+                Limpar Bancos Anexados
+              </button>
             </div>
+          </div>
+          <div id="resumoFontesDriveContabil" class="hidden rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-700 space-y-1"></div>
+          <div id="listaExtratosBancosLocais" class="hidden space-y-2"></div>
+        </div>
+
+        <!-- Regras da Conferência Banco × Viman -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-700">
+            Regras de Conferência (Extrato de Cada Banco × Extrato do Viman)
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 text-xs text-slate-700">
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkRegraDivergenciaBancoViman" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span><strong>Divergência Extrato do Banco × Viman</strong> (lançamento no banco sem par no Viman ou sem par no banco no dia)</span>
+            </label>
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkRegraSemHistorico" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span>Sinalizar <strong>Histórico em branco</strong> no Viman</span>
+            </label>
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkRegraTransfEntreContas" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span>Sinalizar <strong>Transferência sem par</strong> entre contas do Viman no dia</span>
+            </label>
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkRegraAdtoGrupo" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span>Sinalizar <strong>ADTO entre empresas</strong> sem contrapartida</span>
+            </label>
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkRegraAdtoExigirTodos" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span>Exigir par de todo ADTO mesmo com 1 extrato</span>
+            </label>
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkRegraEstornoSemPar" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span>Sinalizar <strong>Estorno</strong> sem lançamento oposto no dia</span>
+            </label>
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkRegraSaldoViman" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span>Sinalizar <strong>Divergência matemática de Saldo</strong> no Viman</span>
+            </label>
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkRegraTituloZero" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span>Sinalizar baixa com <strong>Título zerado</strong></span>
+            </label>
+            <label class="inline-flex items-start gap-2 cursor-pointer">
+              <input id="chkIncluirContasSemMovimento" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+              <span>Marcar <strong>OK</strong> nas contas MOV./VINC. sem movimento no dia (mantém APLIC. em branco)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. Planilha de Conferência (Apenas para Marcar OK / EXEC + Comentário) -->
+        <div class="border-t border-slate-200 pt-4 space-y-3">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+            <div class="lg:col-span-6">
+              <div class="flex items-center justify-between mb-1">
+                <label for="inputUrlPlanilhaContabil" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                  3. Planilha de Marcação (Google Sheets — Grava OK / EXEC e Comentário em CONC)
+                </label>
+                <button
+                  type="button"
+                  onclick="restaurarUrlPlanilhaContabil()"
+                  class="text-xs text-[#0d7369] hover:underline cursor-pointer"
+                >
+                  Restaurar planilha padrão
+                </button>
+              </div>
+              <input
+                id="inputUrlPlanilhaContabil"
+                type="text"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              />
+            </div>
+
+            <div class="lg:col-span-3">
+              <label for="selectAbaPlanilhaContabil" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Aba / Período da Planilha
+              </label>
+              <select
+                id="selectAbaPlanilhaContabil"
+                onchange="aoTrocarAbaPlanilhaContabil()"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="483380392">Aba padrão (gid: 483380392)</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-3 flex flex-wrap gap-2">
+              <button
+                id="btnSincronizarPlanilhaContabil"
+                type="button"
+                onclick="carregarEstruturaPlanilhaContabil()"
+                class="flex-1 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0d7369] hover:bg-[#095951] text-white shadow-xs transition cursor-pointer"
+              >
+                Sincronizar Planilha
+              </button>
+              <a
+                id="linkAbrirPlanilhaContabil"
+                href="https://docs.google.com/spreadsheets/d/1157wp6Ij2GYXhL49ExFfPMBycBjLd7K0bC6MI0neRuM/edit?gid=483380392#gid=483380392"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition"
+              >
+                Abrir ↗
+              </a>
+            </div>
+          </div>
+
+          <div id="resumoEstruturaContabil" class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            <span>A planilha é utilizada apenas para marcar <code>OK</code> / <code>EXEC</code> e inserir comentários na coluna <code>CONC</code>.</span>
           </div>
         </div>
       </div>
@@ -1218,7 +1262,7 @@
                 class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
               >
                 <option value="TODOS">Todos os resultados</option>
-                <option value="EXEC">🟠 Somente EXEC (Com Erro)</option>
+                <option value="EXEC">🟠 Somente EXEC (Com Diferença)</option>
                 <option value="OK">🟢 Somente OK</option>
                 <option value="SEM_VINCULO">⚪ Sem linha correspondente na planilha</option>
               </select>
@@ -1238,7 +1282,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
             <div class="flex flex-wrap items-center gap-3">
               <span id="contadorResultadosContabil" class="text-xs font-semibold text-slate-700">
-                Nenhum extrato do Viman processado ainda
+                Nenhum extrato processado ainda
               </span>
               <button
                 type="button"
@@ -1256,7 +1300,7 @@
                 onclick="gravarConferenciaNaPlanilhaContabil()"
                 class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#c9381c] hover:bg-[#a92c14] disabled:opacity-60 text-white shadow-md transition cursor-pointer"
               >
-                ⚡ Atualizar Planilha de Conferência Automaticamente
+                ⚡ Marcar OK / EXEC na Planilha
               </button>
             </div>
           </div>
@@ -1280,7 +1324,7 @@
             <tbody id="tbodyConferenciaViman" class="bg-white">
               <tr>
                 <td colspan="8" class="px-4 py-10 text-center text-slate-400 text-sm">
-                  Envie um ou mais extratos do Viman (<code>.ods</code>, <code>.xlsx</code> ou <code>.csv</code>) acima para gerar a conferência diária por banco e atualizar a planilha automaticamente.
+                  Envie o extrato do Viman (todos os bancos) e os extratos de cada banco para comparar e marcar <code>OK</code> / <code>EXEC</code> na planilha.
                 </td>
               </tr>
             </tbody>
@@ -7378,7 +7422,7 @@
 
 
     // =========================================================================
-    // SELETOR DE SETOR (FISCAL | CONTÁBIL) & CONFERÊNCIA VIMAN COM PLANILHA
+    // SELETOR DE SETOR (FISCAL | CONTÁBIL) & CONFERÊNCIA BANCO × VIMAN
     // =========================================================================
     var EMPRESAS_GRUPO_CONHECIDAS = [
       "ORTHOPRIME FILIAL", "NEOSURGICAL", "NEUROPHARMA", "ORTHOPRIME",
@@ -8352,6 +8396,9 @@
       empresasPlanilha: [],
       diasPlanilha: [],
       contasPlanilha: [],
+      driveExtratos: [],
+      planilhasExtras: [],
+      extratosBancosLocais: [],
       arquivosViman: [],
       blocosConferencia: [],
       overridesManuais: {},
@@ -8378,7 +8425,7 @@
         if (btnContabil) btnContabil.className = clsAtivo;
         if (navFiscal) navFiscal.classList.add("hidden");
         if (navContabil) navContabil.classList.remove("hidden");
-        if (tituloHeader) tituloHeader.textContent = "Setor Contábil • Conferência Viman com Planilha";
+        if (tituloHeader) tituloHeader.textContent = "Setor Contábil • Conferência Extrato Banco × Viman";
 
         document.getElementById("abaNotas").classList.add("hidden");
         document.getElementById("abaConferencia").classList.add("hidden");
@@ -8427,6 +8474,9 @@
       if ((a.includes("FILIAL") && !b.includes("FILIAL")) || (!a.includes("FILIAL") && b.includes("FILIAL"))) {
         return false;
       }
+      if ((a.includes("INSTITUTO") && !b.includes("INSTITUTO")) || (!a.includes("INSTITUTO") && b.includes("INSTITUTO"))) {
+        return false;
+      }
       return a.indexOf(b + " ") === 0 || b.indexOf(a + " ") === 0;
     }
 
@@ -8460,25 +8510,10 @@
     async function copiarCodeGsContabil() {
       try {
         await navigator.clipboard.writeText(CODE_GS_CONTABIL_TEMPLATE);
-        mostrarAlerta("Código Code.gs CONTÁBIL copiado! Cole no novo projeto do Apps Script da planilha contábil e implante como App da Web.", "success");
+        mostrarAlerta("Código Code.gs CONTÁBIL copiado!", "success");
       } catch (e) {
-        mostrarAlerta("Não foi possível copiar automaticamente; baixe o arquivo Code-contabil-viman.js.", "warn");
+        mostrarAlerta("Não foi possível copiar automaticamente.", "warn");
       }
-    }
-
-    function salvarUrlWebAppContabilInline() {
-      var inp = document.getElementById("inputWebAppContabilInline");
-      var url = inp ? String(inp.value || "").trim() : "";
-      if (!url || !/^https:\/\/script\.google\.com\/macros\/s\//i.test(url)) {
-        mostrarAlerta("Informe uma URL válida do Apps Script terminando em /exec.", "warn");
-        if (inp) inp.focus();
-        return;
-      }
-      estadoContabil.webappUrlContabil = url;
-      try { localStorage.setItem(STORAGE_KEY_CONTABIL_WEBAPP_URL, url); } catch (e) {}
-      var inpModal = document.getElementById("inputWebAppContabilModal");
-      if (inpModal) inpModal.value = url;
-      carregarEstruturaPlanilhaContabil(false);
     }
 
     async function carregarEstruturaPlanilhaContabil(silencioso) {
@@ -8487,30 +8522,14 @@
       estadoContabil.urlPlanilha = urlPlan;
       try { localStorage.setItem(STORAGE_KEY_PLANILHA_CONTABIL, urlPlan); } catch (e) {}
 
-      var inpWebInline = document.getElementById("inputWebAppContabilInline");
-      if (inpWebInline && String(inpWebInline.value || "").trim()) {
-        estadoContabil.webappUrlContabil = String(inpWebInline.value || "").trim();
-        try { localStorage.setItem(STORAGE_KEY_CONTABIL_WEBAPP_URL, estadoContabil.webappUrlContabil); } catch (e) {}
-      }
-
       var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
       var tokenSessao = obterTokenSessaoValido();
       var emailLogado = (localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
       var resumoEl = document.getElementById("resumoEstruturaContabil");
 
-      if (!urlAtivaContabil) {
+      if (!urlAtivaContabil || !tokenSessao || !emailLogado || estado.modo === "demo") {
         if (resumoEl) {
-          resumoEl.innerHTML = '<span class="text-amber-900 font-medium">👆 Cole acima a <strong>URL /exec do novo Apps Script Contábil</strong> (criado na conta que tem acesso à planilha contábil) e clique em <strong>Salvar e Conectar</strong>.</span>';
-        }
-        if (!silencioso) {
-          mostrarAlerta("Cole primeiro a URL /exec do novo projeto do Apps Script Contábil.", "warn");
-        }
-        return;
-      }
-
-      if (!tokenSessao || !emailLogado || estado.modo === "demo") {
-        if (resumoEl) {
-          resumoEl.innerHTML = '<span>Faça login corporativo para sincronizar a estrutura da planilha contábil.</span>';
+          resumoEl.innerHTML = '<span>A planilha é usada apenas para marcar <code>OK</code> / <code>EXEC</code> e comentários em <code>CONC</code>.</span>';
         }
         return;
       }
@@ -8520,9 +8539,6 @@
       if (btn) {
         btn.disabled = true;
         btn.textContent = "Sincronizando...";
-      }
-      if (resumoEl) {
-        resumoEl.innerHTML = '<span>Lendo empresas, bancos e colunas de dias da planilha contábil...</span>';
       }
 
       try {
@@ -8541,11 +8557,7 @@
         var json = await resp.json();
 
         if (!json || json.ok === false || !Array.isArray(json.contas)) {
-          throw new Error(
-            (json && json.error)
-              ? json.error
-              : "Atualize o Code.gs (v5) no Apps Script e implante uma Nova Versão para habilitar o módulo Contábil."
-          );
+          throw new Error((json && json.error) ? json.error : "Resposta inválida do Web App Contábil.");
         }
 
         estadoContabil.planilhaCarregada = true;
@@ -8569,7 +8581,7 @@
           var avisoIaDrive = "";
           if (json.driveExtratos) {
             if (json.driveExtratos.semChaveIa && qtdMovsDrive === 0) {
-              avisoIaDrive = ' <span class="text-amber-800 font-semibold">(Configure <code>GEMINI_API_KEY</code> nas Propriedades do Script Contábil para ler os PDFs do Drive)</span>';
+              avisoIaDrive = ' <span class="text-amber-800 font-semibold">(Configure <code>GEMINI_API_KEY</code> nas Propriedades do Script Contábil para ler os PDFs do Drive ou anexe o extrato do banco ao lado)</span>';
             } else if (json.driveExtratos.erroIa) {
               avisoIaDrive = ' <span class="text-rose-700 font-semibold">(Aviso Gemini: ' + escapeHtml(json.driveExtratos.erroIa) + ')</span>';
             } else if ((json.driveExtratos.totalArquivosPdf || 0) > estadoContabil.driveExtratos.length) {
@@ -8577,8 +8589,8 @@
             }
           }
           fontesBox.innerHTML =
-            '<div><strong>Pasta Drive (MANHÃ):</strong> ' + estadoContabil.driveExtratos.length + ' arquivo(s) PDF encontrado(s) (' + qtdMovsDrive + ' lançamento(s) extraído(s)).' + avisoIaDrive + '</div>' +
-            '<div><strong>Planilhas Extras (DMF / RELLIF):</strong> ' + estadoContabil.planilhasExtras.length + ' planilha(s) lida(s) (' + qtdMovsExtras + ' lançamento(s) extraído(s)).</div>';
+            '<div><strong>Pasta Drive (MANHÃ):</strong> ' + estadoContabil.driveExtratos.length + ' arquivo(s) PDF (' + qtdMovsDrive + ' lançamento(s)).' + avisoIaDrive + '</div>' +
+            '<div><strong>Planilhas Extras:</strong> ' + estadoContabil.planilhasExtras.length + ' planilha(s) (' + qtdMovsExtras + ' lançamento(s)).</div>';
         }
 
         if (json.abaAtiva && json.abaAtiva.gid !== undefined) {
@@ -8598,14 +8610,12 @@
 
         if (resumoEl) {
           resumoEl.innerHTML =
-            '<span class="text-emerald-800 font-semibold">✓ Conectado a <strong>' + escapeHtml(estadoContabil.tituloPlanilha) + '</strong> (' +
-            escapeHtml(json.abaAtiva ? json.abaAtiva.nome : "") + '): ' +
-            estadoContabil.empresasPlanilha.length + ' empresa(s), ' +
-            estadoContabil.contasPlanilha.length + ' conta(s) bancária(s) e ' +
-            estadoContabil.diasPlanilha.length + ' dia(s) mapeados.</span>';
+            '<span class="text-emerald-800 font-semibold">✓ Planilha de marcação conectada: <strong>' + escapeHtml(estadoContabil.tituloPlanilha) + '</strong> (' +
+            escapeHtml(json.abaAtiva ? json.abaAtiva.nome : "") + ') — ' +
+            estadoContabil.contasPlanilha.length + ' linha(s) de conta e ' +
+            estadoContabil.diasPlanilha.length + ' dia(s) prontos para receber <code>OK</code> / <code>EXEC</code>.</span>';
         }
 
-        // Re-detecta empresas de extratos já carregados caso estivessem sem vínculo
         estadoContabil.arquivosViman.forEach(function (arq) {
           if (!arq.empresaDefinidaManualmente) {
             var sugerida = detectarEmpresaExtratoViman(arq.nomeArquivo, arq.bancosUnicos);
@@ -8616,7 +8626,7 @@
         recalcularConferenciaViman();
 
         if (!silencioso) {
-          mostrarAlerta("Planilha contábil sincronizada com sucesso!", "success");
+          mostrarAlerta("Planilha de marcação sincronizada com sucesso!", "success");
         }
       } catch (err) {
         if (resumoEl) {
@@ -8649,7 +8659,6 @@
     function detectarEmpresaExtratoViman(nomeArquivo, bancosUnicos) {
       var nomeNorm = normalizarTextoSimples(String(nomeArquivo || "").replace(/\.[^.]+$/, ""));
       var listaEmpresas = obterListaEmpresasDisponiveisContabil();
-      // Ordena do nome mais longo para o mais curto (ex.: ORTHOPRIME FILIAL antes de ORTHOPRIME)
       var ordenadas = listaEmpresas.slice().sort(function (a, b) { return b.length - a.length; });
       for (var i = 0; i < ordenadas.length; i++) {
         var emp = ordenadas[i];
@@ -8658,7 +8667,6 @@
         if (re.test(nomeNorm)) return emp;
       }
 
-      // Se o arquivo veio com nome técnico do Viman (ex.: va0198_301126.ods), cruza os códigos+nomes dos bancos com a planilha!
       if (estadoContabil.contasPlanilha.length > 0 && Array.isArray(bancosUnicos) && bancosUnicos.length > 0) {
         var melhorEmp = "";
         var melhorPontos = 0;
@@ -8716,10 +8724,10 @@
         return { ehSaldo: false, chaveDia: ds + "/" + ms, dataCompleta: ds + "/" + ms + "/" + ys, ordem: ys * 10000 + Number(ms) * 100 + Number(ds) };
       }
       var s = String(val || "").trim();
-      if (!s || /^00[\/\-]00/.test(s)) {
+      if (!s || /^00[\\/\-]00/.test(s)) {
         return { ehSaldo: true, chaveDia: "", dataCompleta: "00/00/00", ordem: 0 };
       }
-      var mBr = s.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+      var mBr = s.match(/^(\d{1,2})[\\/\-](\d{1,2})(?:[\\/\-](\d{2,4}))?/);
       if (mBr) {
         var dd = ("0" + parseInt(mBr[1], 10)).slice(-2);
         var mm = ("0" + parseInt(mBr[2], 10)).slice(-2);
@@ -8744,7 +8752,6 @@
     function extrairLinhasPlanilhaViman(matrizLinhas, nomeArquivo) {
       if (!Array.isArray(matrizLinhas) || matrizLinhas.length < 2) return null;
 
-      // Localiza cabeçalho (Data movimento | Código | Nome caixa/banco | Histórico | Valor movimento | Saldo)
       var idxCab = 0;
       var colData = 0, colCod = 1, colBanco = 2, colHist = 3, colValor = 4, colSaldo = 5;
       for (var r = 0; r < Math.min(10, matrizLinhas.length); r++) {
@@ -8827,6 +8834,176 @@
       };
     }
 
+    function parseMetaNomeExtratoBanco(nomeArq) {
+      var limpo = String(nomeArq || "").replace(/\.[^.]+$/, "").trim();
+      var partes = limpo.split(/\s+-\s+/).map(function (p) { return p.trim(); }).filter(Boolean);
+      var empresa = "", banco = "", conta = "";
+      if (partes.length >= 3) {
+        empresa = partes[0].toUpperCase();
+        banco = partes[1].toUpperCase();
+        conta = partes.slice(2).join(" - ").trim();
+      } else if (partes.length === 2) {
+        empresa = partes[0].toUpperCase();
+        banco = partes[1].toUpperCase();
+      } else {
+        empresa = detectarEmpresaExtratoViman(nomeArq, []);
+        banco = limpo.toUpperCase();
+      }
+      return { empresa: empresa, banco: banco, conta: conta };
+    }
+
+    function parseMovimentosDeTextoExtratoBanco(textoBruto, meta) {
+      var linhas = String(textoBruto || "")
+        .replace(/\r/g, "")
+        .split("\n")
+        .map(function (l) { return l.replace(/\s+/g, " ").trim(); })
+        .filter(Boolean);
+
+      var movs = [];
+      var ultimaData = "";
+
+      for (var i = 0; i < linhas.length; i++) {
+        var ln = linhas[i];
+        var lnNorm = normalizarTextoSimples(ln);
+        if (/SALDO\s+(ANTERIOR|INICIAL|FINAL|TOTAL|BLOQUEADO|DISPONIVEL)/.test(lnNorm)) continue;
+
+        var mDt = ln.match(/(?:^|\s)(\d{2}[\\/\-]\d{2}(?:[\\/\-]\d{2,4})?)\b/);
+        if (mDt) {
+          var dtInfo = normalizarDataMovimentoViman(mDt[1]);
+          if (dtInfo && dtInfo.chaveDia) ultimaData = dtInfo.chaveDia;
+        }
+        if (!ultimaData) continue;
+
+        var valsMatches = [];
+        var reVal = /([+\-]?R?\$?\s*\d{1,3}(?:\.\d{3})*,\d{2}|[+\-]?\d+,\d{2}|[+\-]\d+\.\d{2})([DC+-]?)/g;
+        var mV;
+        while ((mV = reVal.exec(ln)) !== null) {
+          var brutoNum = mV[1].replace(/[R$\s]/g, "");
+          var sufixo = (mV[2] || "").toUpperCase();
+          var num = parseNumeroViman(brutoNum);
+          if (sufixo === "D" || sufixo === "-") num = -Math.abs(num);
+          else if (sufixo === "C" || sufixo === "+") num = Math.abs(num);
+          if (num !== 0) valsMatches.push({ valor: num, texto: mV[0].trim() });
+        }
+
+        if (valsMatches.length === 0) continue;
+
+        var escolhido = valsMatches.length >= 2 && !/SALDO/.test(lnNorm)
+          ? valsMatches[valsMatches.length - 2]
+          : valsMatches[0];
+
+        var desc = ln
+          .replace(/\b\d{2}[\\/\-]\d{2}(?:[\\/\-]\d{2,4})?\b/g, "")
+          .replace(escolhido.texto, "")
+          .replace(/\s*\|\s*/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        movs.push({
+          chaveDia: ultimaData,
+          empresa: meta.empresa,
+          banco: meta.banco,
+          conta: meta.conta,
+          descricao: desc,
+          valor: escolhido.valor
+        });
+      }
+      return movs;
+    }
+
+    document.getElementById("inputExtratosBancosLocais").addEventListener("change", async function (e) {
+      var files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      var adicionados = 0;
+
+      for (var f = 0; f < files.length; f++) {
+        var file = files[f];
+        var meta = parseMetaNomeExtratoBanco(file.name);
+        try {
+          var movs = [];
+          if (/\.pdf$/i.test(file.name)) {
+            if (window.pdfjsLib) {
+              var buf = await file.arrayBuffer();
+              var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+              var paginas = [];
+              for (var p = 1; p <= pdf.numPages; p++) {
+                var page = await pdf.getPage(p);
+                var content = await page.getTextContent();
+                paginas.push(content.items.map(function (it) { return it.str; }).join(" "));
+              }
+              movs = parseMovimentosDeTextoExtratoBanco(paginas.join("\n"), meta);
+            }
+          } else if (/\.(csv|tsv|txt)$/i.test(file.name)) {
+            var txt = await file.text();
+            movs = parseMovimentosDeTextoExtratoBanco(txt, meta);
+          } else if (window.XLSX) {
+            var bufX = await file.arrayBuffer();
+            var wbX = window.XLSX.read(bufX, { type: "array", cellDates: false });
+            var wsX = wbX.Sheets[wbX.SheetNames[0]];
+            var matX = window.XLSX.utils.sheet_to_json(wsX, { header: 1, raw: true, defval: "" });
+            var linhasTxt = matX.map(function (r) { return r.join(" | "); }).join("\n");
+            movs = parseMovimentosDeTextoExtratoBanco(linhasTxt, meta);
+          }
+
+          estadoContabil.extratosBancosLocais = estadoContabil.extratosBancosLocais.filter(function (ex) {
+            return ex.nomeArquivo !== file.name;
+          });
+          estadoContabil.extratosBancosLocais.push({
+            nomeArquivo: file.name,
+            empresa: meta.empresa,
+            banco: meta.banco,
+            conta: meta.conta,
+            movimentos: movs
+          });
+          adicionados++;
+        } catch (err) {
+          mostrarAlerta('Erro ao ler extrato de banco "' + file.name + '": ' + err.message, "warn");
+        }
+      }
+
+      e.target.value = "";
+      if (adicionados > 0) {
+        renderizarExtratosBancosLocais();
+        recalcularConferenciaViman();
+        mostrarAlerta(adicionados + " extrato(s) de banco anexado(s) para conferência com o Viman!", "success");
+      }
+    });
+
+    function renderizarExtratosBancosLocais() {
+      var box = document.getElementById("listaExtratosBancosLocais");
+      if (!box) return;
+      if (estadoContabil.extratosBancosLocais.length === 0) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML = estadoContabil.extratosBancosLocais.map(function (ex, idx) {
+        return (
+          '<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-xs">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<span class="px-2 py-0.5 rounded bg-slate-800 text-white font-bold">Banco</span>' +
+              '<span class="font-bold text-slate-800">' + escapeHtml(ex.nomeArquivo) + '</span>' +
+              '<span class="text-slate-500">(' + ex.movimentos.length + ' lançamento(s))</span>' +
+            '</div>' +
+            '<button type="button" onclick="removerExtratoBancoLocal(' + idx + ')" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Remover</button>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function removerExtratoBancoLocal(idx) {
+      estadoContabil.extratosBancosLocais.splice(idx, 1);
+      renderizarExtratosBancosLocais();
+      recalcularConferenciaViman();
+    }
+
+    function limparExtratosBancosLocais() {
+      estadoContabil.extratosBancosLocais = [];
+      renderizarExtratosBancosLocais();
+      recalcularConferenciaViman();
+    }
+
     document.getElementById("inputArquivosViman").addEventListener("change", async function (e) {
       var files = Array.from(e.target.files || []);
       if (files.length === 0) return;
@@ -8847,7 +9024,6 @@
           var matriz = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
           var parsed = extrairLinhasPlanilhaViman(matriz, file.name);
           if (parsed && parsed.movimentos.length > 0) {
-            // Substitui se o mesmo nome de arquivo já tinha sido carregado
             estadoContabil.arquivosViman = estadoContabil.arquivosViman.filter(function (a) {
               return a.nomeArquivo !== file.name;
             });
@@ -8889,7 +9065,7 @@
         return (
           '<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white border border-teal-200 px-3.5 py-2.5 shadow-2xs">' +
             '<div class="flex flex-wrap items-center gap-3">' +
-              '<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-teal-100 text-teal-900">Extrato #' + (idx + 1) + '</span>' +
+              '<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-teal-100 text-teal-900">Viman #' + (idx + 1) + '</span>' +
               '<span class="text-xs font-bold text-slate-800">' + escapeHtml(arq.nomeArquivo) + '</span>' +
               '<span class="text-xs text-slate-500">(' + arq.movimentos.length + ' lançamentos em ' + arq.bancosUnicos.length + ' contas)</span>' +
             '</div>' +
@@ -8931,17 +9107,17 @@
     }
 
     function resumirFaturaOuHistoricoParaComentario(mov) {
-      var h = String(mov.historico || "").replace(/\s+/g, " ").trim();
+      var h = String(mov.historico || mov.descricao || "").replace(/\s+/g, " ").trim();
       var valFmt = formatarValorSemSimboloBr(mov.valor);
       if (!h) {
         return (mov.valor >= 0 ? "RECEBIMENTO" : "PAGAMENTO") + " - " + valFmt;
       }
-      var mDup = h.match(/Duplicata:\s*([\d.\/-]+)\s*(.*)/i);
+      var mDup = h.match(/Duplicata:\s*([\d.\\/-]+)\s*(.*)/i);
       if (mDup) {
         var cli = mDup[2] ? (" " + mDup[2].trim().slice(0, 28)) : "";
         return "DUPLICATA " + mDup[1].trim() + cli + " - " + valFmt;
       }
-      var mTit = h.match(/Titulo:\s*([\d.\/-]+)-?\s*(.*)/i);
+      var mTit = h.match(/Titulo:\s*([\d.\\/-]+)-?\s*(.*)/i);
       if (mTit) {
         var forn = mTit[2] ? (" " + mTit[2].trim().slice(0, 26)) : "";
         return "TÍTULO " + mTit[1].trim() + forn + " - " + valFmt;
@@ -8953,7 +9129,7 @@
       var h = normalizarTextoSimples(hist);
       if (!h) return false;
       if (h.includes("TRANSFERENCIA DE CARGAS")) return false;
-      return /\bTRANSF\b/.test(h) && (h.includes("ENTRE CONTAS") || /\bP\s/.test(h) || hist.toUpperCase().includes("P/"));
+      return /\bTRANSF\b/.test(h) && (h.includes("ENTRE CONTAS") || /\bP\s/.test(h) || String(hist || "").toUpperCase().includes("P/"));
     }
 
     function extrairEmpresaDestinoAdto(hist, nomeBanco, propriaEmpresa) {
@@ -8993,6 +9169,29 @@
       return null;
     }
 
+    function _extratoBancoCombinaComConta(exItem, arqEmpresa, contaPlan, nomeBancoViman) {
+      // Se o extrato do banco informar empresa, precisa bater com a empresa do Viman
+      if (exItem.empresa && !empresasEquivalentesFront(exItem.empresa, arqEmpresa)) {
+        return false;
+      }
+      var contaNumLimpo = contaPlan ? String(contaPlan.conta || "").replace(/\D/g, "") : "";
+      var bancoPlanNorm = contaPlan ? normalizarTextoSimples(contaPlan.banco).split(" ")[0] : normalizarTextoSimples(nomeBancoViman).split(" ")[0];
+      var exContaLimpa = String(exItem.conta || "").replace(/\D/g, "");
+      var exBancoNorm = normalizarTextoSimples(exItem.banco).split(" ")[0];
+
+      if (contaNumLimpo && exContaLimpa && (contaNumLimpo.includes(exContaLimpa) || exContaLimpa.includes(contaNumLimpo))) {
+        return true;
+      }
+      if (bancoPlanNorm && exBancoNorm && (bancoPlanNorm.includes(exBancoNorm) || exBancoNorm.includes(bancoPlanNorm))) {
+        return true;
+      }
+      // Se não há empresa/conta explícita no extrato (ex.: planilha extra do banco), aceita pelo mesmo dia e empresa
+      if (!exItem.empresa && !exItem.conta && !exItem.banco) {
+        return true;
+      }
+      return false;
+    }
+
     function recalcularConferenciaViman() {
       if (estadoContabil.arquivosViman.length === 0) {
         estadoContabil.blocosConferencia = [];
@@ -9002,6 +9201,8 @@
         return;
       }
 
+      var elDivBancoViman = document.getElementById("chkRegraDivergenciaBancoViman");
+      var chkDivBancoViman = elDivBancoViman ? elDivBancoViman.checked : true;
       var chkSemHist = document.getElementById("chkRegraSemHistorico").checked;
       var chkTransf = document.getElementById("chkRegraTransfEntreContas").checked;
       var chkAdto = document.getElementById("chkRegraAdtoGrupo").checked;
@@ -9011,7 +9212,6 @@
       var chkTitZero = document.getElementById("chkRegraTituloZero").checked;
       var chkContasSemMov = document.getElementById("chkIncluirContasSemMovimento").checked;
 
-      // Mapeia problemas por uid de lançamento: uid -> array de mensagens de erro
       var problemasPorMov = {};
       function registrarProblemaMov(mov, msg) {
         if (!problemasPorMov[mov.uid]) problemasPorMov[mov.uid] = [];
@@ -9020,7 +9220,48 @@
         }
       }
 
-      // Conjuntos globais para cruzamento entre múltiplas empresas (ex.: ADTO DMF -> MEDIC)
+      // Coleta todos os extratos de cada banco (anexados na tela + pasta MANHÃ do Drive + planilhas extras)
+      var extratosBancos = [];
+      (estadoContabil.extratosBancosLocais || []).forEach(function (arqL) {
+        (arqL.movimentos || []).forEach(function (mL) {
+          extratosBancos.push({
+            empresa: mL.empresa || arqL.empresa || "",
+            banco: mL.banco || arqL.banco || "",
+            conta: mL.conta || arqL.conta || "",
+            chaveDia: mL.chaveDia || "",
+            descricao: mL.descricao || "",
+            valor: Number(mL.valor || 0),
+            casado: false
+          });
+        });
+      });
+      (estadoContabil.driveExtratos || []).forEach(function (arqD) {
+        (arqD.movimentos || []).forEach(function (mExt) {
+          extratosBancos.push({
+            empresa: mExt.empresa || arqD.empresa || "",
+            banco: mExt.banco || arqD.banco || "",
+            conta: mExt.conta || arqD.conta || "",
+            chaveDia: mExt.chaveDia || "",
+            descricao: mExt.descricao || "",
+            valor: Number(mExt.valor || 0),
+            casado: false
+          });
+        });
+      });
+      (estadoContabil.planilhasExtras || []).forEach(function (plE) {
+        (plE.movimentos || []).forEach(function (mP) {
+          extratosBancos.push({
+            empresa: "",
+            banco: mP.banco || "",
+            conta: "",
+            chaveDia: mP.chaveDia || "",
+            descricao: mP.descricao || "",
+            valor: Number(mP.valor || 0),
+            casado: false
+          });
+        });
+      });
+
       var empresasComExtratoCarregado = estadoContabil.arquivosViman.map(function (a) { return a.empresa; });
       var todosMovsComEmpresa = [];
       estadoContabil.arquivosViman.forEach(function (arq) {
@@ -9029,11 +9270,40 @@
         });
       });
 
-      // Analisa cada arquivo/empresa
       estadoContabil.arquivosViman.forEach(function (arq) {
         var movsArq = arq.movimentos;
+        var contasEmpV = estadoContabil.contasPlanilha.filter(function (c) {
+          return empresasEquivalentesFront(c.empresa, arq.empresa);
+        });
 
-        // 1. Checagem de Saldo progressivo por banco dentro do extrato
+        // 1. Conferência principal: Extrato de cada banco × Extrato do Viman de todos os bancos
+        if (chkDivBancoViman && extratosBancos.length > 0) {
+          movsArq.forEach(function (mV) {
+            if (!mV.valor || !mV.chaveDia) return;
+            var contaPlan = contasEmpV.find(function (c) { return c.codigoViman === mV.codigo; }) || null;
+
+            // Só confere contra extrato de banco quando existe extrato de banco para aquele dia e conta/banco
+            var candBancoDia = extratosBancos.filter(function (ex) {
+              return ex.chaveDia === mV.chaveDia && _extratoBancoCombinaComConta(ex, arq.empresa, contaPlan, mV.nomeBanco);
+            });
+            if (candBancoDia.length === 0) return;
+
+            var idxPar = -1;
+            for (var pIdx = 0; pIdx < candBancoDia.length; pIdx++) {
+              if (!candBancoDia[pIdx].casado && Math.abs(Number(candBancoDia[pIdx].valor) - Number(mV.valor)) <= 0.02) {
+                idxPar = pIdx;
+                break;
+              }
+            }
+            if (idxPar !== -1) {
+              candBancoDia[idxPar].casado = true;
+            } else {
+              registrarProblemaMov(mV, resumirFaturaOuHistoricoParaComentario(mV));
+            }
+          });
+        }
+
+        // 2. Saldo progressivo do Viman (opcional)
         if (chkSaldo) {
           var porBanco = {};
           movsArq.forEach(function (m) {
@@ -9055,7 +9325,6 @@
           });
         }
 
-        // Agrupa movimentos da empresa por dia
         var porDia = {};
         movsArq.forEach(function (m) {
           if (!porDia[m.chaveDia]) porDia[m.chaveDia] = [];
@@ -9065,7 +9334,6 @@
         Object.keys(porDia).forEach(function (dia) {
           var listaDia = porDia[dia];
 
-          // 2. Histórico vazio / Fatura não identificada
           if (chkSemHist) {
             listaDia.forEach(function (m) {
               if (!m.historico) {
@@ -9075,7 +9343,6 @@
             });
           }
 
-          // 3. Título zerado (opcional)
           if (chkTitZero) {
             listaDia.forEach(function (m) {
               if (/Titulo:\s*0-/i.test(m.historico || "")) {
@@ -9084,7 +9351,6 @@
             });
           }
 
-          // 4. Transferências entre contas da mesma empresa no mesmo dia
           if (chkTransf) {
             var transfs = listaDia.filter(function (m) { return ehTransferenciaEntreContasMesmaEmpresa(m.historico); });
             var posT = transfs.filter(function (m) { return m.valor > 0; });
@@ -9113,7 +9379,6 @@
             });
           }
 
-          // 5. Estornos sem lançamento oposto anulando o valor no mesmo dia
           if (chkEstorno) {
             var estornos = listaDia.filter(function (m) {
               return /\bESTORNO\b/i.test(m.historico || "");
@@ -9139,15 +9404,12 @@
         });
       });
 
-
-
-      // 6. Cruzamento de ADTO / Adiantamentos entre Empresas do Grupo
       if (chkAdto) {
         var usadosAdtoGlobal = {};
         todosMovsComEmpresa.forEach(function (m) {
           if (usadosAdtoGlobal[m.uid]) return;
           var empDest = extrairEmpresaDestinoAdto(m.historico, m.nomeBanco, m.empresa);
-          if (empDest === null) return; // não é ADTO operacional
+          if (empDest === null) return;
 
           if (empDest) {
             var outraCarregada = empresasComExtratoCarregado.some(function (ec) {
@@ -9170,13 +9432,11 @@
               registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
             }
           } else if (chkAdtoTodos) {
-            // ADTO genérico (ex.: ADTO UNIMAKE) quando o contador marca revisão estrita de todos os ADTOs
             registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
           }
         });
       }
 
-      // 7. Monta blocos consolidados (Empresa × Banco × Dia)
       var mapaBlocos = {};
       var diasPorEmpresa = {};
 
@@ -9217,12 +9477,10 @@
           }
         });
 
-        // Opcional: preenche como OK também as contas MOV. / VINC. da empresa que não tiveram lançamento naquele dia do extrato
         if (chkContasSemMov && estadoContabil.contasPlanilha.length > 0) {
           var contasDaEmp = estadoContabil.contasPlanilha.filter(function (c) {
             if (!empresasEquivalentesFront(c.empresa, arq.empresa)) return false;
             var t = normalizarTextoSimples(c.tipo);
-            // Mantém linhas APLIC. em branco, preenchendo apenas MOV. e VINC.
             if (t.includes("APLIC")) return false;
             return Boolean(c.codigoViman);
           });
@@ -9253,7 +9511,6 @@
 
       var listaFinal = Object.keys(mapaBlocos).map(function (k) {
         var b = mapaBlocos[k];
-        // Ignora contas APLIC. por padrão a menos que tenham erro ou override manual
         var ov = estadoContabil.overridesManuais[b.chaveBloco];
         var statusCalc = b.errosAuto.length > 0 ? "EXEC" : "OK";
         var comentarioCalc = b.errosAuto.join("\n");
@@ -9262,7 +9519,6 @@
         b.comentario = (ov && ov.comentario !== undefined) ? ov.comentario : (b.status === "EXEC" ? comentarioCalc : "");
         return b;
       }).filter(function (b) {
-        // Na planilha contábil, linhas do tipo APLIC. normalmente ficam em branco quando estão OK
         var ehAplic = normalizarTextoSimples(b.tipoConta).includes("APLIC");
         if (ehAplic && b.status === "OK" && !estadoContabil.overridesManuais[b.chaveBloco]) {
           return false;
@@ -9402,7 +9658,6 @@
       } else {
         estadoContabil.faturasMarcadasManual[uidMov] = true;
       }
-      // Limpa override fixo do bloco para recalcular automaticamente o comentário com a fatura clicada
       delete estadoContabil.overridesManuais[chaveBloco];
       recalcularConferenciaViman();
     }
@@ -9422,10 +9677,10 @@
       if (!tbody) return;
 
       if (estadoContabil.blocosConferencia.length === 0) {
-        if (contador) contador.textContent = "Nenhum extrato do Viman processado ainda";
+        if (contador) contador.textContent = "Nenhum extrato processado ainda";
         tbody.innerHTML =
           '<tr><td colspan="8" class="px-4 py-10 text-center text-slate-400 text-sm">' +
-            'Envie um ou mais extratos do Viman (<code>.ods</code>, <code>.xlsx</code> ou <code>.csv</code>) acima para gerar a conferência diária por banco e atualizar a planilha automaticamente.' +
+            'Envie o extrato do Viman (todos os bancos) e os extratos de cada banco para comparar e marcar <code>OK</code> / <code>EXEC</code> na planilha.' +
           '</td></tr>';
         return;
       }
@@ -9480,7 +9735,7 @@
             '<td class="px-3 py-2 min-w-[270px]">' +
               '<input type="text" value="' + escapeHtml((b.comentario || "").replace(/\n/g, " | ")) + '" ' +
                 'onchange="editarComentarioManualBloco(' + idxReal + ', this.value)" ' +
-                'placeholder="' + (ehExec ? "Informe a fatura e valor (ex.: RECEBIMENTO - 300,00)" : "Sem observações (OK)") + '" ' +
+                'placeholder="' + (ehExec ? "Informe a diferença e valor" : "Sem observações (OK)") + '" ' +
                 'class="w-full rounded-lg border ' + (ehExec ? "border-amber-400 bg-white text-amber-950 font-semibold" : "border-slate-200 bg-slate-50/70 text-slate-600") + ' px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600" />' +
             '</td>' +
             '<td class="px-3 py-2.5 text-center whitespace-nowrap">' +
@@ -9531,20 +9786,19 @@
 
     async function gravarConferenciaNaPlanilhaContabil() {
       if (estadoContabil.blocosConferencia.length === 0) {
-        mostrarAlerta("Envie pelo menos um extrato do Viman antes de atualizar a planilha.", "warn");
+        mostrarAlerta("Envie pelo menos um extrato do Viman antes de marcar na planilha.", "warn");
         return;
       }
 
       var tokenSessao = obterTokenSessaoValido();
       if (!tokenSessao) {
-        exibirTelaLogin("Entre com seu e-mail corporativo para atualizar a planilha contábil.", "warn");
+        exibirTelaLogin("Entre com seu e-mail corporativo para marcar na planilha contábil.", "warn");
         return;
       }
 
-      // Envia os blocos filtrados se houver filtro de empresa/dia, ou todos se estiver em Todos
       var blocosAlvo = obterBlocosContabilFiltrados();
       if (blocosAlvo.length === 0) {
-        mostrarAlerta("Nenhum bloco visível nos filtros atuais para atualizar na planilha.", "warn");
+        mostrarAlerta("Nenhum bloco visível nos filtros atuais para marcar na planilha.", "warn");
         return;
       }
 
@@ -9560,23 +9814,12 @@
         };
       });
 
-      var inpWebInline = document.getElementById("inputWebAppContabilInline");
-      if (inpWebInline && String(inpWebInline.value || "").trim()) {
-        estadoContabil.webappUrlContabil = String(inpWebInline.value || "").trim();
-        try { localStorage.setItem(STORAGE_KEY_CONTABIL_WEBAPP_URL, estadoContabil.webappUrlContabil); } catch (e) {}
-      }
       var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
-      if (!urlAtivaContabil) {
-        mostrarAlerta("Cole primeiro a URL /exec do Web App Contábil no topo da aba Contábil e clique em Salvar e Conectar.", "warn");
-        if (inpWebInline) inpWebInline.focus();
-        return;
-      }
-
       var emailLogado = (localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
       var btn = document.getElementById("btnAtualizarPlanilhaContabil");
       if (btn) {
         btn.disabled = true;
-        btn.textContent = "Gravando na Planilha Google Sheets...";
+        btn.textContent = "Gravando marcações na Planilha...";
       }
 
       var inpUrl = document.getElementById("inputUrlPlanilhaContabil");
@@ -9603,7 +9846,6 @@
           if (!resp.ok) throw new Error("HTTP " + resp.status);
           jsonFinal = await resp.json();
         } catch (postErr) {
-          // Fallback automático em lotes curtos via GET caso o navegador bloqueie redirecionamento POST
           var tamLote = 10;
           var acumOk = 0, acumExec = 0, acumBlocos = 0, abaRes = "", naoMapAcum = [];
           for (var i = 0; i < payloadAtualizacoes.length; i += tamLote) {
@@ -9643,34 +9885,29 @@
         }
 
         var msgSucesso =
-          "Planilha atualizada automaticamente (" + (jsonFinal.abaNome || "") + "): " +
-          jsonFinal.blocosDiaAtualizados + " bloco(s) gravados (" +
-          jsonFinal.diasOk + " em OK e " + jsonFinal.diasExec + " em EXEC com comentário na coluna CONC)!";
+          "Planilha marcada com sucesso (" + (jsonFinal.abaNome || "") + "): " +
+          jsonFinal.blocosDiaAtualizados + " bloco(s) (" +
+          jsonFinal.diasOk + " em OK e " + jsonFinal.diasExec + " em EXEC com comentário na coluna CONC).";
 
         if (Array.isArray(jsonFinal.naoMapeados) && jsonFinal.naoMapeados.length > 0) {
-          msgSucesso += " Obs.: " + jsonFinal.naoMapeados.length + " item(ns) não possuíam linha/data correspondente na aba.";
+          msgSucesso += " Obs.: " + jsonFinal.naoMapeados.length + " item(ns) sem linha/data correspondente na aba.";
         }
         mostrarAlerta(msgSucesso, "success");
       } catch (err) {
-        mostrarAlerta("Erro ao atualizar planilha contábil: " + err.message, "error");
+        mostrarAlerta("Erro ao marcar na planilha contábil: " + err.message, "error");
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "⚡ Atualizar Planilha de Conferência Automaticamente";
+          btn.textContent = "⚡ Marcar OK / EXEC na Planilha";
         }
       }
     }
 
-    // Inicializa campos da URL da planilha e do Web App Contábil
     (function inicializarCamposContabil() {
       var inp = document.getElementById("inputUrlPlanilhaContabil");
       if (inp) {
         inp.value = estadoContabil.urlPlanilha || DEFAULT_CONTABIL_SHEET_URL;
         estadoContabil.gidSelecionado = extrairGidDeUrlPlanilha(inp.value);
-      }
-      var inpWeb = document.getElementById("inputWebAppContabilInline");
-      if (inpWeb && estadoContabil.webappUrlContabil) {
-        inpWeb.value = estadoContabil.webappUrlContabil;
       }
       selecionarSetor(estadoContabil.setorAtivo || "fiscal");
     })();
