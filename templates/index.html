@@ -1776,6 +1776,7 @@
       "    \"contabil6@surgilog.com.br\",",
       "    \"contabil6@medic.com.br\",",
       "    \"controladoria5@medic.com.br\"",
+      "    \"contabil2@medic.com.br\"",
       "  ],",
       "  TEMPO_EXPIRACAO_OTP_SEGUNDOS: 600,",
       "  DIAS_VALIDADE_SESSAO: 7",
@@ -7056,7 +7057,7 @@
       sincronizarPerfilNoServidor(emailAtual, limpo, areaAtual);
       var setorAtivo = (typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo) ? estadoContabil.setorAtivo : "fiscal";
       renderizarConteudoGavetaArea(setorAtivo);
-      mostrarAlerta("Nome atualizado para "" + limpo + "".", "success");
+      mostrarAlerta("Nome atualizado para \"" + limpo + "\".", "success");
     }
 
     function _montarObjetoPermissoes(cargoLabel) {
