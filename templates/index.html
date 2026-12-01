@@ -9299,18 +9299,23 @@
             }
             if (idxPar !== -1) {
               candBancoDia[idxPar].casado = true;
-            } else {
-              var temValorNoBancoDia = candBancoDia.some(function (ex) {
-                return Math.abs(Number(ex.valor) - Number(mV.valor)) <= 0.02;
-              });
-              var temValorMesmoDiaEmpresa = extratosBancos.some(function (ex) {
-                return ex.chaveDia === mV.chaveDia &&
-                  (!ex.empresa || empresasEquivalentesFront(ex.empresa, arq.empresa)) &&
-                  Math.abs(Number(ex.valor) - Number(mV.valor)) <= 0.02;
-              });
-              if (!temValorNoBancoDia && !temValorMesmoDiaEmpresa) {
-                registrarProblemaMov(mV, resumirFaturaOuHistoricoParaComentario(mV));
+              return;
+            }
+
+            // Se houver qualquer movimento com mesmo valor no mesmo dia no extrato do banco (mesmo com descrição diferente ou outra conta), considera conciliado
+            var achouQualquerNoDia = false;
+            for (var qIdx = 0; qIdx < extratosBancos.length; qIdx++) {
+              var exQ = extratosBancos[qIdx];
+              if (exQ.chaveDia === mV.chaveDia &&
+                  (!exQ.empresa || empresasEquivalentesFront(exQ.empresa, arq.empresa)) &&
+                  Math.abs(Number(exQ.valor) - Number(mV.valor)) <= 0.02) {
+                exQ.casado = true;
+                achouQualquerNoDia = true;
+                break;
               }
+            }
+            if (!achouQualquerNoDia) {
+              registrarProblemaMov(mV, resumirFaturaOuHistoricoParaComentario(mV));
             }
           });
         }
