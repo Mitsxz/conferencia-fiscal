@@ -229,6 +229,23 @@
           />
         </div>
 
+        <div id="boxSelecaoAreaPrimeiroAcesso" class="hidden rounded-xl border border-teal-200 bg-teal-50/70 p-3 space-y-1.5">
+          <label for="selectAreaPrimeiroAcesso" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#064e46]">
+            Primeiro acesso — Selecione sua área
+          </label>
+          <select
+            id="selectAreaPrimeiroAcesso"
+            class="w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+          >
+            <option value="FISCAL">FISCAL</option>
+            <option value="CONTÁBIL">CONTÁBIL</option>
+            <option value="CONTROLADORIA">CONTROLADORIA</option>
+          </select>
+          <p class="text-[11px] text-slate-600">
+            Fica salvo para este e-mail daqui em diante.
+          </p>
+        </div>
+
         <button
           id="btnConfirmarCodigoOtp"
           type="submit"
@@ -1832,31 +1849,33 @@
       "  const email = String(emailRaw || \"\").trim().toLowerCase();",
       "  if (!email) return \"\";",
       "  try {",
-      "    if (typeof ContactsApp !== \"undefined\") {",
-      "      const contatos = ContactsApp.getContactsByEmailAddress(email) || [];",
-      "      for (let i = 0; i < contatos.length; i++) {",
-      "        const nomeFull = String(contatos[i].getFullName() || \"\").trim();",
-      "        if (nomeFull && nomeFull.toLowerCase() !== email) return nomeFull;",
-      "      }",
-      "    }",
-      "  } catch (e) {}",
-      "  try {",
-      "    if (typeof People !== \"undefined\" && People.People && typeof People.People.searchPeople === \"function\") {",
-      "      const respP = People.People.searchPeople({ query: email, readMask: \"names,emailAddresses\" });",
-      "      const results = (respP && respP.results) || [];",
-      "      for (let r = 0; r < results.length; r++) {",
-      "        const person = results[r].person || {};",
-      "        const emails = person.emailAddresses || [];",
+      "    if (typeof People !== \"undefined\" && People.OtherContacts && typeof People.OtherContacts.list === \"function\") {",
+      "      const respOc = People.OtherContacts.list({ readMask: \"names,emailAddresses\", pageSize: 100 });",
+      "      const others = (respOc && respOc.otherContacts) || [];",
+      "      for (let i = 0; i < others.length; i++) {",
+      "        const p = others[i] || {};",
+      "        const emails = p.emailAddresses || [];",
       "        const bate = emails.some(em => String(em.value || \"\").toLowerCase() === email);",
-      "        const nomes = person.names || [];",
+      "        const nomes = p.names || [];",
       "        if (bate && nomes.length > 0 && nomes[0].displayName) return String(nomes[0].displayName).trim();",
       "      }",
       "    }",
       "  } catch (e) {}",
       "  try {",
-      "    if (typeof AdminDirectory !== \"undefined\" && AdminDirectory.Users && typeof AdminDirectory.Users.get === \"function\") {",
-      "      const userDir = AdminDirectory.Users.get(email);",
-      "      if (userDir && userDir.name && userDir.name.fullName) return String(userDir.name.fullName).trim();",
+      "    if (typeof People !== \"undefined\" && People.People && typeof People.People.searchDirectoryPeople === \"function\") {",
+      "      const respDir = People.People.searchDirectoryPeople({",
+      "        query: email,",
+      "        readMask: \"names,emailAddresses\",",
+      "        sources: [\"DIRECTORY_SOURCE_TYPE_DOMAIN_PROFILE\", \"DIRECTORY_SOURCE_TYPE_DOMAIN_CONTACT\"]",
+      "      });",
+      "      const pessoas = (respDir && respDir.people) || [];",
+      "      for (let r = 0; r < pessoas.length; r++) {",
+      "        const person = pessoas[r] || {};",
+      "        const emails = person.emailAddresses || [];",
+      "        const bate = emails.some(em => String(em.value || \"\").toLowerCase() === email);",
+      "        const nomes = person.names || [];",
+      "        if (bate && nomes.length > 0 && nomes[0].displayName) return String(nomes[0].displayName).trim();",
+      "      }",
       "    }",
       "  } catch (e) {}",
       "  return \"\";",
@@ -2776,7 +2795,25 @@
       "  }",
       "}",
       "",
-      "  if (acao === \"salvar_verificacoes\") {",
+      "  if (acao === \"salvar_perfil_usuario\") {",
+      "    const pEmail = String(dadosReq.perfilEmail || sessao.email || \"\").trim().toLowerCase();",
+      "    const pNome = String(dadosReq.perfilNome || \"\").trim();",
+      "    const pArea = String(dadosReq.perfilArea || \"\").trim().toUpperCase();",
+      "    if (pEmail) {",
+      "      const props = PropertiesService.getScriptProperties();",
+      "      let mapaPerfis = {};",
+      "      try { mapaPerfis = JSON.parse(props.getProperty(\"PERFIS_USUARIOS_V1\") || \"{}\") || {}; } catch (e) {}",
+      "      const anterior = mapaPerfis[pEmail] || {};",
+      "      mapaPerfis[pEmail] = {",
+      "        nome: pNome || anterior.nome || _obterNomePorEmail(pEmail) || \"\",",
+      "        area: pArea || anterior.area || \"\"",
+      "      };",
+      "      props.setProperty(\"PERFIS_USUARIOS_V1\", JSON.stringify(mapaPerfis));",
+      "    }",
+      "    return _respostaJson({ ok: true });",
+      "  }",
+      "",
+      "  " + old_gs_branch,
       "    const rawVerif = typeof dadosReq.verificacoes === \"string\"",
       "      ? dadosReq.verificacoes",
       "      : JSON.stringify(dadosReq.verificacoes || {});",
@@ -5926,6 +5963,14 @@
           salvarNomeConhecidoEmail(json.usuario.email || localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "", nomeUsr);
         }
         var payload = json.notas ? json : (json.data || {});
+        if (json.perfisUsuarios && typeof json.perfisUsuarios === "object") {
+          Object.keys(json.perfisUsuarios).forEach(function (emKey) {
+            var pObj = json.perfisUsuarios[emKey];
+            if (!pObj) return;
+            if (pObj.nome) salvarNomeConhecidoEmail(emKey, pObj.nome);
+            if (pObj.area) salvarAreaUsuarioEmail(emKey, pObj.area);
+          });
+        }
         if (payload.verificacoes && typeof payload.verificacoes === "object") {
           estado.verificacoesNotas = Object.assign({}, estado.verificacoesNotas, payload.verificacoes);
           try {
@@ -6922,16 +6967,92 @@
       }).join(" ");
     }
 
-    function identificarAreaECargoUsuario(email) {
-      var e = String(email || "").trim().toLowerCase();
-      if (!e) return { areaBase: "fiscal", cargoLabel: "SEM ACESSO", podeFiscal: false, podeContabil: false };
-      if (e.indexOf("controladoria") !== -1) {
+    var STORAGE_KEY_AREAS_USUARIOS = "surgilog_areas_usuarios_v1";
+    var areasPorEmail = (function () {
+      try {
+        var obj = JSON.parse(localStorage.getItem(STORAGE_KEY_AREAS_USUARIOS) || "{}");
+        return (obj && typeof obj === "object") ? obj : {};
+      } catch (e) {
+        return {};
+      }
+    })();
+
+    function obterAreaSalvaEmail(email) {
+      var em = String(email || "").trim().toLowerCase();
+      if (!em) return "";
+      var val = String(areasPorEmail[em] || "").trim().toUpperCase();
+      if (val === "CONTABIL") val = "CONTÁBIL";
+      if (val === "FISCAL" || val === "CONTÁBIL" || val === "CONTROLADORIA") return val;
+      return "";
+    }
+
+    function salvarAreaUsuarioEmail(email, areaVal) {
+      var em = String(email || "").trim().toLowerCase();
+      var ar = String(areaVal || "").trim().toUpperCase();
+      if (ar === "CONTABIL") ar = "CONTÁBIL";
+      if (!em || (ar !== "FISCAL" && ar !== "CONTÁBIL" && ar !== "CONTROLADORIA")) return;
+      areasPorEmail[em] = ar;
+      try {
+        localStorage.setItem(STORAGE_KEY_AREAS_USUARIOS, JSON.stringify(areasPorEmail));
+      } catch (e) {}
+    }
+
+    function prepararSelecaoAreaPrimeiroAcesso(email) {
+      var boxArea = document.getElementById("boxSelecaoAreaPrimeiroAcesso");
+      var selArea = document.getElementById("selectAreaPrimeiroAcesso");
+      if (!boxArea || !selArea) return;
+      var salva = obterAreaSalvaEmail(email);
+      if (salva) {
+        selArea.value = salva;
+        boxArea.classList.add("hidden");
+      } else {
+        var e = String(email || "").trim().toLowerCase();
+        if (e.indexOf("controladoria") !== -1) selArea.value = "CONTROLADORIA";
+        else if (e.indexOf("contabil") !== -1 || e.indexOf("auditoria") !== -1) selArea.value = "CONTÁBIL";
+        else selArea.value = "FISCAL";
+        boxArea.classList.remove("hidden");
+      }
+    }
+
+    function _montarObjetoPermissoes(cargoLabel) {
+      var ar = String(cargoLabel || "FISCAL").toUpperCase();
+      if (ar === "CONTROLADORIA") {
         return { areaBase: "controladoria", cargoLabel: "CONTROLADORIA", podeFiscal: true, podeContabil: true };
       }
-      if (e.indexOf("contabil") !== -1 || e.indexOf("auditoria") !== -1) {
+      if (ar === "CONTÁBIL") {
         return { areaBase: "contabil", cargoLabel: "CONTÁBIL", podeFiscal: false, podeContabil: true };
       }
       return { areaBase: "fiscal", cargoLabel: "FISCAL", podeFiscal: true, podeContabil: false };
+    }
+
+    function identificarAreaECargoUsuario(email) {
+      var e = String(email || "").trim().toLowerCase();
+      if (!e) return { areaBase: "fiscal", cargoLabel: "SEM ACESSO", podeFiscal: false, podeContabil: false };
+      var salva = obterAreaSalvaEmail(e);
+      if (salva) return _montarObjetoPermissoes(salva);
+      if (e.indexOf("controladoria") !== -1) {
+        return _montarObjetoPermissoes("CONTROLADORIA");
+      }
+      if (e.indexOf("contabil") !== -1 || e.indexOf("auditoria") !== -1) {
+        return _montarObjetoPermissoes("CONTÁBIL");
+      }
+      return _montarObjetoPermissoes("FISCAL");
+    }
+
+    async function sincronizarPerfilNoServidor(email, nomeUsuario, area, token) {
+      var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+      var tk = token || obterTokenSessaoValido();
+      if (!urlAtiva || !tk || !email) return;
+      try {
+        var sep = urlAtiva.includes("?") ? "&" : "?";
+        var url = urlAtiva + sep +
+          "action=salvar_perfil_usuario&token=" + encodeURIComponent(tk) +
+          "&perfilEmail=" + encodeURIComponent(email) +
+          "&perfilNome=" + encodeURIComponent(nomeUsuario || "") +
+          "&perfilArea=" + encodeURIComponent(area || "") +
+          "&_t=" + Date.now();
+        await fetch(url, { method: "GET" });
+      } catch (e) {}
     }
 
     function registrarExecucaoArea(setor, acaoDescricao) {
@@ -7189,6 +7310,7 @@
 
         emailPendenteOtp = email;
         document.getElementById("labelEmailDestinoOtp").textContent = email;
+        prepararSelecaoAreaPrimeiroAcesso(email);
         document.getElementById("formEtapaEmail").classList.add("hidden");
         document.getElementById("formEtapaCodigo").classList.remove("hidden");
         var campoCodigo = document.getElementById("inputCodigoOtp");
@@ -7256,7 +7378,22 @@
           localStorage.setItem(STORAGE_KEY_AUTH_EXP, String(json.expiraEm));
         }
 
-        ocultarTelaLogin(json.email || emailPendenteOtp);
+        var emailFinal = (json.email || emailPendenteOtp || "").trim().toLowerCase();
+        var boxArea = document.getElementById("boxSelecaoAreaPrimeiroAcesso");
+        var selArea = document.getElementById("selectAreaPrimeiroAcesso");
+        if (boxArea && !boxArea.classList.contains("hidden") && selArea && selArea.value) {
+          salvarAreaUsuarioEmail(emailFinal, selArea.value);
+        } else if (!obterAreaSalvaEmail(emailFinal)) {
+          var cargoPadrao = identificarAreaECargoUsuario(emailFinal).cargoLabel;
+          if (cargoPadrao === "FISCAL" || cargoPadrao === "CONTÁBIL" || cargoPadrao === "CONTROLADORIA") {
+            salvarAreaUsuarioEmail(emailFinal, cargoPadrao);
+          }
+        }
+        var nomeFinal = String(localStorage.getItem(STORAGE_KEY_AUTH_NOME) || "").trim();
+        var areaFinal = obterAreaSalvaEmail(emailFinal) || identificarAreaECargoUsuario(emailFinal).cargoLabel;
+        sincronizarPerfilNoServidor(emailFinal, nomeFinal, areaFinal, json.token);
+
+        ocultarTelaLogin(emailFinal);
         carregarDadosPlanilha();
         if (estadoContabil.setorAtivo === "contabil") {
           carregarEstruturaPlanilhaContabil(true);
