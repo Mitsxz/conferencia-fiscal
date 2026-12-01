@@ -258,6 +258,7 @@
     const STORAGE_KEY_AUTH_TOKEN = "controle_fiscal_otp_token_v1";
     const STORAGE_KEY_AUTH_EMAIL = "controle_fiscal_otp_email_v1";
     const STORAGE_KEY_AUTH_EXP = "controle_fiscal_otp_exp_v1";
+    const STORAGE_KEY_AUTH_NOME = "controle_fiscal_otp_nome_v1";
     const STORAGE_KEY_VERIFICACOES = "controle_fiscal_verificacoes_v1";
     const STORAGE_KEY_LIVROS_FISCAIS = "controle_fiscal_livros_salvos_v1";
     const STORAGE_KEY_SETOR_ATIVO = "surgilog_setor_ativo_v1";
@@ -1826,7 +1827,22 @@
       "  });",
       "}",
       "",
-      "function _verificarCodigoOtp(emailRaw, codigoRaw) {",
+      
+      "function _obterNomePorEmail(emailRaw) {",
+      "  const email = String(emailRaw || \"\").trim().toLowerCase();",
+      "  if (!email) return \"\";",
+      "  try {",
+      "    if (typeof ContactsApp !== \"undefined\") {",
+      "      const contatos = ContactsApp.getContactsByEmailAddress(email) || [];",
+      "      for (let i = 0; i < contatos.length; i++) {",
+      "        const nomeFull = String(contatos[i].getFullName() || \"\").trim();",
+      "        if (nomeFull && nomeFull.toLowerCase() !== email) return nomeFull;",
+      "      }",
+      "    }",
+      "  } catch (e) {}",
+      "  return \"\";",
+      "}",
+"function _verificarCodigoOtp(emailRaw, codigoRaw) {",
       "  const email = String(emailRaw || \"\").trim().toLowerCase();",
       "  const codigoDigitado = String(codigoRaw || \"\").replace(/\\D/g, \"\");",
       "",
@@ -1888,6 +1904,7 @@
       "    ok: true,",
       "    token: token,",
       "    email: email,",
+      "    nomeUsuario: _obterNomePorEmail(email),",
       "    expiraEm: expiraEm",
       "  });",
       "}",
@@ -5883,6 +5900,9 @@
           throw new Error(json && json.error ? json.error : "Resposta inválida do Web App.");
         }
 
+        if (json.usuario && (json.usuario.nome || json.usuario.nomeUsuario)) {
+          try { localStorage.setItem(STORAGE_KEY_AUTH_NOME, String(json.usuario.nome || json.usuario.nomeUsuario).trim()); } catch (e) {}
+        }
         var payload = json.notas ? json : (json.data || {});
         if (payload.verificacoes && typeof payload.verificacoes === "object") {
           estado.verificacoesNotas = Object.assign({}, estado.verificacoesNotas, payload.verificacoes);
@@ -6815,13 +6835,21 @@
       localStorage.removeItem(STORAGE_KEY_AUTH_TOKEN);
       localStorage.removeItem(STORAGE_KEY_AUTH_EMAIL);
       localStorage.removeItem(STORAGE_KEY_AUTH_EXP);
+      localStorage.removeItem(STORAGE_KEY_AUTH_NOME);
+    }
+
+    function obterNomeExibicaoUsuario(email) {
+      var salvo = "";
+      try { salvo = String(localStorage.getItem(STORAGE_KEY_AUTH_NOME) || "").trim(); } catch (e) {}
+      if (salvo) return salvo;
+      return extrairNomeDeEmail(email) || "Usuário";
     }
 
     function atualizarCabecalhoUsuario(email) {
       var badge = document.getElementById("badgeUsuarioLogado");
       var btnSair = document.getElementById("btnSairConta");
       if (email) {
-        var nomePessoa = extrairNomeDeEmail(email) || "Usuário";
+        var nomePessoa = obterNomeExibicaoUsuario(email);
         var infoCargo = identificarAreaECargoUsuario(email);
         if (badge) {
           badge.textContent = nomePessoa + " • " + infoCargo.cargoLabel;
@@ -6887,7 +6915,7 @@
     function registrarExecucaoArea(setor, acaoDescricao) {
       var area = setor === "contabil" ? "contabil" : "fiscal";
       var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
-      var nomePessoa = extrairNomeDeEmail(emailAtual) || "Usuário";
+      var nomePessoa = obterNomeExibicaoUsuario(emailAtual);
       var infoCargo = identificarAreaECargoUsuario(emailAtual);
       var registro = {
         pessoa: nomePessoa,
@@ -7160,6 +7188,9 @@
 
         localStorage.setItem(STORAGE_KEY_AUTH_TOKEN, json.token);
         localStorage.setItem(STORAGE_KEY_AUTH_EMAIL, json.email || emailPendenteOtp);
+        if (json.nomeUsuario || json.nome) {
+          localStorage.setItem(STORAGE_KEY_AUTH_NOME, String(json.nomeUsuario || json.nome).trim());
+        }
         if (json.expiraEm) {
           localStorage.setItem(STORAGE_KEY_AUTH_EXP, String(json.expiraEm));
         }
