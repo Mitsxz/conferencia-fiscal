@@ -5920,7 +5920,9 @@
         }
 
         if (json.usuario && (json.usuario.nome || json.usuario.nomeUsuario)) {
-          try { localStorage.setItem(STORAGE_KEY_AUTH_NOME, String(json.usuario.nome || json.usuario.nomeUsuario).trim()); } catch (e) {}
+          var nomeUsr = String(json.usuario.nome || json.usuario.nomeUsuario).trim();
+          try { localStorage.setItem(STORAGE_KEY_AUTH_NOME, nomeUsr); } catch (e) {}
+          salvarNomeConhecidoEmail(json.usuario.email || localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "", nomeUsr);
         }
         var payload = json.notas ? json : (json.data || {});
         if (payload.verificacoes && typeof payload.verificacoes === "object") {
@@ -6952,19 +6954,56 @@
       renderizarConteudoGavetaArea(area);
     }
 
+    var STORAGE_KEY_NOMES_USUARIOS = "surgilog_nomes_usuarios_v1";
+    var nomesConhecidosPorEmail = (function () {
+      try {
+        var obj = JSON.parse(localStorage.getItem(STORAGE_KEY_NOMES_USUARIOS) || "{}");
+        return (obj && typeof obj === "object") ? obj : {};
+      } catch (e) {
+        return {};
+      }
+    })();
+
+    function salvarNomeConhecidoEmail(email, nomeReal) {
+      var em = String(email || "").trim().toLowerCase();
+      var nm = String(nomeReal || "").trim();
+      if (!em || !nm) return;
+      nomesConhecidosPorEmail[em] = nm;
+      try {
+        localStorage.setItem(STORAGE_KEY_NOMES_USUARIOS, JSON.stringify(nomesConhecidosPorEmail));
+      } catch (e) {}
+    }
+
     function montarTimeParaSetor(setor) {
       var areaAlvo = setor === "contabil" ? "contabil" : "fiscal";
-      var vistos = {};
+      var vistosEmail = {};
+      var vistosChaveMembro = {};
       var lista = [];
       (EMAILS_LOGIN_PERMITIDOS || []).forEach(function (em) {
         var limpo = String(em || "").trim().toLowerCase();
-        if (!limpo || vistos[limpo]) return;
-        vistos[limpo] = true;
+        if (!limpo || vistosEmail[limpo]) return;
+        vistosEmail[limpo] = true;
         var info = identificarAreaECargoUsuario(limpo);
         var pertenceAoTime = (areaAlvo === "fiscal" && info.podeFiscal) || (areaAlvo === "contabil" && info.podeContabil);
         if (!pertenceAoTime) return;
+
+        var nomeResolvido = String(nomesConhecidosPorEmail[limpo] || "").trim();
+        var emailAtual = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+        var nomeAtualSalvo = String(localStorage.getItem(STORAGE_KEY_AUTH_NOME) || "").trim();
+        if (!nomeResolvido && limpo === emailAtual && nomeAtualSalvo) {
+          nomeResolvido = nomeAtualSalvo;
+          salvarNomeConhecidoEmail(limpo, nomeAtualSalvo);
+        }
+        if (!nomeResolvido) {
+          nomeResolvido = extrairNomeDeEmail(limpo) || limpo;
+        }
+
+        var chaveDedupe = nomeResolvido.toLowerCase() + "::" + info.cargoLabel;
+        if (vistosChaveMembro[chaveDedupe]) return;
+        vistosChaveMembro[chaveDedupe] = true;
+
         lista.push({
-          nome: extrairNomeDeEmail(limpo) || limpo,
+          nome: nomeResolvido,
           cargo: info.cargoLabel
         });
       });
@@ -7208,7 +7247,9 @@
         localStorage.setItem(STORAGE_KEY_AUTH_TOKEN, json.token);
         localStorage.setItem(STORAGE_KEY_AUTH_EMAIL, json.email || emailPendenteOtp);
         if (json.nomeUsuario || json.nome) {
-          localStorage.setItem(STORAGE_KEY_AUTH_NOME, String(json.nomeUsuario || json.nome).trim());
+          var nomeOtp = String(json.nomeUsuario || json.nome).trim();
+          localStorage.setItem(STORAGE_KEY_AUTH_NOME, nomeOtp);
+          salvarNomeConhecidoEmail(json.email || emailPendenteOtp, nomeOtp);
         }
         if (json.expiraEm) {
           localStorage.setItem(STORAGE_KEY_AUTH_EXP, String(json.expiraEm));
