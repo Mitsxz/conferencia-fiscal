@@ -1,6 +1,8 @@
-<!DOCTYPE html><html lang="pt-BR"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SurgiLog — Controle Fiscal &amp; Conferência Fiscal</title>
   <script>
     window.SURGILOG_FAVICON_DATA_URI = "data:image/png;base64," + [
@@ -144,11 +146,20 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Tela de Login Corporativo (OTP 6 Dígitos) -->
-  <div id="telaLoginOtp" class="fixed inset-0 z-[100] flex items-center justify-center p-4" style="background: radial-gradient(circle at top, #11736a 0%, #09423d 52%, #052320 100%);">
+  <div
+    id="telaLoginOtp"
+    class="fixed inset-0 z-[100] flex items-center justify-center p-4"
+    style="background: radial-gradient(circle at top, #11736a 0%, #09423d 52%, #052320 100%);"
+  >
     <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/30 max-w-md w-full p-7 sm:p-8 space-y-6">
       <div class="text-center space-y-2">
         <div class="w-full max-w-[330px] h-24 mx-auto flex items-center justify-center">
-          <img src="static/logo2.png" alt="Logo" class="w-full h-full object-contain drop-shadow-md" onerror="if(window.SURGILOG_LOGO_DATA_URI &amp;&amp; this.src !== window.SURGILOG_LOGO_DATA_URI){this.src=window.SURGILOG_LOGO_DATA_URI;}else{this.style.display='none';document.getElementById('loginLogoFallback').style.display='flex';}">
+          <img
+            src="static/logo2.png"
+            alt="Logo"
+            class="w-full h-full object-contain drop-shadow-md"
+            onerror="if(window.SURGILOG_LOGO_DATA_URI && this.src !== window.SURGILOG_LOGO_DATA_URI){this.src=window.SURGILOG_LOGO_DATA_URI;}else{this.style.display='none';document.getElementById('loginLogoFallback').style.display='flex';}"
+          />
           <span id="loginLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-[#0d7369] font-extrabold text-2xl tracking-wide">
             SurgiLog
           </span>
@@ -167,9 +178,20 @@
           <label for="inputEmailCorporativo" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
             Seu E-mail Corporativo
           </label>
-          <input id="inputEmailCorporativo" type="email" required="" autocomplete="email" placeholder="Digite seu e-mail" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600">
+          <input
+            id="inputEmailCorporativo"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="Digite seu e-mail"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+          />
         </div>
-        <button id="btnEnviarCodigoOtp" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#0d7369] hover:bg-[#095951] disabled:opacity-60 text-white font-bold text-sm shadow-md transition cursor-pointer">
+        <button
+          id="btnEnviarCodigoOtp"
+          type="submit"
+          class="w-full py-2.5 px-4 rounded-xl bg-[#0d7369] hover:bg-[#095951] disabled:opacity-60 text-white font-bold text-sm shadow-md transition cursor-pointer"
+        >
           Receber Código de 6 Dígitos
         </button>
       </form>
@@ -181,7 +203,11 @@
             <span class="block text-[11px] text-slate-400 font-semibold uppercase">Enviado para</span>
             <span id="labelEmailDestinoOtp" class="text-xs font-bold text-slate-800 truncate"></span>
           </div>
-          <button type="button" onclick="voltarParaEtapaEmail()" class="text-xs font-semibold text-[#0d7369] hover:underline shrink-0 cursor-pointer">
+          <button
+            type="button"
+            onclick="voltarParaEtapaEmail()"
+            class="text-xs font-semibold text-[#0d7369] hover:underline shrink-0 cursor-pointer"
+          >
             Trocar e-mail
           </button>
         </div>
@@ -190,7 +216,17 @@
           <label for="inputCodigoOtp" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5 text-center">
             Digite o Código de 6 Dígitos
           </label>
-          <input id="inputCodigoOtp" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required="" autocomplete="one-time-code" placeholder="000000" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-2xl font-extrabold tracking-[0.45em] font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600">
+          <input
+            id="inputCodigoOtp"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            required
+            autocomplete="one-time-code"
+            placeholder="000000"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-2xl font-extrabold tracking-[0.45em] font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+          />
         </div>
 
         <div id="boxSelecaoAreaPrimeiroAcesso" class="hidden rounded-xl border border-teal-200 bg-teal-50/70 p-3 space-y-2">
@@ -198,13 +234,21 @@
             <label for="inputNomePrimeiroAcesso" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#064e46] mb-1">
               Como você quer aparecer no painel?
             </label>
-            <input id="inputNomePrimeiroAcesso" type="text" placeholder="Ex.: Lucas, Mariana..." class="w-full rounded-lg border border-teal-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <input
+              id="inputNomePrimeiroAcesso"
+              type="text"
+              placeholder="Ex.: Lucas, Mariana..."
+              class="w-full rounded-lg border border-teal-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
           </div>
           <div>
             <label for="selectAreaPrimeiroAcesso" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#064e46] mb-1">
               Selecione sua área
             </label>
-            <select id="selectAreaPrimeiroAcesso" class="w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="selectAreaPrimeiroAcesso"
+              class="w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="FISCAL">FISCAL</option>
               <option value="CONTÁBIL">CONTÁBIL</option>
               <option value="CONTROLADORIA">CONTROLADORIA</option>
@@ -215,12 +259,21 @@
           </p>
         </div>
 
-        <button id="btnConfirmarCodigoOtp" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#c9381c] hover:bg-[#a92c14] disabled:opacity-60 text-white font-bold text-sm shadow-md transition cursor-pointer">
+        <button
+          id="btnConfirmarCodigoOtp"
+          type="submit"
+          class="w-full py-2.5 px-4 rounded-xl bg-[#c9381c] hover:bg-[#a92c14] disabled:opacity-60 text-white font-bold text-sm shadow-md transition cursor-pointer"
+        >
           Confirmar e Entrar
         </button>
 
         <div class="text-center pt-1">
-          <button id="btnReenviarCodigoOtp" type="button" onclick="solicitarCodigoAcesso(true)" class="text-xs font-medium text-slate-500 hover:text-[#0d7369] transition cursor-pointer">
+          <button
+            id="btnReenviarCodigoOtp"
+            type="button"
+            onclick="solicitarCodigoAcesso(true)"
+            class="text-xs font-medium text-slate-500 hover:text-[#0d7369] transition cursor-pointer"
+          >
             Não recebeu? Reenviar código
           </button>
         </div>
@@ -251,7 +304,12 @@
     <div class="max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
       <div class="flex flex-wrap sm:flex-nowrap items-center gap-4">
         <div class="h-14 sm:h-16 w-[220px] sm:w-[275px] md:w-[310px] flex items-center justify-center shrink-0">
-          <img src="static/logo2.png" alt="Logo" class="w-full h-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]" onerror="if(window.SURGILOG_LOGO_DATA_URI &amp;&amp; this.src !== window.SURGILOG_LOGO_DATA_URI){this.src=window.SURGILOG_LOGO_DATA_URI;}else{this.style.display='none';document.getElementById('headerLogoFallback').style.display='flex';}">
+          <img
+            src="static/logo2.png"
+            alt="Logo"
+            class="w-full h-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+            onerror="if(window.SURGILOG_LOGO_DATA_URI && this.src !== window.SURGILOG_LOGO_DATA_URI){this.src=window.SURGILOG_LOGO_DATA_URI;}else{this.style.display='none';document.getElementById('headerLogoFallback').style.display='flex';}"
+          />
           <span id="headerLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-teal-200 font-extrabold text-lg tracking-wide">
             SurgiLog
           </span>
@@ -268,20 +326,49 @@
 
       <div class="flex flex-wrap items-center gap-2.5">
         <div class="inline-flex items-center rounded-xl bg-slate-950/55 p-1 border border-white/20 shadow-inner mr-1">
-          <button id="btnSetorFiscal" type="button" onclick="selecionarSetor('fiscal')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide transition cursor-pointer bg-white text-[#064e46] shadow-sm">
+          <button
+            id="btnSetorFiscal"
+            type="button"
+            onclick="selecionarSetor('fiscal')"
+            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide transition cursor-pointer bg-white text-[#064e46] shadow-sm"
+          >
             FISCAL
           </button>
-          <button id="btnSetorContabil" type="button" onclick="selecionarSetor('contabil')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold tracking-wide transition cursor-pointer text-white/85 hover:text-white">
+          <button
+            id="btnSetorContabil"
+            type="button"
+            onclick="selecionarSetor('contabil')"
+            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold tracking-wide transition cursor-pointer text-white/85 hover:text-white"
+          >
             CONTÁBIL
           </button>
         </div>
-        <button id="badgeUsuarioLogado" type="button" onclick="editarMeuNomeExibicao()" title="Clique para editar seu nome de exibição" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-950/45 hover:bg-slate-950/70 border border-white/15 text-xs font-semibold text-teal-200 transition cursor-pointer"></button>   <button id="btnAtualizarDados" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-white/25 bg-white/15 hover:bg-white/25 text-white backdrop-blur-sm shadow-sm transition cursor-pointer">
+        <button
+          id="badgeUsuarioLogado"
+          type="button"
+          onclick="editarMeuNomeExibicao()"
+          title="Clique para editar seu nome de exibição"
+          class="hidden px-2.5 py-1.5 rounded-lg bg-slate-950/45 hover:bg-slate-950/70 border border-white/15 text-xs font-semibold text-teal-200 transition cursor-pointer"
+        ></button>   <button
+          id="btnAtualizarDados"
+          type="button"
+          class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-white/25 bg-white/15 hover:bg-white/25 text-white backdrop-blur-sm shadow-sm transition cursor-pointer"
+        >
           Atualizar Planilha
         </button>
-        <button id="btnAbrirFonteDados" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-950/75 hover:bg-slate-950 text-white border border-teal-300/40 shadow-md transition cursor-pointer">
+        <button
+          id="btnAbrirFonteDados"
+          type="button"
+          class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-950/75 hover:bg-slate-950 text-white border border-teal-300/40 shadow-md transition cursor-pointer"
+        >
           Fonte de Dados / Apps Script
         </button>
-        <button id="btnSairConta" type="button" onclick="encerrarSessaoUsuario()" class="hidden px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-rose-600/85 hover:bg-rose-600 text-white border border-rose-300/30 shadow-sm transition cursor-pointer">
+        <button
+          id="btnSairConta"
+          type="button"
+          onclick="encerrarSessaoUsuario()"
+          class="hidden px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-rose-600/85 hover:bg-rose-600 text-white border border-rose-300/30 shadow-sm transition cursor-pointer"
+        >
           Sair
         </button>
       </div>
@@ -290,20 +377,40 @@
     <!-- Navegação de Abas do Setor FISCAL -->
     <div id="navAbasFiscal" class="max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
       <nav class="flex flex-wrap items-center gap-5 border-t border-white/15" aria-label="Abas do Setor Fiscal">
-        <button type="button" onclick="abrirGavetaArea('fiscal')" title="Menu da Área Fiscal (Registro de Execuções e Time)" class="my-2 p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition cursor-pointer flex items-center justify-center">
+        <button
+          type="button"
+          onclick="abrirGavetaArea('fiscal')"
+          title="Menu da Área Fiscal (Registro de Execuções e Time)"
+          class="my-2 p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition cursor-pointer flex items-center justify-center"
+        >
           <span class="flex flex-col gap-1 w-4">
             <span class="block h-0.5 w-full bg-current rounded"></span>
             <span class="block h-0.5 w-full bg-current rounded"></span>
             <span class="block h-0.5 w-full bg-current rounded"></span>
           </span>
         </button>
-        <button id="tabBtnNotas" type="button" onclick="trocarAba('notas')" class="py-3 text-sm font-bold border-b-[3px] border-[#ff7a59] text-white transition cursor-pointer">
+        <button
+          id="tabBtnNotas"
+          type="button"
+          onclick="trocarAba('notas')"
+          class="py-3 text-sm font-bold border-b-[3px] border-[#ff7a59] text-white transition cursor-pointer"
+        >
           1. Todas as Notas (Entrada)
         </button>
-        <button id="tabBtnConferencia" type="button" onclick="trocarAba('conferencia')" class="py-3 text-sm font-medium border-b-[3px] border-transparent text-teal-100/80 hover:text-white transition cursor-pointer">
+        <button
+          id="tabBtnConferencia"
+          type="button"
+          onclick="trocarAba('conferencia')"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-teal-100/80 hover:text-white transition cursor-pointer"
+        >
           2. Conferência com Livro Fiscal
         </button>
-        <button id="tabBtnVerificadas" type="button" onclick="trocarAba('verificadas')" class="py-3 text-sm font-medium border-b-[3px] border-transparent text-teal-100/80 hover:text-white transition cursor-pointer">
+        <button
+          id="tabBtnVerificadas"
+          type="button"
+          onclick="trocarAba('verificadas')"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-teal-100/80 hover:text-white transition cursor-pointer"
+        >
           3. Notas Verificadas
         </button>
       </nav>
@@ -312,14 +419,23 @@
     <!-- Navegação de Abas do Setor CONTÁBIL -->
     <div id="navAbasContabil" class="hidden max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
       <nav class="flex flex-wrap items-center gap-5 border-t border-white/15" aria-label="Abas do Setor Contábil">
-        <button type="button" onclick="abrirGavetaArea('contabil')" title="Menu da Área Contábil (Registro de Execuções e Time)" class="my-2 p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition cursor-pointer flex items-center justify-center">
+        <button
+          type="button"
+          onclick="abrirGavetaArea('contabil')"
+          title="Menu da Área Contábil (Registro de Execuções e Time)"
+          class="my-2 p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition cursor-pointer flex items-center justify-center"
+        >
           <span class="flex flex-col gap-1 w-4">
             <span class="block h-0.5 w-full bg-current rounded"></span>
             <span class="block h-0.5 w-full bg-current rounded"></span>
             <span class="block h-0.5 w-full bg-current rounded"></span>
           </span>
         </button>
-        <button id="tabBtnVimanContabil" type="button" class="py-3 text-sm font-bold border-b-[3px] border-[#ff7a59] text-white transition cursor-pointer">
+        <button
+          id="tabBtnVimanContabil"
+          type="button"
+          class="py-3 text-sm font-bold border-b-[3px] border-[#ff7a59] text-white transition cursor-pointer"
+        >
           Conferência Viman com Planilha
         </button>
       </nav>
@@ -369,7 +485,11 @@
 
     <div class="p-3.5 overflow-y-auto flex-1 space-y-4">
       <div class="space-y-2">
-        <button type="button" onclick="alternarPainelExecucoesGaveta()" class="w-full px-3 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-left flex items-center justify-between gap-2 transition cursor-pointer">
+        <button
+          type="button"
+          onclick="alternarPainelExecucoesGaveta()"
+          class="w-full px-3 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-left flex items-center justify-between gap-2 transition cursor-pointer"
+        >
           <div>
             <span class="block text-xs font-extrabold text-[#064e46]">📋 Registro de Execuções da Área</span>
             <span class="block text-[11px] text-slate-600">Veja quem mexeu no que neste setor</span>
@@ -425,13 +545,21 @@
             <label for="filtroBuscaNotas" class="block text-xs font-semibold text-slate-600 mb-1">
               Buscar por CFOP, Número da Nota, Chave de Acesso (44 dígitos), Emitente ou Status
             </label>
-            <input id="filtroBuscaNotas" type="text" placeholder="Ex.: 1.102, 31.671, 3526..., fornecedor, ALPINE, AVANT..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <input
+              id="filtroBuscaNotas"
+              type="text"
+              placeholder="Ex.: 1.102, 31.671, 3526..., fornecedor, ALPINE, AVANT..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
           </div>
           <div>
             <label for="filtroEmpresaNotas" class="block text-xs font-semibold text-slate-600 mb-1">
               Empresa Destinatária (Entrada)
             </label>
-            <select id="filtroEmpresaNotas" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroEmpresaNotas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="">Todas as empresas</option>
             </select>
           </div>
@@ -439,7 +567,10 @@
             <label for="filtroStatusFiscalNotas" class="block text-xs font-semibold text-slate-600 mb-1">
               Status Fiscal
             </label>
-            <select id="filtroStatusFiscalNotas" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroStatusFiscalNotas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="TODOS">Todos os status</option>
               <option value="VERDE">🟢 Localizadas / Conferidas (Todas)</option>
               <option value="VERDE_DRIVE">🟢 Com Link no Drive</option>
@@ -455,7 +586,10 @@
             <label for="filtroDriveNotas" class="block text-xs font-semibold text-slate-600 mb-1">
               Status no Drive
             </label>
-            <select id="filtroDriveNotas" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroDriveNotas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="TODAS">Todas</option>
               <option value="COM_LINK">Com link no Drive</option>
               <option value="SEM_LINK">Sem link no Drive</option>
@@ -467,7 +601,10 @@
           <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-2">
               <label for="filtroMesNotas" class="text-xs font-semibold text-slate-600">Mês (DEPARA):</label>
-              <select id="filtroMesNotas" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+              <select
+                id="filtroMesNotas"
+                class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+              >
                 <option value="">Todos os meses</option>
                 <option value="01">01 - JAN</option>
                 <option value="02">02 - FEV</option>
@@ -484,15 +621,19 @@
               </select>
             </div>
             <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-              <input id="ocultarDesconsideradasNotas" type="checkbox" class="rounded border-slate-300">
+              <input id="ocultarDesconsideradasNotas" type="checkbox" class="rounded border-slate-300" />
               Ocultar desconsideradas
             </label>
             <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer" title="Mostra também notas emitidas pela própria empresa da aba (ex.: retornos/devoluções de emissão própria)">
-              <input id="incluirEmissaoPropriaNotas" type="checkbox" class="rounded border-slate-300">
+              <input id="incluirEmissaoPropriaNotas" type="checkbox" class="rounded border-slate-300" />
               Incluir emissão própria
             </label>
           </div>
-          <button id="btnLimparFiltrosNotas" type="button" class="text-xs font-medium text-[#0d7369] hover:underline cursor-pointer">
+          <button
+            id="btnLimparFiltrosNotas"
+            type="button"
+            class="text-xs font-medium text-[#0d7369] hover:underline cursor-pointer"
+          >
             Limpar filtros
           </button>
         </div>
@@ -507,7 +648,10 @@
             </span>
             <div class="flex items-center gap-1.5">
               <label for="filtroRapidoStatusNotas" class="text-xs font-semibold text-slate-600">Filtrar por status:</label>
-              <select id="filtroRapidoStatusNotas" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <select
+                id="filtroRapidoStatusNotas"
+                class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
               <option value="TODOS">Todos os status</option>
               <option value="VERDE">🟢 Localizadas / Conferidas (Todas)</option>
               <option value="VERDE_DRIVE">🟢 Com Link no Drive</option>
@@ -594,9 +738,18 @@
             <div class="flex flex-wrap items-center gap-2">
               <label class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
                 Importar PDF / CSV / TXT
-                <input id="inputArquivoLivro" type="file" accept=".pdf,.csv,.tsv,.txt,.json" class="hidden">
+                <input
+                  id="inputArquivoLivro"
+                  type="file"
+                  accept=".pdf,.csv,.tsv,.txt,.json"
+                  class="hidden"
+                />
               </label>
-              <button id="btnCarregarExemploLivro" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer">
+              <button
+                id="btnCarregarExemploLivro"
+                type="button"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+              >
                 Carregar Exemplo de Livro
               </button>
             </div>
@@ -606,17 +759,30 @@
             Processando arquivo...
           </div>
 
-          <textarea id="textoLivroFiscal" rows="6" placeholder="Cole aqui o conteúdo do livro fiscal (linhas com chave de 44 dígitos, número da nota, empresa, data, valor, CSV/TSV ou texto extraído de PDF)..." class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+          <textarea
+            id="textoLivroFiscal"
+            rows="6"
+            placeholder="Cole aqui o conteúdo do livro fiscal (linhas com chave de 44 dígitos, número da nota, empresa, data, valor, CSV/TSV ou texto extraído de PDF)..."
+            class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-600"
+          ></textarea>
 
           <div class="flex flex-wrap items-center justify-between gap-3">
             <span id="resumoTextoLivro" class="text-xs text-slate-500">
               0 linhas carregadas no livro fiscal
             </span>
             <div class="flex items-center gap-2">
-              <button id="btnLimparLivro" type="button" class="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
+              <button
+                id="btnLimparLivro"
+                type="button"
+                class="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
+              >
                 Limpar Livro
               </button>
-              <button id="btnExecutarConferencia" type="button" class="px-5 py-2 text-sm font-semibold rounded-lg bg-[#0d7369] hover:bg-[#095951] text-white shadow-sm transition cursor-pointer">
+              <button
+                id="btnExecutarConferencia"
+                type="button"
+                class="px-5 py-2 text-sm font-semibold rounded-lg bg-[#0d7369] hover:bg-[#095951] text-white shadow-sm transition cursor-pointer"
+              >
                 Conferir Notas Agora
               </button>
             </div>
@@ -673,7 +839,10 @@
             <label for="filtroStatusConferencia" class="text-xs font-semibold text-slate-600">
               Status Conferência:
             </label>
-            <select id="filtroStatusConferencia" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroStatusConferencia"
+              class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="TODOS">Todos os itens</option>
               <option value="NO_DRIVE">🟢 Localizada no Drive (Com Link)</option>
               <option value="SEM_LINK_DRIVE">🟡 Na Planilha / Sem Link no Drive</option>
@@ -683,7 +852,10 @@
             <label for="filtroStatusFiscalConferencia" class="text-xs font-semibold text-slate-600 ml-1">
               Status Fiscal:
             </label>
-            <select id="filtroStatusFiscalConferencia" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroStatusFiscalConferencia"
+              class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="TODOS">Todos os status</option>
               <option value="VERDE">🟢 Localizadas / Conferidas (Todas)</option>
               <option value="VERDE_DRIVE">🟢 Com Link no Drive</option>
@@ -694,15 +866,28 @@
               <option value="VERMELHO">🔴 Todos em Vermelho</option>
               <option value="BRANCO">⚪ Não definido</option>
             </select>
-            <input id="filtroBuscaConferencia" type="text" placeholder="Filtrar por número, chave, CFOP ou empresa..." class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-teal-600">
-            <button id="btnLimparFiltrosConferencia" type="button" class="text-xs font-medium text-[#0d7369] hover:underline cursor-pointer ml-1">
+            <input
+              id="filtroBuscaConferencia"
+              type="text"
+              placeholder="Filtrar por número, chave, CFOP ou empresa..."
+              class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
+            <button
+              id="btnLimparFiltrosConferencia"
+              type="button"
+              class="text-xs font-medium text-[#0d7369] hover:underline cursor-pointer ml-1"
+            >
               Limpar filtros
             </button>
           </div>
 
           <div class="flex items-center gap-3">
             <span id="contadorResultadosConferencia" class="text-xs font-semibold text-slate-600"></span>
-            <button id="btnExportarCsvConferencia" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
+            <button
+              id="btnExportarCsvConferencia"
+              type="button"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
+            >
               Exportar Resultado (CSV)
             </button>
           </div>
@@ -764,13 +949,21 @@
             <label for="filtroBuscaVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
               Buscar por Número da Nota, Chave, Emitente, CFOP ou Status
             </label>
-            <input id="filtroBuscaVerificadas" type="text" placeholder="Ex.: 27464, fornecedor, ALPINE, MEDIC..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <input
+              id="filtroBuscaVerificadas"
+              type="text"
+              placeholder="Ex.: 27464, fornecedor, ALPINE, MEDIC..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
           </div>
           <div>
             <label for="filtroEmpresaVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
               Empresa Destinatária
             </label>
-            <select id="filtroEmpresaVerificadas" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroEmpresaVerificadas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="">Todas as empresas</option>
             </select>
           </div>
@@ -778,7 +971,10 @@
             <label for="filtroMesVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
               Mês da Nota
             </label>
-            <select id="filtroMesVerificadas" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroMesVerificadas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="">Todos os meses</option>
               <option value="01">01 - JAN</option>
               <option value="02">02 - FEV</option>
@@ -798,7 +994,10 @@
             <label for="filtroStatusFiscalVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
               Status Fiscal
             </label>
-            <select id="filtroStatusFiscalVerificadas" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroStatusFiscalVerificadas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="TODOS">Todos os status</option>
               <option value="VERDE">🟢 Localizadas / Conferidas (Todas)</option>
               <option value="VERDE_DRIVE">🟢 Com Link no Drive</option>
@@ -814,7 +1013,10 @@
             <label for="filtroMarcacaoVerificadas" class="block text-xs font-semibold text-slate-600 mb-1">
               Marcação (✓ / ✕)
             </label>
-            <select id="filtroMarcacaoVerificadas" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <select
+              id="filtroMarcacaoVerificadas"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
               <option value="TODAS">Todas</option>
               <option value="V">Somente Certas (✓ / V)</option>
               <option value="X">Somente Erradas (✕ / X)</option>
@@ -851,18 +1053,40 @@
             <label for="dataMinimaMarcacaoVerificadas" class="text-xs font-semibold text-slate-700">
               De:
             </label>
-            <input id="dataMinimaMarcacaoVerificadas" type="date" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <input
+              id="dataMinimaMarcacaoVerificadas"
+              type="date"
+              class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
             <label for="dataLimiteMarcacaoVerificadas" class="text-xs font-semibold text-slate-700">
               Até:
             </label>
-            <input id="dataLimiteMarcacaoVerificadas" type="date" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600">
-            <button id="btnMarcarAteDataCerto" type="button" onclick="marcarAteDataEspecifica('V')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
+            <input
+              id="dataLimiteMarcacaoVerificadas"
+              type="date"
+              class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            />
+            <button
+              id="btnMarcarAteDataCerto"
+              type="button"
+              onclick="marcarAteDataEspecifica('V')"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+            >
               ✓ Certas no período
             </button>
-            <button id="btnMarcarAteDataErrado" type="button" onclick="marcarAteDataEspecifica('X')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer">
+            <button
+              id="btnMarcarAteDataErrado"
+              type="button"
+              onclick="marcarAteDataEspecifica('X')"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
+            >
               ✕ Erradas no período
             </button>
-            <button id="btnLimparFiltrosVerificadas" type="button" class="text-xs font-medium text-[#0d7369] hover:underline cursor-pointer ml-1">
+            <button
+              id="btnLimparFiltrosVerificadas"
+              type="button"
+              class="text-xs font-medium text-[#0d7369] hover:underline cursor-pointer ml-1"
+            >
               Limpar filtros
             </button>
           </div>
@@ -871,10 +1095,21 @@
             <span id="contadorResultadosVerificadas" class="text-xs font-semibold text-slate-700">
               Exibindo 0 notas
             </span>
-            <button id="btnLimparMarcacoesVerificadas" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition cursor-pointer" title="Desmarca apenas as notas visíveis com os filtros atuais">
+            <button
+              id="btnLimparMarcacoesVerificadas"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 transition cursor-pointer"
+              title="Desmarca apenas as notas visíveis com os filtros atuais"
+            >
               Desmarcar exibidas
             </button>
-            <button id="btnDesmarcarTodasVerificadas" type="button" onclick="desmarcarTodasNotasVerificadas()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-700 bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer" title="Remove todas as marcações (✓ e ✕) de todas as notas do painel">
+            <button
+              id="btnDesmarcarTodasVerificadas"
+              type="button"
+              onclick="desmarcarTodasNotasVerificadas()"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border border-rose-700 bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer"
+              title="Remove todas as marcações (✓ e ✕) de todas as notas do painel"
+            >
               Desmarcar Todas
             </button>
           </div>
@@ -949,9 +1184,19 @@
             <div class="flex flex-wrap items-center gap-2">
               <label class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition cursor-pointer">
                 + Selecionar Extrato(s) do Viman
-                <input id="inputArquivosViman" type="file" multiple="" accept=".ods,.xlsx,.xls,.csv" class="hidden">
+                <input
+                  id="inputArquivosViman"
+                  type="file"
+                  multiple
+                  accept=".ods,.xlsx,.xls,.csv"
+                  class="hidden"
+                />
               </label>
-              <button type="button" onclick="limparExtratosViman()" class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+              <button
+                type="button"
+                onclick="limparExtratosViman()"
+                class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+              >
                 Limpar Extratos
               </button>
             </div>
@@ -973,9 +1218,19 @@
             <div class="flex flex-wrap items-center gap-2">
               <label class="px-3.5 py-2 rounded-lg text-xs font-bold border border-teal-700 bg-teal-50 hover:bg-teal-100 text-teal-950 transition cursor-pointer">
                 + Anexar Extrato(s) de Banco (PDF/CSV/XLSX)
-                <input id="inputExtratosBancosLocais" type="file" multiple="" accept=".pdf,.csv,.tsv,.txt,.xlsx,.xls,.ods" class="hidden">
+                <input
+                  id="inputExtratosBancosLocais"
+                  type="file"
+                  multiple
+                  accept=".pdf,.csv,.tsv,.txt,.xlsx,.xls,.ods"
+                  class="hidden"
+                />
               </label>
-              <button type="button" onclick="limparExtratosBancosLocais()" class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+              <button
+                type="button"
+                onclick="limparExtratosBancosLocais()"
+                class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+              >
                 Limpar Bancos Anexados
               </button>
             </div>
@@ -991,39 +1246,39 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 text-xs text-slate-700">
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkRegraDivergenciaBancoViman" type="checkbox" checked="" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkRegraDivergenciaBancoViman" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span><strong>Divergência Extrato do Banco × Viman</strong> (lançamento no banco sem par no Viman ou sem par no banco no dia)</span>
             </label>
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkRegraSemHistorico" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkRegraSemHistorico" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span>Sinalizar <strong>Histórico em branco</strong> no Viman</span>
             </label>
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkRegraTransfEntreContas" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkRegraTransfEntreContas" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span>Sinalizar <strong>Transferência sem par</strong> entre contas do Viman no dia</span>
             </label>
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkRegraAdtoGrupo" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkRegraAdtoGrupo" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span>Sinalizar <strong>ADTO entre empresas</strong> sem contrapartida</span>
             </label>
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkRegraAdtoExigirTodos" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkRegraAdtoExigirTodos" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span>Exigir par de todo ADTO mesmo com 1 extrato</span>
             </label>
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkRegraEstornoSemPar" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkRegraEstornoSemPar" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span>Sinalizar <strong>Estorno</strong> sem lançamento oposto no dia</span>
             </label>
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkRegraSaldoViman" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkRegraSaldoViman" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span>Sinalizar <strong>Divergência matemática de Saldo</strong> no Viman</span>
             </label>
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkRegraTituloZero" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkRegraTituloZero" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span>Sinalizar baixa com <strong>Título zerado</strong></span>
             </label>
             <label class="inline-flex items-start gap-2 cursor-pointer">
-              <input id="chkIncluirContasSemMovimento" type="checkbox" checked="" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300">
+              <input id="chkIncluirContasSemMovimento" type="checkbox" checked onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
               <span>Marcar <strong>OK</strong> nas contas MOV./VINC. sem movimento no dia (mantém APLIC. em branco)</span>
             </label>
           </div>
@@ -1037,27 +1292,50 @@
                 <label for="inputUrlPlanilhaContabil" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
                   3. Planilha de Marcação (Google Sheets — Grava OK / EXEC e Comentário em CONC)
                 </label>
-                <button type="button" onclick="restaurarUrlPlanilhaContabil()" class="text-xs text-[#0d7369] hover:underline cursor-pointer">
+                <button
+                  type="button"
+                  onclick="restaurarUrlPlanilhaContabil()"
+                  class="text-xs text-[#0d7369] hover:underline cursor-pointer"
+                >
                   Restaurar planilha padrão
                 </button>
               </div>
-              <input id="inputUrlPlanilhaContabil" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <input
+                id="inputUrlPlanilhaContabil"
+                type="text"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              />
             </div>
 
             <div class="lg:col-span-3">
               <label for="selectAbaPlanilhaContabil" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Aba / Período da Planilha
               </label>
-              <select id="selectAbaPlanilhaContabil" onchange="aoTrocarAbaPlanilhaContabil()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <select
+                id="selectAbaPlanilhaContabil"
+                onchange="aoTrocarAbaPlanilhaContabil()"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
                 <option value="483380392">Aba padrão (gid: 483380392)</option>
               </select>
             </div>
 
             <div class="lg:col-span-3 flex flex-wrap gap-2">
-              <button id="btnSincronizarPlanilhaContabil" type="button" onclick="carregarEstruturaPlanilhaContabil()" class="flex-1 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0d7369] hover:bg-[#095951] text-white shadow-xs transition cursor-pointer">
+              <button
+                id="btnSincronizarPlanilhaContabil"
+                type="button"
+                onclick="carregarEstruturaPlanilhaContabil()"
+                class="flex-1 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0d7369] hover:bg-[#095951] text-white shadow-xs transition cursor-pointer"
+              >
                 Sincronizar Planilha
               </button>
-              <a id="linkAbrirPlanilhaContabil" href="https://docs.google.com/spreadsheets/d/1157wp6Ij2GYXhL49ExFfPMBycBjLd7K0bC6MI0neRuM/edit?gid=483380392#gid=483380392" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+              <a
+                id="linkAbrirPlanilhaContabil"
+                href="https://docs.google.com/spreadsheets/d/1157wp6Ij2GYXhL49ExFfPMBycBjLd7K0bC6MI0neRuM/edit?gid=483380392#gid=483380392"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition"
+              >
                 Abrir ↗
               </a>
             </div>
@@ -1075,25 +1353,41 @@
           <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
             <div>
               <label for="filtroEmpresaContabil" class="block text-xs font-semibold text-slate-600 mb-1">Empresa</label>
-              <select id="filtroEmpresaContabil" onchange="renderizarTabelaConferenciaViman()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <select
+                id="filtroEmpresaContabil"
+                onchange="renderizarTabelaConferenciaViman()"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
                 <option value="">Todas as empresas</option>
               </select>
             </div>
             <div>
               <label for="filtroBancoContabil" class="block text-xs font-semibold text-slate-600 mb-1">Banco / Caixa Viman</label>
-              <select id="filtroBancoContabil" onchange="renderizarTabelaConferenciaViman()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <select
+                id="filtroBancoContabil"
+                onchange="renderizarTabelaConferenciaViman()"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
                 <option value="">Todos os bancos</option>
               </select>
             </div>
             <div>
               <label for="filtroDiaContabil" class="block text-xs font-semibold text-slate-600 mb-1">Dia do Movimento</label>
-              <select id="filtroDiaContabil" onchange="renderizarTabelaConferenciaViman()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <select
+                id="filtroDiaContabil"
+                onchange="renderizarTabelaConferenciaViman()"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
                 <option value="">Todos os dias</option>
               </select>
             </div>
             <div>
               <label for="filtroStatusContabil" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar por Status</label>
-              <select id="filtroStatusContabil" onchange="renderizarTabelaConferenciaViman()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <select
+                id="filtroStatusContabil"
+                onchange="renderizarTabelaConferenciaViman()"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
                 <option value="TODOS">Todos os resultados</option>
                 <option value="EXEC">🟠 Somente EXEC (Com Diferença)</option>
                 <option value="OK">🟢 Somente OK</option>
@@ -1102,7 +1396,13 @@
             </div>
             <div>
               <label for="filtroBuscaContabil" class="block text-xs font-semibold text-slate-600 mb-1">Buscar Histórico / Valor / Comentário</label>
-              <input id="filtroBuscaContabil" type="text" oninput="renderizarTabelaConferenciaViman()" placeholder="Ex.: RECEBIMENTO, ADTO, 63.734..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <input
+                id="filtroBuscaContabil"
+                type="text"
+                oninput="renderizarTabelaConferenciaViman()"
+                placeholder="Ex.: RECEBIMENTO, ADTO, 63.734..."
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600"
+              />
             </div>
           </div>
 
@@ -1111,13 +1411,22 @@
               <span id="contadorResultadosContabil" class="text-xs font-semibold text-slate-700">
                 Nenhum extrato processado ainda
               </span>
-              <button type="button" onclick="limparFiltrosContabil()" class="text-xs font-medium text-[#0d7369] hover:underline cursor-pointer">
+              <button
+                type="button"
+                onclick="limparFiltrosContabil()"
+                class="text-xs font-medium text-[#0d7369] hover:underline cursor-pointer"
+              >
                 Limpar filtros
               </button>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <button id="btnAtualizarPlanilhaContabil" type="button" onclick="gravarConferenciaNaPlanilhaContabil()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#c9381c] hover:bg-[#a92c14] disabled:opacity-60 text-white shadow-md transition cursor-pointer">
+              <button
+                id="btnAtualizarPlanilhaContabil"
+                type="button"
+                onclick="gravarConferenciaNaPlanilhaContabil()"
+                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#c9381c] hover:bg-[#a92c14] disabled:opacity-60 text-white shadow-md transition cursor-pointer"
+              >
                 ⚡ Marcar OK / EXEC na Planilha
               </button>
             </div>
@@ -1158,7 +1467,12 @@
       <div class="flex items-start justify-between gap-4">
         <div class="flex items-center gap-3.5">
           <div class="h-12 w-[185px] flex items-center justify-center shrink-0">
-            <img src="static/logo2.png" alt="Logo" class="w-full h-full object-contain drop-shadow-sm" onerror="if(window.SURGILOG_LOGO_DATA_URI &amp;&amp; this.src !== window.SURGILOG_LOGO_DATA_URI){this.src=window.SURGILOG_LOGO_DATA_URI;}else{this.style.display='none';document.getElementById('modalLogoFallback').style.display='flex';}">
+            <img
+              src="static/logo2.png"
+              alt="Logo"
+              class="w-full h-full object-contain drop-shadow-sm"
+              onerror="if(window.SURGILOG_LOGO_DATA_URI && this.src !== window.SURGILOG_LOGO_DATA_URI){this.src=window.SURGILOG_LOGO_DATA_URI;}else{this.style.display='none';document.getElementById('modalLogoFallback').style.display='flex';}"
+            />
             <span id="modalLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-[#0d7369] font-extrabold text-sm">
               SurgiLog
             </span>
@@ -1170,7 +1484,11 @@
             </p>
           </div>
         </div>
-        <button id="btnFecharModal" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">
+        <button
+          id="btnFecharModal"
+          type="button"
+          class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer"
+        >
           ✕
         </button>
       </div>
@@ -1189,11 +1507,19 @@
             <label for="inputWebAppUrl" class="block text-xs font-semibold text-slate-700">
               URL do Web App FISCAL (/exec)
             </label>
-            <button id="btnRestaurarUrlPadrao" type="button" class="text-xs text-[#0d7369] hover:underline cursor-pointer">
+            <button
+              id="btnRestaurarUrlPadrao"
+              type="button"
+              class="text-xs text-[#0d7369] hover:underline cursor-pointer"
+            >
               Restaurar link padrão Fiscal
             </button>
           </div>
-          <input id="inputWebAppUrl" type="url" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono">
+          <input
+            id="inputWebAppUrl"
+            type="url"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono"
+          />
         </div>
 
         <div>
@@ -1201,11 +1527,20 @@
             <label for="inputWebAppContabilModal" class="block text-xs font-semibold text-slate-700">
               URL do Web App CONTÁBIL (/exec — Projeto Separado da Planilha Contábil)
             </label>
-            <button type="button" onclick="document.getElementById('inputWebAppContabilModal').value = FIXED_CONTABIL_WEBAPP_URL;" class="text-xs text-[#0d7369] hover:underline cursor-pointer">
+            <button
+              type="button"
+              onclick="document.getElementById('inputWebAppContabilModal').value = FIXED_CONTABIL_WEBAPP_URL;"
+              class="text-xs text-[#0d7369] hover:underline cursor-pointer"
+            >
               Restaurar link padrão Contábil
             </button>
           </div>
-          <input id="inputWebAppContabilModal" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono">
+          <input
+            id="inputWebAppContabilModal"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm font-mono"
+          />
         </div>
       </div>
 
@@ -1215,10 +1550,18 @@
             Códigos Code.gs para o Apps Script
           </span>
           <div class="flex items-center gap-2">
-            <button id="btnCopiarCodeGs" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer">
+            <button
+              id="btnCopiarCodeGs"
+              type="button"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer"
+            >
               Copiar Code.gs FISCAL
             </button>
-            <button type="button" onclick="copiarCodeGsContabil()" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-teal-100 hover:bg-teal-200 text-teal-950 cursor-pointer">
+            <button
+              type="button"
+              onclick="copiarCodeGsContabil()"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md bg-teal-100 hover:bg-teal-200 text-teal-950 cursor-pointer"
+            >
               Copiar Code.gs CONTÁBIL
             </button>
           </div>
@@ -1227,10 +1570,18 @@
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <button id="btnCancelarModal" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer">
+        <button
+          id="btnCancelarModal"
+          type="button"
+          class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
           Cancelar
         </button>
-        <button id="btnSalvarFonteDados" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#0d7369] hover:bg-[#095951] text-white cursor-pointer">
+        <button
+          id="btnSalvarFonteDados"
+          type="button"
+          class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#0d7369] hover:bg-[#095951] text-white cursor-pointer"
+        >
           Salvar e Carregar Planilha
         </button>
       </div>
@@ -1510,7 +1861,7 @@
       "  });",
       "}",
       "",
-      "",
+      
       "function _obterNomePorEmail(emailRaw) {",
       "  const email = String(emailRaw || \"\").trim().toLowerCase();",
       "  if (!email) return \"\";",
@@ -1546,7 +1897,7 @@
       "  } catch (e) {}",
       "  return \"\";",
       "}",
-      "function _verificarCodigoOtp(emailRaw, codigoRaw) {",
+"function _verificarCodigoOtp(emailRaw, codigoRaw) {",
       "  const email = String(emailRaw || \"\").trim().toLowerCase();",
       "  const codigoDigitado = String(codigoRaw || \"\").replace(/\\D/g, \"\");",
       "",
@@ -1831,7 +2182,6 @@
       "}",
       "",
       "function _coletarNotasParaPainel() {",
-      "  _sincronizarConfigAbasEmMemoria();",
       "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
       "  carregarRegistro();",
       "  const notas = [];",
@@ -1872,39 +2222,8 @@
       "      const cnpjForn = idx.cnpj !== -1 ? String(linha[idx.cnpj] || \"\").replace(/\\D/g, \"\") : \"\";",
       "      const valorBrutoCel = (idx.valor !== -1 && valoresBrutos[r]) ? valoresBrutos[r][idx.valor] : \"\";",
       "      const valorTextoCel = idx.valor !== -1 ? String(linha[idx.valor] || \"\").trim() : \"\";",
-      "function _extrairValorComCentavos(valBruto, valTexto) {\",",
-      "      \"  if (typeof valBruto === \"number\" && !isNaN(valBruto) && isFinite(valBruto)) {\",",
-      "      \"    const txt = String(valTexto || \"\").trim();\",",
-      "      \"    const temVirgula = txt.indexOf(\",\"\\”) !== -1;\",",
-      "      \"    const temPonto = txt.indexOf(\".\") !== -1;\",",
-      "      \"    if (!temVirgula && !temPonto && Math.abs(valBruto) >= 100 && Number.isInteger(valBruto)) {\",",
-      "      \"      const pInt = parseValorBR(txt);\",",
-      "      if (!isNaN(pInt) && Math.abs(pInt - valBruto) < 0.001) {\",",
-      "        return Math.round(valBruto) / 100;\",",
-      "      }\",",
-      "      \"    }\",",
-      "      \"    return Math.round(valBruto * 100) / 100;\",",
-      "      \"  }\",",
-      "      \"  const p = parseValorBR(valTexto || valBruto);\",",
-      "      \"  return isNaN(p) ? 0 : Math.round(p * 100) / 100;\",",
-      "      \"}\",",
-      "      \"\",",
-      "      \"function parseValorBR(v) {\",",
-      "      \"  if (v === null || v === undefined) return NaN;\",",
-      "      \"  if (typeof v === \"number\") return isNaN(v) ? NaN : Math.round(v * 100) / 100;\",",
-      "      \"  let s = v.toString().replace(/[R$\\s]/g, \"\").trim();\",",
-      "      \"  if (!s) return NaN;\",",
-      "      \"  if (s.includes(\",\"\\”)) {\",",
-      "      \"    s = s.replace(/\\./g, \"\").replace(\",\"\",\" \".\");\",",
-      "      \"  } else if (/^\\d{1,3}(\\.\\d{3})+$/.test(s)) {\",",
-      "      \"    s = s.replace(/\\./g, \"\");\",",
-      "      \"  } else if (/^-?\\d+$/.test(s) && Math.abs(parseInt(s, 10)) >= 100) {\",",
-      "      \"    return Math.round(parseInt(s, 10)) / 100;\",",
-      "      \"  }\",",
-      "      \"  const num = parseFloat(s);\",",
-      "      \"  return isNaN(num) ? NaN : Math.round(num * 100) / 100;\",",
-      "      \"}\",",
-      "      \"",
+      "      const valorNum = idx.valor !== -1 ? _extrairValorComCentavos(valorBrutoCel, valorTextoCel) : 0;",
+      "",
       "      const infoChave = extrairChaveDaLinha(linha, idx);",
       "      const chave = infoChave.chave || \"\";",
       "      const dataStr = idx.data !== -1 ? _normalizarDataCelulaPainel(linha[idx.data], chave) : \"\";",
@@ -2871,8 +3190,7 @@
       "  if (!ui) return;",
       "  const estado = _lerEstadoFila();",
       "  if (!estado) {",
-      "    return ui.alert(\"Status da Fila\", \"Nenhuma fila ativa no momento.",
-      "Você também pode consultar a aba STATUS_FILA.\", ui.ButtonSet.OK);",
+      "    return ui.alert(\"Status da Fila\", \"Nenhuma fila ativa no momento.\\nVocê também pode consultar a aba STATUS_FILA.\", ui.ButtonSet.OK);",
       "  }",
       "  const m = estado.metricas || {};",
       "  const emp = estado.empresas[estado.idxEmpresa] || \"Finalizando\";",
@@ -2892,8 +3210,7 @@
       "    `• Linhas limpas (Apagados): ${m.apagados || 0}`,",
       "    `• Reprovados / Movidos: ${(m.errados || 0) + (m.movidos || 0)}`,",
       "    `• Inconclusivos: ${m.inconclusivos || 0}`",
-      "  ].join(\"",
-      "\");",
+      "  ].join(\"\\n\");",
       "  ui.alert(\"📊 Status da Fila Automática\", texto, ui.ButtonSet.OK);",
       "}",
       "",
@@ -3007,10 +3324,7 @@
       "          MailApp.sendEmail({",
       "            to: CONFIG.EMAIL_FISCAL,",
       "            subject: `✅ Fila Automática Concluída [${estado.modo}] — SurgiLog`,",
-      "            body: `A fila automática (${estado.modo}) terminou de processar: ${estado.empresas.join(\", \")}.",
-      "",
-      "Resumo:",
-      "` +",
+      "            body: `A fila automática (${estado.modo}) terminou de processar: ${estado.empresas.join(\", \")}.\\n\\nResumo:\\n` +",
       "                  JSON.stringify(estado.metricas, null, 2)",
       "          });",
       "        } catch (e) {}",
@@ -3030,7 +3344,6 @@
       "// MENUS E ATALHOS DE FILA / LINHA SELECIONADA / ABA ATUAL",
       "// ============================================================================",
       "function onOpen() {",
-      "  _sincronizarConfigAbasEmMemoria();",
       "  const ui = SpreadsheetApp.getUi();",
       "",
       "  const submenuLinhaSelecionada = ui.createMenu(\"📍 Executar a partir da LINHA SELECIONADA\")",
@@ -3045,7 +3358,6 @@
       "  ui.createMenu(\"🤖 Automação Fiscal API\")",
       "    // --- SELETOR VISUAL UNIFICADO ---",
       "    .addItem(\"🎛️ Abrir Painel de Fila (Escolher Empresas, Análise e Linha)...\", \"abrirModalSeletorFila\")",
-      "    .addItem(\"🗂️ Gerenciar Abas (Renomear EMPRESA-MÊS e Criar Meses)...\", \"abrirGerenciadorAbasEMeses\")",
       "    .addItem(\"📊 Ver Progresso da Fila Atual\", \"verStatusFilaModal\")",
       "    .addItem(\"🛑 Interromper Fila Automática\", \"cancelarFilaAutomatica\")",
       "    .addSeparator()",
@@ -3074,310 +3386,8 @@
       "    .addToUi();",
       "}",
       "",
-      "function _nomeBaseEmpresaConfig(empCfg) {",
-      "  if (!empCfg) return \"\";",
-      "  if (empCfg.empresaBase) return String(empCfg.empresaBase).trim().toUpperCase();",
-      "  return String(empCfg.nome || \"\").trim().toUpperCase().replace(/-\\d{1,2}$/, \"\").trim();",
-      "}",
-      "",
-      "function _mesConfigEmpresa(empCfg) {",
-      "  if (!empCfg) return \"\";",
-      "  if (empCfg.mes) return String(empCfg.mes).trim().padStart(2, \"0\");",
-      "  const m = String(empCfg.nome || \"\").trim().match(/-(\\d{1,2})$/);",
-      "  return m ? m[1].padStart(2, \"0\") : \"\";",
-      "}",
-      "",
-      "function _obterConfigDinamicoAbas() {",
-      "  try {",
-      "    const raw = PropertiesService.getScriptProperties().getProperty(\"ABAS_EMPRESAS_DINAMICAS_V1\");",
-      "    if (raw) {",
-      "      const lista = JSON.parse(raw);",
-      "      if (Array.isArray(lista) && lista.length > 0) return lista;",
-      "    }",
-      "  } catch (e) {}",
-      "  return CONFIG.ABAS_EMPRESAS;",
-      "}",
-      "",
-      "function _salvarConfigDinamicoAbas(listaAbas) {",
-      "  const props = PropertiesService.getScriptProperties();",
-      "  if (!listaAbas || !listaAbas.length) {",
-      "    props.deleteProperty(\"ABAS_EMPRESAS_DINAMICAS_V1\");",
-      "    return;",
-      "  }",
-      "  props.setProperty(\"ABAS_EMPRESAS_DINAMICAS_V1\", JSON.stringify(listaAbas));",
-      "}",
-      "",
-      "function _sincronizarConfigAbasEmMemoria() {",
-      "  const lista = _obterConfigDinamicoAbas();",
-      "  CONFIG.ABAS_EMPRESAS = lista;",
-      "  return lista;",
-      "}",
-      "",
-      "function _gerarCodigoConfigAbasParaColar(listaAbas) {",
-      "  const linhas = (listaAbas || []).map(item => {",
-      "    const gidStr = (item.gid === null || item.gid === undefined || item.gid === \"\") ? \"null\" : String(item.gid);",
-      "    return `  { nome: \"${item.nome}\", gid: ${gidStr}, idPasta: \"${item.idPasta}\", cnpj: \"${item.cnpj}\" }`;",
-      "  });",
-      "  return \"  ABAS_EMPRESAS: [",
-      "\" + linhas.join(\",",
-      "\") + \"",
-      "  ],\";",
-      "}",
-      "",
-      "function _copiarCabeçalhoECorBase(abaOrigem, abaDestino) {",
-      "  if (!abaOrigem || !abaDestino) return;",
-      "  const lastCol = Math.max(abaOrigem.getLastColumn(), 1);",
-      "  const cabRange = abaOrigem.getRange(1, 1, 1, lastCol);",
-      "  abaDestino.getRange(1, 1, 1, lastCol).setValues(cabRange.getDisplayValues());",
-      "  abaDestino.getRange(1, 1, 1, lastCol)",
-      "    .setBackgrounds(cabRange.getBackgrounds())",
-      "    .setFontColors(cabRange.getFontColors())",
-      "    .setFontWeights(cabRange.getFontWeights());",
-      "  abaDestino.setFrozenRows(1);",
-      "}",
-      "",
-      "// Função ampla: abre janela interativa para renomear abas para EMPRESA-MES e criar novas abas por mês (inclui AVANT-10)",
-      "function abrirGerenciadorAbasEMeses() {",
-      "  const ui = obterUiSegura();",
-      "  if (!ui) return;",
-      "",
-      "  _sincronizarConfigAbasEmMemoria();",
-      "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
-      "  const abasPlanilha = ss.getSheets().map(s => s.getName());",
-      "",
-      "  const basesUnicas = [];",
-      "  const vistasBase = {};",
-      "  CONFIG.ABAS_EMPRESAS.forEach(e => {",
-      "    const b = _nomeBaseEmpresaConfig(e);",
-      "    if (b && !vistasBase[b]) {",
-      "      vistasBase[b] = true;",
-      "      basesUnicas.push({ base: b, empCfg: e });",
-      "    }",
-      "  });",
-      "",
-      "  const mesesLabels = [\"01\",\"02\",\"03\",\"04\",\"05\",\"06\",\"07\",\"08\",\"09\",\"10\",\"11\",\"12\"];",
-      "  const checkboxesEmpresas = basesUnicas.map(item => {",
-      "    const padraoMarcado = (item.base === \"AVANT\") ? \"checked\" : \"checked\";",
-      "    return `",
-      "      <label style=\"display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;cursor:pointer;font-size:12px;font-weight:600;\">",
-      "        <input type=\"checkbox\" class=\"chk-emp-base\" value=\"${item.base}\" ${padraoMarcado} />",
-      "        <span>${item.base}</span>",
-      "      </label>",
-      "    `;",
-      "  }).join(\"\");",
-      "",
-      "  const checkboxesMeses = mesesLabels.map(m => {",
-      "    const padraoMes = (m === \"10\" || m === \"11\") ? \"checked\" : \"\";",
-      "    return `",
-      "      <label style=\"display:flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;cursor:pointer;font-size:12px;font-weight:700;\">",
-      "        <input type=\"checkbox\" class=\"chk-mes-alvo\" value=\"${m}\" ${padraoMes} />",
-      "        <span>Mês ${m}</span>",
-      "      </label>",
-      "    `;",
-      "  }).join(\"\");",
-      "",
-      "  const html = `",
-      "    <div style=\"font-family:Segoe UI,Arial,sans-serif;color:#0f172a;padding:4px;font-size:12px;\">",
-      "      <div style=\"margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#f0fdfa;border:1px solid #99f6e4;\">",
-      "        <b>Padronização EMPRESA-MES &amp; Criação de Abas:</b> renomeia abas existentes para <b>EMPRESA-MES</b> e cria novas abas (ex.: <b>AVANT-10</b>) copiando a estrutura do cabeçalho. Todas as rotinas de busca, conferência, IA e fila continuam ativas.",
-      "      </div>",
-      "",
-      "      <div style=\"margin-bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;\">",
-      "        <label style=\"font-weight:700;color:#334155;\">",
-      "          Mês das abas existentes a renomear:",
-      "          <select id=\"mesRenomearExistentes\" style=\"margin-left:6px;padding:5px 8px;border-radius:6px;border:1px solid #94a3b8;font-weight:700;\">",
-      "            ${mesesLabels.map(m => `<option value=\"${m}\" ${m === \"11\" ? \"selected\" : \"\"}>Mês ${m} (ex.: AVANT-${m})</option>`).join(\"\")}",
-      "          </select>",
-      "        </label>",
-      "        <label style=\"display:flex;align-items:center;gap:5px;font-weight:700;color:#064e46;cursor:pointer;\">",
-      "          <input id=\"chkRenomearExistentes\" type=\"checkbox\" checked />",
-      "          Renomear abas existentes para EMPRESA-MÊS",
-      "        </label>",
-      "        <label style=\"display:flex;align-items:center;gap:5px;font-weight:700;color:#c9401e;cursor:pointer;\">",
-      "          <input id=\"chkCriarNovasAbas\" type=\"checkbox\" checked />",
-      "          Criar novas abas nos meses escolhidos",
-      "        </label>",
-      "      </div>",
-      "",
-      "      <div style=\"margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;\">",
-      "        <span style=\"font-weight:700;text-transform:uppercase;color:#334155;\">1. Empresas</span>",
-      "        <div>",
-      "          <a href=\"#\" onclick=\"toggleEmp(true);return false;\" style=\"color:#0d7369;font-weight:700;text-decoration:none;\">Todas</a> |",
-      "          <a href=\"#\" onclick=\"toggleEmp(false);return false;\" style=\"color:#64748b;text-decoration:none;\">Nenhuma</a> |",
-      "          <a href=\"#\" onclick=\"focarAvant();return false;\" style=\"color:#c9401e;font-weight:700;text-decoration:none;\">Só AVANT</a>",
-      "        </div>",
-      "      </div>",
-      "      <div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-height:130px;overflow-y:auto;margin-bottom:10px;\">",
-      "        ${checkboxesEmpresas}",
-      "      </div>",
-      "",
-      "      <div style=\"margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;\">",
-      "        <span style=\"font-weight:700;text-transform:uppercase;color:#334155;\">2. Meses para Criar Novas Abas (ex.: Mês 10 -> AVANT-10)</span>",
-      "        <div>",
-      "          <a href=\"#\" onclick=\"toggleMes(true);return false;\" style=\"color:#0d7369;font-weight:700;text-decoration:none;\">Todos</a> |",
-      "          <a href=\"#\" onclick=\"toggleMes(false);return false;\" style=\"color:#64748b;text-decoration:none;\">Limpar</a>",
-      "        </div>",
-      "      </div>",
-      "      <div style=\"display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px;\">",
-      "        ${checkboxesMeses}",
-      "      </div>",
-      "",
-      "      <div id=\"boxResultadoAbas\" style=\"display:none;padding:8px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;margin-bottom:10px;max-height:110px;overflow-y:auto;white-space:pre-wrap;font-family:monospace;font-size:11px;\"></div>",
-      "",
-      "      <div style=\"display:flex;justify-content:flex-end;gap:8px;\">",
-      "        <button onclick=\"google.script.host.close()\" style=\"padding:7px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600;\">Fechar</button>",
-      "        <button id=\"btnAplicarAbas\" onclick=\"executar()\" style=\"padding:7px 16px;border-radius:8px;border:none;background:linear-gradient(90deg,#064e46,#c9401e);color:#fff;cursor:pointer;font-weight:700;\">Aplicar Agora</button>",
-      "      </div>",
-      "    </div>",
-      "    <script>",
-      "      function toggleEmp(v) {",
-      "        document.querySelectorAll('.chk-emp-base').forEach(c => c.checked = v);",
-      "      }",
-      "      function toggleMes(v) {",
-      "        document.querySelectorAll('.chk-mes-alvo').forEach(c => c.checked = v);",
-      "      }",
-      "      function focarAvant() {",
-      "        document.querySelectorAll('.chk-emp-base').forEach(c => c.checked = (c.value === 'AVANT'));",
-      "        document.querySelectorAll('.chk-mes-alvo').forEach(c => c.checked = (c.value === '10'));",
-      "      }",
-      "      function executar() {",
-      "        var emps = [];",
-      "        document.querySelectorAll('.chk-emp-base:checked').forEach(c => emps.push(c.value));",
-      "        var meses = [];",
-      "        document.querySelectorAll('.chk-mes-alvo:checked').forEach(c => meses.push(c.value));",
-      "        var renomear = document.getElementById('chkRenomearExistentes').checked;",
-      "        var criar = document.getElementById('chkCriarNovasAbas').checked;",
-      "        var mesExistentes = document.getElementById('mesRenomearExistentes').value;",
-      "",
-      "        var btn = document.getElementById('btnAplicarAbas');",
-      "        btn.disabled = true;",
-      "        btn.textContent = 'Processando abas...';",
-      "",
-      "        google.script.run",
-      "          .withSuccessHandler(function(res) {",
-      "            btn.disabled = false;",
-      "            btn.textContent = 'Aplicar Agora';",
-      "            var box = document.getElementById('boxResultadoAbas');",
-      "            box.style.display = 'block';",
-      "            box.textContent = (res && res.resumoTexto) ? res.resumoTexto : 'Concluído!';",
-      "          })",
-      "          .withFailureHandler(function(err) {",
-      "            btn.disabled = false;",
-      "            btn.textContent = 'Aplicar Agora';",
-      "            alert('Erro: ' + (err && err.message ? err.message : err));",
-      "          })",
-      "          .aplicarGerenciadorAbasEMeses({",
-      "            empresasBase: emps,",
-      "            mesesCriar: meses,",
-      "            renomearExistentes: renomear,",
-      "            criarNovasAbas: criar,",
-      "            mesExistentes: mesExistentes",
-      "          });",
-      "      }",
-      "    </scr\" + \"ipt>\",",
-      "  `;",
-      "",
-      "  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(600).setHeight(520), \"🗂️ Gerenciar Abas (EMPRESA-MÊS e Novos Meses)\");",
-      "}",
-      "",
-      "function aplicarGerenciadorAbasEMeses(opcoes) {",
-      "  const opts = opcoes || {};",
-      "  const ss = SpreadsheetApp.getActiveSpreadsheet();",
-      "  _sincronizarConfigAbasEmMemoria();",
-      "",
-      "  const basesAlvo = Array.isArray(opts.empresasBase) &amp;&amp; opts.empresasBase.length",
-      "    ? opts.empresasBase.map(b =&gt; String(b).trim().toUpperCase())",
-      "    : Array.from(new Set(CONFIG.ABAS_EMPRESAS.map(_nomeBaseEmpresaConfig)));",
-      "",
-      "  const mesesCriar = Array.isArray(opts.mesesCriar)",
-      "    ? opts.mesesCriar.map(m =&gt; String(m).trim().padStart(2, \"0\")).filter(m =&gt; /^(0[1-9]|1[0-2])$/.test(m))",
-      "    : [];",
-      "",
-      "  const renomearExistentes = opts.renomearExistentes !== false;",
-      "  const criarNovasAbas = opts.criarNovasAbas !== false;",
-      "  const mesExistentes = String(opts.mesExistentes || \"11\").trim().padStart(2, \"0\");",
-      "",
-      "  const logAcoes = [];",
-      "  const atualCfg = CONFIG.ABAS_EMPRESAS.map(e =&gt; Object.assign({}, e));",
-      "",
-      "  // 1) Renomeia abas existentes para EMPRESA-MES quando solicitado",
-      "  if (renomearExistentes) {",
-      "    atualCfg.forEach(empCfg =&gt; {",
-      "      const base = _nomeBaseEmpresaConfig(empCfg);",
-      "      if (basesAlvo.indexOf(base) === -1) return;",
-      "",
-      "      const nomeEsperado = `${base}-${mesExistentes}`;",
-      "      const abaExistente = localizarAbaDaEmpresa(ss, empCfg);",
-      "      if (abaExistente) {",
-      "        const nomeAtual = abaExistente.getName().trim();",
-      "        if (normalizar(nomeAtual) !== normalizar(nomeEsperado)) {",
-      "          const jaExisteNome = ss.getSheetByName(nomeEsperado);",
-      "          if (!jaExisteNome) {",
-      "            abaExistente.setName(nomeEsperado);",
-      "            logAcoes.push(`Renomeada: \"${nomeAtual}\" -&gt; \"${nomeEsperado}\"`);",
-      "          }",
-      "        }",
-      "        empCfg.nome = nomeEsperado;",
-      "        empCfg.gid = abaExistente.getSheetId();",
-      "      } else {",
-      "        empCfg.nome = nomeEsperado;",
-      "      }",
-      "    });",
-      "  }",
-      "",
-      "  // 2) Cria novas abas nos meses escolhidos (ex.: AVANT-10)",
-      "  if (criarNovasAbas &amp;&amp; mesesCriar.length &gt; 0) {",
-      "    basesAlvo.forEach(base =&gt; {",
-      "      const modeloCfg = atualCfg.find(e =&gt; _nomeBaseEmpresaConfig(e) === base);",
-      "      if (!modeloCfg) return;",
-      "      const abaModelo = ss.getSheetByName(modeloCfg.nome) || localizarAbaDaEmpresa(ss, modeloCfg);",
-      "",
-      "      mesesCriar.forEach(mesCod =&gt; {",
-      "        const nomeNovaAba = `${base}-${mesCod}`;",
-      "        let abaNova = ss.getSheetByName(nomeNovaAba);",
-      "        if (!abaNova) {",
-      "          abaNova = ss.insertSheet(nomeNovaAba);",
-      "          if (abaModelo) {",
-      "            _copiarCabeçalhoECorBase(abaModelo, abaNova);",
-      "          }",
-      "          logAcoes.push(`Criada nova aba: \"${nomeNovaAba}\"`);",
-      "        }",
-      "",
-      "        const jaNaLista = atualCfg.some(e =&gt; normalizar(e.nome).trim() === normalizar(nomeNovaAba).trim());",
-      "        if (!jaNaLista) {",
-      "          atualCfg.push({",
-      "            nome: nomeNovaAba,",
-      "            gid: abaNova.getSheetId(),",
-      "            idPasta: modeloCfg.idPasta,",
-      "            cnpj: modeloCfg.cnpj",
-      "          });",
-      "        } else {",
-      "          atualCfg.forEach(e =&gt; {",
-      "            if (normalizar(e.nome).trim() === normalizar(nomeNovaAba).trim()) {",
-      "              e.gid = abaNova.getSheetId();",
-      "            }",
-      "          });",
-      "        }",
-      "      });",
-      "    });",
-      "  }",
-      "",
-      "  _salvarConfigDinamicoAbas(atualCfg);",
-      "  CONFIG.ABAS_EMPRESAS = atualCfg;",
-      "  registrarAuditoria(\"GERENCIADOR_ABAS\", 0, \"EMPRESA-MES\", basesAlvo.join(\", \"), \"\", logAcoes.join(\" | \") || \"Nenhuma alteração necessária\");",
-      "",
-      "  const resumoTexto =",
-      "    (logAcoes.length ? logAcoes.join(\"",
-      "\") : \"Nenhuma aba precisou ser renomeada ou criada.\") +",
-      "    \"",
-      "",
-      "Configuração ativa atualizada no ScriptProperties!\";",
-      "",
-      "  return { ok: true, logAcoes: logAcoes, resumoTexto: resumoTexto };",
-      "}",
-      "",
       "function todosNomesEmpresas() {",
-      "  return CONFIG.ABAS_EMPRESAS.map(e =&gt; e.nome);",
+      "  return CONFIG.ABAS_EMPRESAS.map(e => e.nome);",
       "}",
       "",
       "// Obtém empresa e linha atualmente clicada pelo usuário na planilha",
@@ -3391,7 +3401,7 @@
       "  }",
       "  const celula = aba.getActiveCell();",
       "  const linha = celula ? celula.getRow() : 2;",
-      "  if (linha &lt; 2) {",
+      "  if (linha < 2) {",
       "    if (ui) ui.alert(\"Selecione uma linha de nota (a partir da linha 2) antes de executar.\");",
       "    return null;",
       "  }",
@@ -3410,8 +3420,8 @@
       "  const ctx = _obterContextoLinhaSelecionada();",
       "  if (!ctx) return;",
       "  const todas = todosNomesEmpresas();",
-      "  const idxAtual = todas.findIndex(n =&gt; n.toUpperCase() === ctx.emp.nome.toUpperCase());",
-      "  const filaRestante = idxAtual &gt;= 0 ? todas.slice(idxAtual) : [ctx.emp.nome];",
+      "  const idxAtual = todas.findIndex(n => n.toUpperCase() === ctx.emp.nome.toUpperCase());",
+      "  const filaRestante = idxAtual >= 0 ? todas.slice(idxAtual) : [ctx.emp.nome];",
       "",
       "  const ui = obterUiSegura();",
       "  if (ui) {",
@@ -3438,7 +3448,7 @@
       "",
       "function auditarIADaLinhaSelecionada() {",
       "  const ui = obterUiSegura();",
-      "  if (!obterChaveApi()) return ui &amp;&amp; ui.alert('Configure a chave da API em \"🔑 Configurar chave da API\".');",
+      "  if (!obterChaveApi()) return ui && ui.alert('Configure a chave da API em \"🔑 Configurar chave da API\".');",
       "  const ctx = _obterContextoLinhaSelecionada();",
       "  if (!ctx) return;",
       "  if (ui) {",
@@ -3469,9 +3479,7 @@
       "  if (ui) {",
       "    const r = ui.alert(",
       "      \"🧾 Conferir Arquivos em Fila (Todas as Empresas)\",",
-      "      \"O robô vai percorrer TODAS as abas das empresas sozinho em fila, limpando linhas com arquivos apagados e removendo notas com chave/número/empresa divergentes na descrição.",
-      "",
-      "Deseja iniciar a fila agora?\",",
+      "      \"O robô vai percorrer TODAS as abas das empresas sozinho em fila, limpando linhas com arquivos apagados e removendo notas com chave/número/empresa divergentes na descrição.\\n\\nDeseja iniciar a fila agora?\",",
       "      ui.ButtonSet.YES_NO",
       "    );",
       "    if (r !== ui.Button.YES) return;",
@@ -3488,12 +3496,8 @@
       "  if (ui) {",
       "    const r = ui.alert(",
       "      \"🧪 Auditar com IA em Fila (Todas as Empresas)\",",
-      "      \"O robô vai percorrer TODAS as empresas automaticamente em fila (reagendando sozinho a cada 4,5 min até terminar a última aba).",
-      "",
-      "\" +",
-      "      `Arquivos reprovados irão para a pasta ${CONFIG.PASTA_REVISAO} de cada empresa (nada é excluído) e a linha ficará limpa.",
-      "",
-      "Iniciar fila automática?`,",
+      "      \"O robô vai percorrer TODAS as empresas automaticamente em fila (reagendando sozinho a cada 4,5 min até terminar a última aba).\\n\\n\" +",
+      "      `Arquivos reprovados irão para a pasta ${CONFIG.PASTA_REVISAO} de cada empresa (nada é excluído) e a linha ficará limpa.\\n\\nIniciar fila automática?`,",
       "      ui.ButtonSet.YES_NO",
       "    );",
       "    if (r !== ui.Button.YES) return;",
@@ -3536,7 +3540,7 @@
       "  if (r.getSelectedButton() !== ui.Button.OK) return;",
       "  const txt = (r.getResponseText() || \"\").trim();",
       "  const n = txt === \"\" ? atual : parseInt(txt, 10);",
-      "  if (!(n &gt;= 2)) return ui.alert(\"Linha inválida. Informe um número maior ou igual a 2.\");",
+      "  if (!(n >= 2)) return ui.alert(\"Linha inválida. Informe um número maior ou igual a 2.\");",
       "  iniciarFilaUniversal(\"VARREDURA\", [emp.nome], { linhaInicial: n });",
       "}",
       "",
@@ -3555,16 +3559,12 @@
       "  const ui = obterUiSegura();",
       "  const aba = SpreadsheetApp.getActiveSheet();",
       "  const emp = localizarEmpresaDaAba(aba);",
-      "  if (!emp) return ui &amp;&amp; ui.alert(`Esta aba (${aba.getName()}) não corresponde a nenhuma empresa configurada.`);",
-      "  if (!obterChaveApi()) return ui &amp;&amp; ui.alert('Configure a chave da API em \"🔑 Configurar chave da API\".');",
+      "  if (!emp) return ui && ui.alert(`Esta aba (${aba.getName()}) não corresponde a nenhuma empresa configurada.`);",
+      "  if (!obterChaveApi()) return ui && ui.alert('Configure a chave da API em \"🔑 Configurar chave da API\".');",
       "  if (ui) {",
       "    const conf = ui.alert(",
       "      \"Auditoria com IA — \" + emp.nome,",
-      "      `Cada arquivo salvo na aba ${emp.nome} será lido pela IA e conferido.",
-      "Os reprovados vão para ${CONFIG.PASTA_REVISAO} e a linha é limpa.",
-      "Se passar de 4,5 min, o robô continuará sozinho em fila.",
-      "",
-      "Continuar?`,",
+      "      `Cada arquivo salvo na aba ${emp.nome} será lido pela IA e conferido.\\nOs reprovados vão para ${CONFIG.PASTA_REVISAO} e a linha é limpa.\\nSe passar de 4,5 min, o robô continuará sozinho em fila.\\n\\nContinuar?`,",
       "      ui.ButtonSet.YES_NO",
       "    );",
       "    if (conf !== ui.Button.YES) return;",
@@ -3592,7 +3592,7 @@
       "      <input type=\"checkbox\" class=\"emp-chk\" value=\"${e.nome}\" checked />",
       "      <span>${e.nome}${e.nome === abaAtivaNome ? ' <small style=\"color:#0d7369;\">(aba atual)</small>' : ''}</span>",
       "    </label>",
-      "  `).join(\"\\n\");",
+      "  `).join(\"\");",
       "",
       "  const html = `",
       "    <div style=\"font-family:Segoe UI,Arial,sans-serif;color:#0f172a;padding:4px;\">",
@@ -3702,7 +3702,7 @@
       "          })",
       "          .iniciarFilaPeloModal(modo, selecionadas, linhaIni);",
       "      }",
-      "    </scr\" + \"ipt>",
+      "    </scr" + "ipt>",
       "  `;",
       "  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(510), \"🎛️ Configurar Fila de Empresas\");",
       "}",
@@ -3756,21 +3756,11 @@
       "// RECONHECIMENTO DE ABAS E COLUNAS",
       "// ============================================================================",
       "function localizarEmpresaDaAba(aba) {",
-      "  if (!aba) return null;",
-      "  _sincronizarConfigAbasEmMemoria();",
       "  const nomeAba = normalizar(aba.getName()).trim();",
-      "  const porNome = CONFIG.ABAS_EMPRESAS.find(emp => normalizar(emp.nome).trim() === nomeAba);",
+      "  const porNome = CONFIG.ABAS_EMPRESAS.find(emp => normalizar(emp.nome) === nomeAba);",
       "  if (porNome) return porNome;",
-      "  const candidatosGid = CONFIG.ABAS_EMPRESAS.filter(emp => emp.gid !== null && emp.gid !== undefined && emp.gid === aba.getSheetId());",
-      "  if (candidatosGid.length === 1) {",
-      "    const empGid = candidatosGid[0];",
-      "    const baseCfg = _nomeBaseEmpresaConfig(empGid);",
-      "    const sufixoAba = nomeAba.match(/-(\\d{1,2})$/);",
-      "    const sufixoCfg = String(empGid.nome || \"\").trim().match(/-(\\d{1,2})$/);",
-      "    if ((!sufixoAba || !sufixoCfg || sufixoAba[1] === sufixoCfg[1]) && baseCfg && nomeAba.indexOf(baseCfg) === 0) {",
-      "      return empGid;",
-      "    }",
-      "  }",
+      "  const porGid = CONFIG.ABAS_EMPRESAS.find(emp => emp.gid === aba.getSheetId());",
+      "  if (porGid && contemTermo(nomeAba, porGid.nome)) return porGid;",
       "  return null;",
       "}",
       "",
@@ -3866,7 +3856,7 @@
       "  const cnpjAba = empresaConfig.cnpj || \"\";",
       "  const raizAba = cnpjAba.substring(0, 8);",
       "  if (cnpjFornecedor && cnpjFornecedor.length === 14) {",
-      "    return _nomeBaseEmpresaConfig(empresaConfig) === \"SURGILOG\" ? cnpjFornecedor.substring(0, 8) === raizAba : cnpjFornecedor === cnpjAba;",
+      "    return empresaConfig.nome === \"SURGILOG\" ? cnpjFornecedor.substring(0, 8) === raizAba : cnpjFornecedor === cnpjAba;",
       "  }",
       "  if (CONFIG.ABAS_EMPRESAS.filter(e => (e.cnpj || \"\").substring(0, 8) === raizAba).length > 1) return false;",
       "  const texto = normalizar(fornecedor);",
@@ -3935,8 +3925,7 @@
       "  if (!localizarEmpresaDaAba(aba)) return ui.alert(\"Esta aba não é de uma empresa configurada.\");",
       "  const r = ui.alert(",
       "    \"Atenção\",",
-      "    `Zerar TODOS os status/links da aba ${aba.getName()}?",
-      "(Os arquivos no Drive não são apagados.)`,",
+      "    `Zerar TODOS os status/links da aba ${aba.getName()}?\\n(Os arquivos no Drive não são apagados.)`,",
       "    ui.ButtonSet.YES_NO",
       "  );",
       "  if (r !== ui.Button.YES) return;",
@@ -3957,7 +3946,7 @@
       "// EXECUÇÃO PARCIAL POR EMPRESA — MODO 1: VARREDURA (BUSCA E SALVAMENTO)",
       "// ============================================================================",
       "function _processarAbaVarreduraParcial(ss, aba, empresaConfig, estado, inicioExec) {",
-      "  const ehSurgilog = (_nomeBaseEmpresaConfig(empresaConfig) === \"SURGILOG\");",
+      "  const ehSurgilog = (empresaConfig.nome === \"SURGILOG\");",
       "  const idPastaLimpo = empresaConfig.idPasta ? empresaConfig.idPasta.split(\"?\")[0].trim() : \"\";",
       "  if (!idPastaLimpo || idPastaLimpo.includes(\"INSERIR_ID\")) {",
       "    return { tempoEsgotado: false };",
@@ -4219,9 +4208,9 @@
       "    let motivoArquivoInteiroErrado = \"\";",
       "    let motivoApenasVinculoLinha = \"\";",
       "",
-      "    if (_nomeBaseEmpresaConfig(emp) !== \"SURGILOG\" && /_D_/.test(c.nome) && prefixosOutros.some(p => c.nome.startsWith(p.toUpperCase() + \"_D_\"))) {",
+      "    if (emp.nome !== \"SURGILOG\" && /_D_/.test(c.nome) && prefixosOutros.some(p => c.nome.startsWith(p.toUpperCase() + \"_D_\"))) {",
       "      motivoArquivoInteiroErrado = \"arquivo de outra empresa\";",
-      "    } else if (_nomeBaseEmpresaConfig(emp) !== \"SURGILOG\" && c.nome.indexOf(\"SURGILOG_D_\") > 0 && c.nome.split(\"_\")[0].match(/^F\\d\\d$/)) {",
+      "    } else if (emp.nome !== \"SURGILOG\" && c.nome.indexOf(\"SURGILOG_D_\") > 0 && c.nome.split(\"_\")[0].match(/^F\\d\\d$/)) {",
       "      motivoArquivoInteiroErrado = \"arquivo da SURGILOG\";",
       "    } else if (chaveDesc && chaveDesc.substring(6, 20) === emp.cnpj) {",
       "      motivoArquivoInteiroErrado = \"nota emitida pela própria empresa\";",
@@ -4260,7 +4249,7 @@
       "// EXECUÇÃO PARCIAL POR EMPRESA — MODO 3: AUDITORIA COM IA EM FILA",
       "// ============================================================================",
       "function _processarAbaAuditoriaIAParcial(ss, aba, emp, estado, inicioExec) {",
-      "  const ehSurgilog = _nomeBaseEmpresaConfig(emp) === \"SURGILOG\";",
+      "  const ehSurgilog = emp.nome === \"SURGILOG\";",
       "  const dados = aba.getDataRange().getDisplayValues();",
       "  if (dados.length < 2) return { tempoEsgotado: false };",
       "  const idx = mapearColunasDaAba(dados, emp);",
@@ -4999,13 +4988,12 @@
       "function gerarNomeArquivoPadrao(cnpjDest, nomeAbaEmpresa, numeroNota, fornecedorLimpo, ehSurgilog) {",
       "  let forn = (fornecedorLimpo || \"\").replace(/[\\\\/:*?\"<>|']/g, \"\").replace(/\\s+/g, \" \").trim();",
       "  let num = (numeroNota || \"\").toString().replace(/[\\\\/:*?\"<>|']/g, \"\").trim();",
-      "  let empresaBaseLimpa = String(nomeAbaEmpresa || \"\").replace(/-\\d{1,2}$/, \"\").trim();",
       "  if (ehSurgilog) {",
       "    let filial = (CONFIG.DESTINATARIOS_VALIDOS[(cnpjDest || \"\").replace(/\\D/g, \"\")] || \"\").split(\"_\")[1];",
       "    if (!filial) throw new Error(\"filial SURGILOG desconhecida para o CNPJ \" + cnpjDest);",
       "    return `${filial}_SURGILOG_D_${num} ${forn}.pdf`;",
       "  }",
-      "  return `${empresaBaseLimpa}_D_${num} ${forn}.pdf`;",
+      "  return `${nomeAbaEmpresa}_D_${num} ${forn}.pdf`;",
       "}",
       "",
       "function buscarNoDrivePreciso(numSemZeros, chaveAcesso, idsPastas, fornecedor) {",
@@ -5174,7 +5162,7 @@
       "    let auditoria = `chave:${bateChave ? (ctx.chaveConfirmada ? \"OK(nome arquivo)\" : \"OK\") : \"-\"} | nº:${bateNumero ? \"OK\" : \"-\"} | valor:${bateValor ? \"OK\" : \"-\"} | fornecedor:${(bateFornecedor || bateCnpjForn) ? \"OK\" : \"-\"} | dest:${cnpjDest || \"?\"} | emit:${emitReal}${emitDaChave ? \"(chave)\" : \"(IA)\"}${trocou ? \" | IA trocou emit/dest\" : \"\"}`;",
       "    let chaveFinal = chaveEsperada || (chaveDocValida ? chaveDoc : \"\");",
       "    let cnpjEsperado = (empresaConfig.cnpj || \"\").replace(/\\D/g, \"\");",
-      "    let ehAbaSurgilog = _nomeBaseEmpresaConfig(empresaConfig) === \"SURGILOG\";",
+      "    let ehAbaSurgilog = empresaConfig.nome === \"SURGILOG\";",
       "",
       "    const ok = (dest, nomeDest, aud) => ({",
       "      valido: true, cnpjDestinatario: dest, pertenceOutraEmpresa: false,",
@@ -5202,39 +5190,7 @@
       "// ============================================================================",
       "// AUXILIARES, MAPEAMENTO DE COLUNAS E PASTAS DE SALVAMENTO",
       "// ============================================================================",
-      "function _extrairValorComCentavos(valBruto, valTexto) {\",",
-      "      \"  if (typeof valBruto === \"number\" && !isNaN(valBruto) && isFinite(valBruto)) {\",",
-      "      \"    const txt = String(valTexto || \"\").trim();\",",
-      "      \"    const temVirgula = txt.indexOf(\",\"\\”) !== -1;\",",
-      "      \"    const temPonto = txt.indexOf(\".\") !== -1;\",",
-      "      \"    if (!temVirgula && !temPonto && Math.abs(valBruto) >= 100 && Number.isInteger(valBruto)) {\",",
-      "      \"      const pInt = parseValorBR(txt);\",",
-      "      \"      if (!isNaN(pInt) && Math.abs(pInt - valBruto) < 0.001) {\",",
-      "      \"        return Math.round(valBruto) / 100;\",",
-      "      \"      }\",",
-      "      \"    }\",",
-      "      \"    return Math.round(valBruto * 100) / 100;\",",
-      "      \"  }\",",
-      "      \"  const p = parseValorBR(valTexto || valBruto);\",",
-      "      \"  return isNaN(p) ? 0 : Math.round(p * 100) / 100;\",",
-      "      \"}\",",
-      "      \"\",",
-      "      \"function parseValorBR(v) {\",",
-      "      \"  if (v === null || v === undefined) return NaN;\",",
-      "      \"  if (typeof v === \"number\") return isNaN(v) ? NaN : Math.round(v * 100) / 100;\",",
-      "      \"  let s = v.toString().replace(/[R$\\s]/g, \"\").trim();\",",
-      "      \"  if (!s) return NaN;\",",
-      "      \"  if (s.includes(\",\"\\”)) {\",",
-      "      \"    s = s.replace(/\\./g, \"\").replace(\",\"\",\" \".\");\",",
-      "      \"  } else if (/^\\d{1,3}(\\.\\d{3})+$/.test(s)) {\",",
-      "      \"    s = s.replace(/\\./g, \"\");\",",
-      "      \"  } else if (/^-?\\d+$/.test(s) && Math.abs(parseInt(s, 10)) >= 100) {\",",
-      "      \"    return Math.round(parseInt(s, 10)) / 100;\",",
-      "      \"  }\",",
-      "      \"  const num = parseFloat(s);\",",
-      "      \"  return isNaN(num) ? NaN : Math.round(num * 100) / 100;\",",
-      "      \"}\",",
-      "      \"",
+      "function _extrairValorComCentavos(valBruto, valTexto) {",\n      "  if (typeof valBruto === \"number\" && !isNaN(valBruto) && isFinite(valBruto)) {",\n      "    const txt = String(valTexto || \"\").trim();",\n      "    const temVirgula = txt.indexOf(","\”) !== -1;",\n      "    const temPonto = txt.indexOf(\".\") !== -1;",\n      "    if (!temVirgula && !temPonto && Math.abs(valBruto) >= 100 && Number.isInteger(valBruto)) {",\n      "      const pInt = parseValorBR(txt);",\n      "      if (!isNaN(pInt) && Math.abs(pInt - valBruto) < 0.001) {",\n      "        return Math.round(valBruto) / 100;",\n      "      }",\n      "    }",\n      "    return Math.round(valBruto * 100) / 100;",\n      "  }",\n      "  const p = parseValorBR(valTexto || valBruto);",\n      "  return isNaN(p) ? 0 : Math.round(p * 100) / 100;",\n      "}",\n      "",\n      "function parseValorBR(v) {",\n      "  if (v === null || v === undefined) return NaN;",\n      "  if (typeof v === \"number\") return isNaN(v) ? NaN : Math.round(v * 100) / 100;",\n      "  let s = v.toString().replace(/[R$\\s]/g, \"\").trim();",\n      "  if (!s) return NaN;",\n      "  if (s.includes(","\”)) {",\n      "    s = s.replace(/\\./g, \"\").replace(",""," \".\");",\n      "  } else if (/^\\d{1,3}(\\.\\d{3})+$/.test(s)) {",\n      "    s = s.replace(/\\./g, \"\");",\n      "  } else if (/^-?\\d+$/.test(s) && Math.abs(parseInt(s, 10)) >= 100) {",\n      "    return Math.round(parseInt(s, 10)) / 100;",\n      "  }",\n      "  const num = parseFloat(s);",\n      "  return isNaN(num) ? NaN : Math.round(num * 100) / 100;",\n      "}",\n      "",
       "function registrarAuditoria(empresa, linha, numero, fornecedor, urlArquivo, detalhes) {",
       "  try {",
       "    const ss = SpreadsheetApp.getActiveSpreadsheet();",
@@ -5605,10 +5561,8 @@
       "    ((r && r.motivos) || []).forEach(m => log.push(\"   - \" + m));",
       "  } catch (e) { log.push(\"Simulação: ERRO \" + e.message); }",
       "",
-      "  console.log(log.join(\"",
-      "\"));",
-      "  ui.alert(\"Diagnóstico da linha \" + numLinha, log.join(\"",
-      "\"), ui.ButtonSet.OK);",
+      "  console.log(log.join(\"\\n\"));",
+      "  ui.alert(\"Diagnóstico da linha \" + numLinha, log.join(\"\\n\"), ui.ButtonSet.OK);",
       "}",
       "",
       "function desfazerArquivoDaLinha() {",
@@ -5620,8 +5574,7 @@
       "  const idx = mapearColunas(aba.getRange(1, 1, 1, aba.getLastColumn()).getDisplayValues()[0]);",
       "  const url = idx.anexo !== -1 ? aba.getRange(numLinha, idx.anexo + 1).getDisplayValue().trim() : \"\";",
       "  if (!url.includes(\"drive.google.com\")) return ui.alert(\"Esta linha não tem arquivo do Drive salvo.\");",
-      "  if (ui.alert(\"Confirmar\", \"Enviar para a lixeira o arquivo desta linha e reprocessar a nota?",
-      "\" + url, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;",
+      "  if (ui.alert(\"Confirmar\", \"Enviar para a lixeira o arquivo desta linha e reprocessar a nota?\\n\" + url, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;",
       "",
       "  let idArq = idArquivoDaUrl(url);",
       "  if (idArq) {",
@@ -5634,40 +5587,642 @@
       "    if ((dados[i][idx.anexo] || \"\").trim() === url) limparLinha(aba, i + 1, idx);",
       "  }",
       "  ui.alert(\"Arquivo removido. Rode a aba ou a fila novamente para buscar a nota correta.\");",
-      "}",
-      "    ].join(\"",
-      "\");",
-      "",
-      "    var DADOS_DEMO = [",
-      "      {",
-      "        id: \"AVANT_L36\",",
-      "        empresa: \"AVANT\",",
-      "        cfop: \"2102\",",
-      "        numero: \"27464\",",
-      "        chave: \"29261142168779000107550010000274641016478490\",",
-      "        data: \"12/11/2026\",",
-      "        parceiro: \"ALPINE MEDICAL COMERCIO DE PRODUTOS\",",
-      "        valor: 14850.00,",
-      "        statusFiscal: \"🟢 Baixada do Gmail\",",
-      "        urlArquivo: \"https://drive.google.com/file/d/exemplo-avant-27464/view\",",
-      "        urlPasta: \"https://drive.google.com/drive/folders/exemplo-pasta-avant\"",
-      "      },",
-      "      {",
-      "        id: \"MEDIC_L44\",",
-      "        empresa: \"MEDIC\",",
-      "        cfop: \"2202\",",
-      "        numero: \"27473\",",
-      "        chave: \"29261142168779000107550010000274731024725700\",",
-      "        data: \"18/11/2026\",",
-      "        parceiro: \"ALPINE MEDICAL COMERCIO DE PRODUTOS\",",
-      "        valor: 8320.50,",
-      "        statusFiscal: \"🟢 Localizada (já salva)\",",
-      "        urlArquivo: \"\",",
-      "        urlPasta: \"https://drive.google.com/drive/folders/exemplo-pasta-medic\"",
-      "      }",
-      "    ];",
+      "}"
     ].join("\n");
-          
+
+    var DADOS_DEMO = [
+      {
+        id: "AVANT_L36",
+        empresa: "AVANT",
+        cfop: "2102",
+        numero: "27464",
+        chave: "29261142168779000107550010000274641016478490",
+        data: "12/11/2026",
+        parceiro: "ALPINE MEDICAL COMERCIO DE PRODUTOS",
+        valor: 14850.00,
+        statusFiscal: "🟢 Baixada do Gmail",
+        urlArquivo: "https://drive.google.com/file/d/exemplo-avant-27464/view",
+        urlPasta: "https://drive.google.com/drive/folders/exemplo-pasta-avant"
+      },
+      {
+        id: "MEDIC_L44",
+        empresa: "MEDIC",
+        cfop: "2202",
+        numero: "27473",
+        chave: "29261142168779000107550010000274731024725700",
+        data: "18/11/2026",
+        parceiro: "ALPINE MEDICAL COMERCIO DE PRODUTOS",
+        valor: 8320.50,
+        statusFiscal: "🟢 Localizada (já salva)",
+        urlArquivo: "",
+        urlPasta: "https://drive.google.com/drive/folders/exemplo-pasta-medic"
+      }
+    ];
+
+    var MESES = [
+      { code: "01", label: "JAN" },
+      { code: "02", label: "FEV" },
+      { code: "03", label: "MAR" },
+      { code: "04", label: "ABR" },
+      { code: "05", label: "MAI" },
+      { code: "06", label: "JUN" },
+      { code: "07", label: "JUL" },
+      { code: "08", label: "AGO" },
+      { code: "09", label: "SET" },
+      { code: "10", label: "OUT" },
+      { code: "11", label: "NOV" },
+      { code: "12", label: "DEZ" }
+    ];
+
+    var estado = {
+      notas: [],
+      empresas: [],
+      empresasSelecionadas: new Set(),
+      mesesSelecionados: new Set(["01", "02", "11"]),
+      resultadosConferencia: [],
+      verificacoesNotas: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_VERIFICACOES) || "{}") || {}; } catch (e) { return {}; } })(),
+      livrosSalvos: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_LIVROS_FISCAIS) || "{}") || {}; } catch (e) { return {}; } })(),
+      modo: localStorage.getItem(STORAGE_KEY_MODE) || "webapp",
+      webappUrl: localStorage.getItem(STORAGE_KEY_URL) || FIXED_WEBAPP_URL
+    };
+
+    document.getElementById("preCodeGs").textContent = CODE_GS_TEMPLATE;
+
+    function escapeHtml(str) {
+      var val = (str === null || str === undefined) ? "" : String(str);
+      return val
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function extrairUrlValida(val) {
+      var s = String(val || "").trim();
+      if (!s) return "";
+      var partes = s.split(/\s+/);
+      for (var i = 0; i < partes.length; i++) {
+        var token = partes[i].replace(/^["'(]+|[)"',;]+$/g, "");
+        if (/^https?:\/\//i.test(token)) {
+          return token;
+        }
+      }
+      return "";
+    }
+
+    function resolverCfopNota(n, chDig) {
+      var cfopDireto = String(n.cfop || n.codigo || n.Codigo || n.CODIGO || "").replace(/\D/g, "");
+      if (cfopDireto) return cfopDireto;
+      return "";
+    }
+
+    function verificarEntradaDestinatario(n, empresaUpper, cfopLimpo, chDig) {
+      if (cfopLimpo && /^[567]/.test(cfopLimpo)) {
+        return false;
+      }
+      if (typeof n.ehEntradaDestinatario === "boolean") {
+        return n.ehEntradaDestinatario;
+      }
+      var cnpjsDaAba = CNPJS_PROPRIOS_ABA[empresaUpper] || [];
+      if (chDig.length === 44 && cnpjsDaAba.length > 0) {
+        var cnpjEmitenteChave = chDig.slice(6, 20);
+        var modelo = chDig.slice(20, 22);
+        var cnpjParceiro = String(n.cnpjParceiro || n.cnpj || "").replace(/\D/g, "");
+        if (cnpjsDaAba.indexOf(cnpjEmitenteChave) !== -1 && modelo === "55" && (!cnpjParceiro || cnpjParceiro !== cnpjEmitenteChave)) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function ehLinkDrive(u) {
+      return /drive\.google\.com/i.test(String(u || ""));
+    }
+    function ehLinkGmail(u) {
+      return /mail\.google\.com/i.test(String(u || ""));
+    }
+    function ehLinkDanfe(u) {
+      return /consultadanfe\.com/i.test(String(u || ""));
+    }
+
+    function ehStatusSemDefinicao(statusStr) {
+      var limpo = String(statusStr || "")
+        .replace(/^[🔴🟠🟡🟢🤖⚠️⚪]+\s*/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      return !limpo || /^[-—]+$/.test(limpo) || /^sem\s*status$/i.test(limpo) || /^n[aã]o\s*definido$/i.test(limpo);
+    }
+
+    function normalizarDataSerialBr(dataRaw) {
+      var s = String(dataRaw || "").trim();
+      if (!s) return "";
+      var limpoSerial = s.replace(/\./g, "").replace(",", ".");
+      if (/^\d{5}(?:\.\d+)?$/.test(limpoSerial)) {
+        var dias = Math.floor(parseFloat(limpoSerial));
+        if (dias >= 38000 && dias <= 55000) {
+          var dt = new Date(Date.UTC(1899, 11, 30) + dias * 86400000);
+          var dd = ("0" + dt.getUTCDate()).slice(-2);
+          var mm = ("0" + (dt.getUTCMonth() + 1)).slice(-2);
+          var yyyy = dt.getUTCFullYear();
+          return dd + "/" + mm + "/" + yyyy;
+        }
+      }
+      return s;
+    }
+
+    function normalizarNota(n, idx) {
+      var empresaUpper = String(n.empresa || "").trim().toUpperCase();
+      var chRaw = String(n.chave || "").trim();
+      var chDig = chRaw.replace(/\D/g, "");
+
+      var rawArq = extrairUrlValida(n.urlArquivo);
+      var rawPasta = extrairUrlValida(n.urlPasta);
+      var rawLink = extrairUrlValida(n.linkDrive);
+
+      var urlDriveArq = ehLinkDrive(rawArq) ? rawArq : (ehLinkDrive(rawLink) ? rawLink : "");
+      var urlDrivePasta = ehLinkDrive(rawPasta) ? rawPasta : "";
+      var temDrive = Boolean(urlDriveArq || urlDrivePasta);
+
+      var urlEmail = "";
+      if (ehLinkGmail(rawArq)) urlEmail = rawArq;
+      else if (ehLinkGmail(rawPasta)) urlEmail = rawPasta;
+      else if (ehLinkGmail(rawLink)) urlEmail = rawLink;
+
+      var urlDanfe = "";
+      if (ehLinkDanfe(rawPasta)) urlDanfe = rawPasta;
+      else if (ehLinkDanfe(rawArq)) urlDanfe = rawArq;
+      else if (ehLinkDanfe(rawLink)) urlDanfe = rawLink;
+
+      var statusOriginal = String(n.statusOriginal || n.statusFiscal || "").trim();
+      var corPlanilha = String(n.corPlanilha || "").trim().toUpperCase();
+      var achouEmailPorStatus = /achou\s*e-?mail/i.test(statusOriginal) || Boolean(urlEmail);
+      var veioDoGmail = /gmail/i.test(statusOriginal) || /gmail/i.test(String(n.statusFiscal || ""));
+      var conferidaVerde = corPlanilha === "VERDE" || /^🟢/.test(statusOriginal) || /conferida\s*na\s*planilha/i.test(statusOriginal);
+      var pendenteAmarelo = corPlanilha === "AMARELO" && ehStatusSemDefinicao(statusOriginal);
+      var semDefinicao = !temDrive && !achouEmailPorStatus && !urlDanfe && !conferidaVerde && !pendenteAmarelo && corPlanilha !== "VERMELHO" && ehStatusSemDefinicao(statusOriginal);
+
+      var statusCor = "VERMELHO";
+      var statusExibicao = "";
+
+      if (temDrive) {
+        statusCor = "VERDE";
+        if (veioDoGmail) {
+          statusExibicao = "🟢 Localizada";
+        } else {
+          statusExibicao = statusOriginal && !/desconsider/i.test(statusOriginal)
+            ? statusOriginal.replace(/^[🔴🟠🟡🟢🤖⚠️⚪]+\s*/, "🟢 ")
+            : "🟢 Localizada no Drive";
+        }
+      } else if (conferidaVerde && !/desconsider/i.test(statusOriginal)) {
+        statusCor = "VERDE";
+        var limpoVerde = statusOriginal.replace(/^[🔴🟠🟡🟢🤖⚠️⚪]+\s*/, "").split("|")[0].trim();
+        statusExibicao = "🟢 " + (limpoVerde || "Conferida na Planilha");
+      } else if (achouEmailPorStatus) {
+        statusCor = "AMARELO";
+        if (!urlDanfe) urlDanfe = "https://consultadanfe.com/";
+        statusExibicao = "🟡 Achou e-mail, nota não validada";
+      } else if (pendenteAmarelo) {
+        statusCor = "AMARELO";
+        if (!urlDanfe) urlDanfe = "https://consultadanfe.com/";
+        statusExibicao = "🟡 Pendente na Planilha";
+      } else if (semDefinicao) {
+        statusCor = "BRANCO";
+        statusExibicao = "⚪ Não definido";
+      } else {
+        statusCor = "VERMELHO";
+        if (!urlDanfe && /consulta\s*danfe/i.test(statusOriginal)) {
+          urlDanfe = "https://consultadanfe.com/";
+        }
+        if (/desconsider/i.test(statusOriginal) || corPlanilha === "VERMELHO") {
+          statusExibicao = "🔴 Desconsiderada (Planilha)";
+        } else if (statusOriginal) {
+          var limpoSt = statusOriginal.replace(/^[🔴🟠🟡🟢🤖⚠️⚪]+\s*/, "").split("|")[0].trim();
+          statusExibicao = "🔴 " + (limpoSt || "Não localizada");
+        } else {
+          statusExibicao = "⚪ Não definido";
+        }
+      }
+
+      var cfopResolvido = resolverCfopNota(n, chDig);
+
+      var numeroResolvido = "";
+      if (chDig.length === 44) {
+        numeroResolvido = chDig.slice(25, 34).replace(/^0+/, "") || "0";
+      } else {
+        numeroResolvido = String(n.numero || "").trim().replace(/^(\d{1,3})([.,]\d{3})+$/, function (m) {
+          return m.replace(/[.,]/g, "");
+        });
+      }
+
+      var ehEntrada = verificarEntradaDestinatario(n, empresaUpper, cfopResolvido, chDig);
+      var dataFinal = normalizarDataSerialBr(n.data || n.dataFormatada || "");
+
+      return Object.assign({}, n, {
+        id: n.id || ((empresaUpper || "NOTA") + "_" + (idx + 1)),
+        empresa: empresaUpper,
+        cfop: cfopResolvido,
+        numero: numeroResolvido,
+        chave: chRaw,
+        data: dataFinal,
+        parceiro: String(n.parceiro || "").trim(),
+        valor: (function () {
+          var vRaw = n.valor;
+          if (typeof vRaw === "string") {
+            var s = vRaw.replace(/[R$\s]/g, "").trim();
+            if (!s) return 0;
+            if (s.includes(",")) return parseFloat(s.replace(/\./g, "").replace(",", ".")) || 0;
+            if (/^\d{1,3}(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, "")) || 0;
+            if (/^-?\d+$/.test(s) && Math.abs(parseInt(s, 10)) >= 100) return parseInt(s, 10) / 100;
+            return parseFloat(s) || 0;
+          }
+          var num = Number(vRaw || 0);
+          return isNaN(num) ? 0 : num;
+        })(),
+        ehEntradaDestinatario: ehEntrada,
+        statusOriginal: statusOriginal,
+        statusFiscal: statusExibicao,
+        statusCor: statusCor,
+        urlArquivo: urlDriveArq || rawArq || "",
+        urlPasta: urlDrivePasta || (ehLinkDanfe(rawPasta) ? rawPasta : ""),
+        urlDriveArq: urlDriveArq,
+        urlDrivePasta: urlDrivePasta,
+        urlEmail: urlEmail,
+        urlDanfe: urlDanfe,
+        linkDrive: urlDriveArq || urlDrivePasta || urlEmail || urlDanfe || ""
+      });
+    }
+
+    function formatarCfop(cfop) {
+      var limpo = String(cfop || "").replace(/\D/g, "");
+      if (!limpo) return "-";
+      if (limpo.length === 4) {
+        return limpo.charAt(0) + "." + limpo.slice(1);
+      }
+      return limpo;
+    }
+
+    function renderizarBadgeCfop(cfop) {
+      var texto = formatarCfop(cfop);
+      if (texto === "-") {
+        return '<span class="text-xs text-slate-400">-</span>';
+      }
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-teal-50 text-teal-900 border border-teal-200">' + escapeHtml(texto) + '</span>';
+    }
+
+    function formatarNumeroNota(num) {
+      var texto = String(num || "").trim();
+      if (!texto) return "-";
+      var limpo = texto.replace(/\D/g, "");
+      if (limpo && /^\d+$/.test(texto)) {
+        return Number(limpo).toLocaleString("pt-BR");
+      }
+      return texto;
+    }
+
+    function formatarMoeda(valor) {
+      return Number(valor || 0).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+    }
+
+    function extrairMesDaData(dataStr) {
+      if (!dataStr) return "";
+      var s = String(dataStr).trim();
+      var brMatch = s.match(/^\d{1,2}\/(\d{1,2})(?:\/\d{2,4})?/);
+      if (brMatch) return brMatch[1].padStart(2, "0");
+      var isoMatch = s.match(/^\d{4}-(\d{2})-\d{2}/);
+      if (isoMatch) return isoMatch[1];
+      return "";
+    }
+
+    function mostrarAlerta(msg, tipo) {
+      var tipoFinal = tipo || "info";
+      var el = document.getElementById("bannerAlerta");
+      if (!msg) {
+        el.className = "hidden";
+        el.textContent = "";
+        return;
+      }
+      var estilos = {
+        info: "bg-teal-50 border-teal-200 text-teal-900",
+        success: "bg-emerald-50 border-emerald-200 text-emerald-800",
+        warn: "bg-amber-50 border-amber-200 text-amber-800",
+        error: "bg-rose-50 border-rose-200 text-rose-800"
+      };
+      el.className = "rounded-xl border px-4 py-3 text-sm " + (estilos[tipoFinal] || estilos.info);
+      el.textContent = msg;
+    }
+
+    function trocarAba(aba) {
+      var abaAtiva = (aba === "conferencia" || aba === "verificadas") ? aba : "notas";
+      document.getElementById("abaNotas").classList.toggle("hidden", abaAtiva !== "notas");
+      document.getElementById("abaConferencia").classList.toggle("hidden", abaAtiva !== "conferencia");
+      document.getElementById("abaVerificadas").classList.toggle("hidden", abaAtiva !== "verificadas");
+
+      var ativoCls = "py-3 text-sm font-bold border-b-[3px] border-[#ff7a59] text-white transition cursor-pointer";
+      var inativoCls = "py-3 text-sm font-medium border-b-[3px] border-transparent text-teal-100/80 hover:text-white transition cursor-pointer";
+
+      document.getElementById("tabBtnNotas").className = abaAtiva === "notas" ? ativoCls : inativoCls;
+      document.getElementById("tabBtnConferencia").className = abaAtiva === "conferencia" ? ativoCls : inativoCls;
+      document.getElementById("tabBtnVerificadas").className = abaAtiva === "verificadas" ? ativoCls : inativoCls;
+
+      if (abaAtiva === "verificadas") {
+        sincronizarFiltroEmpresaVerificadas();
+        renderizarNotasVerificadas();
+      }
+    }
+
+    async function carregarDadosPlanilha() {
+      var statusEl = document.getElementById("statusConexaoTexto");
+      var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+
+      if (estado.modo === "demo" || !urlAtiva) {
+        estado.notas = DADOS_DEMO.map(function (n, i) { return normalizarNota(n, i); });
+        estado.empresas = Array.from(new Set(estado.notas.map(function (n) { return n.empresa; }))).filter(Boolean).sort();
+        if (estado.empresasSelecionadas.size === 0) {
+          estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
+        }
+        statusEl.textContent = "Modo Demonstração • Dados locais carregados";
+        mostrarAlerta("Exibindo dados de demonstração. Configure ou conecte o Web App para ler sua planilha real.", "info");
+        sincronizarControlesEmpresa();
+        renderizarNotasPlanilha();
+        sincronizarFiltroEmpresaVerificadas();
+        renderizarNotasVerificadas();
+        return;
+      }
+
+      statusEl.textContent = "Conectando à planilha via Apps Script...";
+      mostrarAlerta("", "info");
+
+      var tokenSessao = obterTokenSessaoValido();
+      if (!tokenSessao) {
+        exibirTelaLogin("Informe seu e-mail para receber o código de 6 dígitos.", "info");
+        statusEl.textContent = "Aguardando autenticação corporativa...";
+        return;
+      }
+
+      try {
+        var sep = urlAtiva.includes("?") ? "&" : "?";
+        var urlComToken = urlAtiva + sep + "action=dados&token=" + encodeURIComponent(tokenSessao) + "&_t=" + Date.now();
+        var resp = await fetch(urlComToken, { method: "GET" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        var json = await resp.json();
+
+        if (json && json.authError) {
+          limparSessaoLocal();
+          exibirTelaLogin(json.error || "Sua sessão expirou. Solicite um novo código de 6 dígitos.", "warn");
+          statusEl.textContent = "Sessão expirada • Faça login novamente";
+          return;
+        }
+
+        if (!json || json.ok === false) {
+          throw new Error(json && json.error ? json.error : "Resposta inválida do Web App.");
+        }
+
+        if (json.usuario && (json.usuario.nome || json.usuario.nomeUsuario)) {
+          var nomeUsr = String(json.usuario.nome || json.usuario.nomeUsuario).trim();
+          try { localStorage.setItem(STORAGE_KEY_AUTH_NOME, nomeUsr); } catch (e) {}
+          salvarNomeConhecidoEmail(json.usuario.email || localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "", nomeUsr);
+        }
+        var payload = json.notas ? json : (json.data || {});
+        if (json.perfisUsuarios && typeof json.perfisUsuarios === "object") {
+          Object.keys(json.perfisUsuarios).forEach(function (emKey) {
+            var pObj = json.perfisUsuarios[emKey];
+            if (!pObj) return;
+            if (pObj.nome) salvarNomeConhecidoEmail(emKey, pObj.nome);
+            if (pObj.area) salvarAreaUsuarioEmail(emKey, pObj.area);
+          });
+        }
+        if (payload.verificacoes && typeof payload.verificacoes === "object") {
+          estado.verificacoesNotas = Object.assign({}, estado.verificacoesNotas, payload.verificacoes);
+          try {
+            localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
+          } catch (e) {}
+        }
+        var listaBruta = Array.isArray(payload.notas) ? payload.notas : [];
+        estado.notas = listaBruta.map(function (n, i) { return normalizarNota(n, i); });
+
+        var listaEmpresas = Array.isArray(payload.empresas)
+          ? payload.empresas.map(function (e) { return String(e).trim().toUpperCase(); })
+          : [];
+        var setEmp = new Set(listaEmpresas);
+        estado.notas.forEach(function (n) {
+          if (n.empresa) setEmp.add(n.empresa);
+        });
+        estado.empresas = Array.from(setEmp).filter(Boolean).sort();
+
+        if (estado.empresasSelecionadas.size === 0) {
+          estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
+        }
+
+        var totalEntradas = estado.notas.filter(function (n) { return n.ehEntradaDestinatario; }).length;
+        statusEl.textContent = "Conectado à planilha • " + totalEntradas + " notas de entrada (" + estado.notas.length + " totais)";
+        mostrarAlerta(
+          "Planilha sincronizada: " + totalEntradas + " notas de entrada identificadas em " + estado.empresas.length + " empresas.",
+          "success"
+        );
+        sincronizarControlesEmpresa();
+        renderizarNotasPlanilha();
+        sincronizarFiltroEmpresaVerificadas();
+        renderizarNotasVerificadas();
+      } catch (err) {
+        console.error(err);
+        estado.notas = DADOS_DEMO.map(function (n, i) { return normalizarNota(n, i); });
+        estado.empresas = Array.from(new Set(estado.notas.map(function (n) { return n.empresa; }))).filter(Boolean).sort();
+        if (estado.empresasSelecionadas.size === 0) {
+          estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
+        }
+        statusEl.textContent = "Falha na conexão com Web App • Exibindo exemplo";
+        mostrarAlerta(
+          "Não foi possível ler o Web App (" + err.message + "). Verifique se o Code.gs foi salvo e implantado como Nova Versão no Apps Script.",
+          "warn"
+        );
+        sincronizarControlesEmpresa();
+        renderizarNotasPlanilha();
+        sincronizarFiltroEmpresaVerificadas();
+        renderizarNotasVerificadas();
+      }
+    }
+
+    function sincronizarControlesEmpresa() {
+      var selectFiltro = document.getElementById("filtroEmpresaNotas");
+      var valorAtual = selectFiltro.value;
+      selectFiltro.innerHTML = '<option value="">Todas as empresas</option>' +
+        estado.empresas.map(function (emp) {
+          return '<option value="' + escapeHtml(emp) + '">' + escapeHtml(emp) + '</option>';
+        }).join("");
+      if (estado.empresas.includes(valorAtual)) {
+        selectFiltro.value = valorAtual;
+      }
+
+      var containerEmp = document.getElementById("containerEmpresasConferencia");
+      containerEmp.innerHTML = estado.empresas.map(function (emp, idx) {
+        var ativa = estado.empresasSelecionadas.has(emp);
+        var cls = ativa
+          ? "bg-[#0d7369] text-white border-[#0d7369]"
+          : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100";
+        return '<button type="button" onclick="toggleEmpresaPorIndice(' + idx + ')" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ' + cls + '">' + escapeHtml(emp) + '</button>';
+      }).join("");
+
+      var containerMes = document.getElementById("containerMesesConferencia");
+      containerMes.innerHTML = MESES.map(function (m) {
+        var ativo = estado.mesesSelecionados.has(m.code);
+        var cls = ativo
+          ? "bg-slate-900 text-white border-slate-900"
+          : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100";
+        return '<button type="button" onclick="toggleMesConferencia(\'' + m.code + '\')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ' + cls + '">' + m.code + ' - ' + m.label + '</button>';
+      }).join("");
+    }
+
+    function toggleEmpresaPorIndice(idx) {
+      var emp = estado.empresas[idx];
+      if (!emp) return;
+      if (estado.empresasSelecionadas.has(emp)) {
+        estado.empresasSelecionadas.delete(emp);
+      } else {
+        estado.empresasSelecionadas.add(emp);
+      }
+      sincronizarControlesEmpresa();
+      atualizarResumoComparativoConferencia();
+    }
+
+    function selecionarTodasEmpresas(marcar) {
+      estado.empresasSelecionadas.clear();
+      if (marcar) {
+        estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
+      }
+      sincronizarControlesEmpresa();
+      atualizarResumoComparativoConferencia();
+    }
+
+    function toggleMesConferencia(code) {
+      if (estado.mesesSelecionados.has(code)) {
+        estado.mesesSelecionados.delete(code);
+      } else {
+        estado.mesesSelecionados.add(code);
+      }
+      sincronizarControlesEmpresa();
+      atualizarResumoComparativoConferencia();
+    }
+
+    function selecionarTodosMeses(marcar) {
+      estado.mesesSelecionados.clear();
+      if (marcar) {
+        MESES.forEach(function (m) { estado.mesesSelecionados.add(m.code); });
+      }
+      sincronizarControlesEmpresa();
+      atualizarResumoComparativoConferencia();
+    }
+
+    function renderizarBadgeStatus(nota) {
+      var txt = String(nota.statusFiscal || "⚪ Não definido");
+      if (nota.statusCor === "VERDE") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">' + escapeHtml(txt) + '</span>';
+      }
+      if (nota.statusCor === "AMARELO") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">' + escapeHtml(txt) + '</span>';
+      }
+      if (nota.statusCor === "BRANCO") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 shadow-2xs">' + escapeHtml(txt) + '</span>';
+      }
+      return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">' + escapeHtml(txt) + '</span>';
+    }
+
+    function renderizarBotoesDrive(nota) {
+      var driveArq = extrairUrlValida(nota.urlDriveArq) || (ehLinkDrive(nota.urlArquivo) ? extrairUrlValida(nota.urlArquivo) : "");
+      var drivePasta = extrairUrlValida(nota.urlDrivePasta) || (ehLinkDrive(nota.urlPasta) ? extrairUrlValida(nota.urlPasta) : "");
+      var emailUrl = extrairUrlValida(nota.urlEmail) || (ehLinkGmail(nota.urlArquivo) ? extrairUrlValida(nota.urlArquivo) : "") || (ehLinkGmail(nota.urlPasta) ? extrairUrlValida(nota.urlPasta) : "");
+      var danfeUrl = extrairUrlValida(nota.urlDanfe) || (ehLinkDanfe(nota.urlPasta) ? extrairUrlValida(nota.urlPasta) : "") || (ehLinkDanfe(nota.urlArquivo) ? extrairUrlValida(nota.urlArquivo) : "");
+
+      var linkDrivePrincipal = driveArq || drivePasta;
+      if (linkDrivePrincipal) {
+        var botoesDrive = [];
+        botoesDrive.push(
+          '<a href="' + escapeHtml(linkDrivePrincipal) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Abrir no Drive</a>'
+        );
+        if (driveArq && drivePasta && driveArq !== drivePasta) {
+          botoesDrive.push(
+            '<a href="' + escapeHtml(drivePasta) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition">Pasta</a>'
+          );
+        }
+        return '<div class="inline-flex flex-wrap items-center justify-center gap-1.5">' + botoesDrive.join("") + '</div>';
+      }
+
+      if (nota.statusCor === "AMARELO" || emailUrl) {
+        var botoesEmailDanfe = [];
+        if (emailUrl) {
+          botoesEmailDanfe.push(
+            '<a href="' + escapeHtml(emailUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-500 text-slate-950 border border-amber-500/50 transition">Abrir E-mail</a>'
+          );
+        }
+        var destinoDanfe = danfeUrl || "https://consultadanfe.com/";
+        botoesEmailDanfe.push(
+          '<a href="' + escapeHtml(destinoDanfe) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0d7369] hover:bg-[#095951] text-white transition">Consulta DANFE</a>'
+        );
+        return '<div class="inline-flex flex-wrap items-center justify-center gap-1.5">' + botoesEmailDanfe.join("") + '</div>';
+      }
+
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Sem link</span>';
+    }
+
+    function correspondeFiltroStatusFiscal(nota, filtroVal) {
+      var val = String(filtroVal || "TODOS").trim().toUpperCase();
+      if (!val || val === "TODOS") return true;
+      var cor = String(nota.statusCor || "BRANCO").toUpperCase();
+      var temDrive = Boolean(extrairUrlValida(nota.urlDriveArq) || extrairUrlValida(nota.urlDrivePasta));
+      var statusCombo = (String(nota.statusFiscal || "") + " " + String(nota.statusOriginal || "")).toLowerCase();
+      var ehDesc = statusCombo.includes("desconsider") || String(nota.corPlanilha || "").toUpperCase() === "VERMELHO";
+
+      if (val === "VERDE") return cor === "VERDE";
+      if (val === "VERDE_DRIVE") return cor === "VERDE" && temDrive;
+      if (val === "VERDE_PLANILHA") return cor === "VERDE" && !temDrive;
+      if (val === "AMARELO") return cor === "AMARELO";
+      if (val === "VERMELHO") return cor === "VERMELHO";
+      if (val === "VERMELHO_DESC") return cor === "VERMELHO" && ehDesc;
+      if (val === "VERMELHO_NAO_LOC") return cor === "VERMELHO" && !ehDesc;
+      if (val === "BRANCO") return cor === "BRANCO";
+      return true;
+    }
+
+    function renderizarNotasPlanilha() {
+      var busca = (document.getElementById("filtroBuscaNotas").value || "").trim().toLowerCase();
+      var empresa = document.getElementById("filtroEmpresaNotas").value;
+      var statusFiscalFilter = document.getElementById("filtroStatusFiscalNotas") ? document.getElementById("filtroStatusFiscalNotas").value : "TODOS";
+      var driveFilter = document.getElementById("filtroDriveNotas").value;
+      var mesFilter = document.getElementById("filtroMesNotas").value;
+      var ocultarDesc = document.getElementById("ocultarDesconsideradasNotas").checked;
+      var incluirPropria = document.getElementById("incluirEmissaoPropriaNotas").checked;
+
+      var baseEntrada = estado.notas.filter(function (n) {
+        return incluirPropria ? true : Boolean(n.ehEntradaDestinatario);
+      });
+
+      var filtradas = baseEntrada.filter(function (n) {
+        var statusStr = String(n.statusFiscal || "") + " " + String(n.statusOriginal || "");
+        if (ocultarDesc && statusStr.toLowerCase().includes("desconsider")) return false;
+        if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return false;
+        if (!correspondeFiltroStatusFiscal(n, statusFiscalFilter)) return false;
+        if (mesFilter) {
+          var mNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
+          if (mNota !== mesFilter) return false;
+        }
+        var temLink = Boolean(extrairUrlValida(n.urlDriveArq) || extrairUrlValida(n.urlDrivePasta));
+        if (driveFilter === "COM_LINK" && !temLink) return false;
+        if (driveFilter === "SEM_LINK" && temLink) return false;
+
+        if (busca) {
+          var alvo = [
+            n.empresa, n.numero, formatarNumeroNota(n.numero),
+            n.cfop, formatarCfop(n.cfop),
+            n.chave, n.parceiro, n.id, n.statusFiscal, n.statusOriginal
+          ].join(" ").toLowerCase();
+          if (!alvo.includes(busca)) return false;
+        }
+        return true;
+      });
+
       var comDrive = filtradas.filter(function (n) {
         return Boolean(extrairUrlValida(n.urlDriveArq) || extrairUrlValida(n.urlDrivePasta));
       }).length;
@@ -9972,5 +10527,5 @@
     sincronizarControlesEmpresa();
     iniciarAplicacaoComAutenticacao();
   </script>
-
-</body></html>
+</body>
+</html>
