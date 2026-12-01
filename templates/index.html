@@ -2813,7 +2813,7 @@
       "    return _respostaJson({ ok: true });",
       "  }",
       "",
-      "  " + old_gs_branch,
+      "  if (acao === \"salvar_verificacoes\") {
       "    const rawVerif = typeof dadosReq.verificacoes === \"string\"",
       "      ? dadosReq.verificacoes",
       "      : JSON.stringify(dadosReq.verificacoes || {});",
