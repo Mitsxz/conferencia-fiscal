@@ -9129,7 +9129,7 @@
       var h = normalizarTextoSimples(hist);
       if (!h) return false;
       if (h.includes("TRANSFERENCIA DE CARGAS")) return false;
-      if (h.includes("TEG EX GAR") || /\bTEG\b/.test(h)) return true;
+      if (h.includes("TEG EX GAR") || /\bTEG\b/.test(h) || /\bTED\b/.test(h)) return true;
       return /\bTRANSF\b/.test(h) && (h.includes("ENTRE CONTAS") || /\bP\s/.test(h) || String(hist || "").toUpperCase().includes("P/"));
     }
 
@@ -9171,7 +9171,6 @@
     }
 
     function _extratoBancoCombinaComConta(exItem, arqEmpresa, contaPlan, nomeBancoViman) {
-      // Se o extrato do banco informar empresa, precisa bater com a empresa do Viman
       if (exItem.empresa && !empresasEquivalentesFront(exItem.empresa, arqEmpresa)) {
         return false;
       }
@@ -9186,8 +9185,11 @@
       if (bancoPlanNorm && exBancoNorm && (bancoPlanNorm.includes(exBancoNorm) || exBancoNorm.includes(bancoPlanNorm))) {
         return true;
       }
-      // Se não há empresa/conta explícita no extrato (ex.: planilha extra do banco), aceita pelo mesmo dia e empresa
       if (!exItem.empresa && !exItem.conta && !exItem.banco) {
+        return true;
+      }
+      // Quando o extrato do banco é da mesma empresa (ex.: PDF da empresa), permite casar na conta da empresa se o valor bater no dia
+      if (exItem.empresa && empresasEquivalentesFront(exItem.empresa, arqEmpresa) && !exContaLimpa) {
         return true;
       }
       return false;
