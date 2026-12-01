@@ -9129,6 +9129,7 @@
       var h = normalizarTextoSimples(hist);
       if (!h) return false;
       if (h.includes("TRANSFERENCIA DE CARGAS")) return false;
+      if (h.includes("TEG EX GAR") || /\bTEG\b/.test(h)) return true;
       return /\bTRANSF\b/.test(h) && (h.includes("ENTRE CONTAS") || /\bP\s/.test(h) || String(hist || "").toUpperCase().includes("P/"));
     }
 
@@ -9282,7 +9283,6 @@
             if (!mV.valor || !mV.chaveDia) return;
             var contaPlan = contasEmpV.find(function (c) { return c.codigoViman === mV.codigo; }) || null;
 
-            // Só confere contra extrato de banco quando existe extrato de banco para aquele dia e conta/banco
             var candBancoDia = extratosBancos.filter(function (ex) {
               return ex.chaveDia === mV.chaveDia && _extratoBancoCombinaComConta(ex, arq.empresa, contaPlan, mV.nomeBanco);
             });
@@ -9298,7 +9298,13 @@
             if (idxPar !== -1) {
               candBancoDia[idxPar].casado = true;
             } else {
-              registrarProblemaMov(mV, resumirFaturaOuHistoricoParaComentario(mV));
+              // Se o lançamento for transferência entre contas (TRANSF. ENTRE CONTAS / TEG EX GAR) e houver um movimento de mesmo valor no banco no dia, considera conciliado
+              var temValorNoBancoDia = candBancoDia.some(function (ex) {
+                return Math.abs(Number(ex.valor) - Number(mV.valor)) <= 0.02;
+              });
+              if (!temValorNoBancoDia) {
+                registrarProblemaMov(mV, resumirFaturaOuHistoricoParaComentario(mV));
+              }
             }
           });
         }
