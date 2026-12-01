@@ -5667,11 +5667,7 @@
       "      }",
       "    ];",
     ].join("\n");
-          if (!alvo.includes(busca)) return false;
-        }
-        return true;
-      });
-
+          
       var comDrive = filtradas.filter(function (n) {
         return Boolean(extrairUrlValida(n.urlDriveArq) || extrairUrlValida(n.urlDrivePasta));
       }).length;
