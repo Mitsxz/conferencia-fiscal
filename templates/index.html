@@ -7023,23 +7023,18 @@
       var salvaArea = obterAreaSalvaEmail(em);
       var nomeSalvo = String(nomesConhecidosPorEmail[em] || "").trim();
       if (inpNome) {
-        inpNome.value = nomeSalvo || extrairNomeDeEmail(em) || "";
+        inpNome.value = nomeSalvo || "";
       }
-      if (salvaArea && nomeSalvo) {
+      if (salvaArea) {
         selArea.value = salvaArea;
-        boxArea.classList.add("hidden");
+      } else if (em.indexOf("controladoria") !== -1) {
+        selArea.value = "CONTROLADORIA";
+      } else if (em.indexOf("contabil") !== -1 || em.indexOf("auditoria") !== -1) {
+        selArea.value = "CONTÁBIL";
       } else {
-        if (salvaArea) {
-          selArea.value = salvaArea;
-        } else if (em.indexOf("controladoria") !== -1) {
-          selArea.value = "CONTROLADORIA";
-        } else if (em.indexOf("contabil") !== -1 || em.indexOf("auditoria") !== -1) {
-          selArea.value = "CONTÁBIL";
-        } else {
-          selArea.value = "FISCAL";
-        }
-        boxArea.classList.remove("hidden");
+        selArea.value = "FISCAL";
       }
+      boxArea.classList.remove("hidden");
     }
 
     function editarMeuNomeExibicao() {
