@@ -9290,9 +9290,11 @@
             });
             if (candBancoDia.length === 0) return;
 
+            var vMovCentavos = Math.round(Number(mV.valor || 0) * 100);
             var idxPar = -1;
             for (var pIdx = 0; pIdx < candBancoDia.length; pIdx++) {
-              if (!candBancoDia[pIdx].casado && Math.abs(Number(candBancoDia[pIdx].valor) - Number(mV.valor)) <= 0.02) {
+              var vCandCentavos = Math.round(Number(candBancoDia[pIdx].valor || 0) * 100);
+              if (!candBancoDia[pIdx].casado && vCandCentavos === vMovCentavos) {
                 idxPar = pIdx;
                 break;
               }
@@ -9302,13 +9304,13 @@
               return;
             }
 
-            // Se houver qualquer movimento com mesmo valor no mesmo dia no extrato do banco (mesmo com descrição diferente ou outra conta), considera conciliado
             var achouQualquerNoDia = false;
             for (var qIdx = 0; qIdx < extratosBancos.length; qIdx++) {
               var exQ = extratosBancos[qIdx];
+              var vExCentavos = Math.round(Number(exQ.valor || 0) * 100);
               if (exQ.chaveDia === mV.chaveDia &&
                   (!exQ.empresa || empresasEquivalentesFront(exQ.empresa, arq.empresa)) &&
-                  Math.abs(Number(exQ.valor) - Number(mV.valor)) <= 0.02) {
+                  (vExCentavos === vMovCentavos || Math.abs(vExCentavos) === Math.abs(vMovCentavos))) {
                 exQ.casado = true;
                 achouQualquerNoDia = true;
                 break;
