@@ -342,7 +342,19 @@
 
     <!-- Navegação de Abas do Setor FISCAL -->
     <div id="navAbasFiscal" class="max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
-      <nav class="flex flex-wrap gap-6 border-t border-white/15" aria-label="Abas do Setor Fiscal">
+      <nav class="flex flex-wrap items-center gap-5 border-t border-white/15" aria-label="Abas do Setor Fiscal">
+        <button
+          type="button"
+          onclick="abrirGavetaArea('fiscal')"
+          title="Menu da Área Fiscal (Registro de Execuções e Time)"
+          class="my-2 p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition cursor-pointer flex items-center justify-center"
+        >
+          <span class="flex flex-col gap-1 w-4">
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+          </span>
+        </button>
         <button
           id="tabBtnNotas"
           type="button"
@@ -372,7 +384,19 @@
 
     <!-- Navegação de Abas do Setor CONTÁBIL -->
     <div id="navAbasContabil" class="hidden max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
-      <nav class="flex flex-wrap gap-6 border-t border-white/15" aria-label="Abas do Setor Contábil">
+      <nav class="flex flex-wrap items-center gap-5 border-t border-white/15" aria-label="Abas do Setor Contábil">
+        <button
+          type="button"
+          onclick="abrirGavetaArea('contabil')"
+          title="Menu da Área Contábil (Registro de Execuções e Time)"
+          class="my-2 p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition cursor-pointer flex items-center justify-center"
+        >
+          <span class="flex flex-col gap-1 w-4">
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+          </span>
+        </button>
         <button
           id="tabBtnVimanContabil"
           type="button"
@@ -385,6 +409,75 @@
   </header>
 
   <!-- Conteúdo Principal -->
+  
+  <style>
+    .drawer-gaveta-area {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 20vw;
+      min-width: 270px;
+      max-width: 360px;
+      z-index: 70;
+      background: #ffffff;
+      border-right: 1px solid #cbd5e1;
+      box-shadow: 10px 0 30px -8px rgba(15, 23, 42, 0.28);
+      transform: translateX(-100%);
+      transition: transform 0.22s ease-out;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer-gaveta-area.aberto {
+      transform: translateX(0);
+    }
+    @media (max-width: 768px) {
+      .drawer-gaveta-area {
+        width: 78vw;
+        min-width: 250px;
+        max-width: 320px;
+      }
+    }
+  </style>
+  <div id="backdropGavetaArea" onclick="fecharGavetaArea()" class="hidden fixed inset-0 z-[65] bg-slate-950/45 backdrop-blur-[1px]"></div>
+  <aside id="gavetaAreaLateral" class="drawer-gaveta-area" aria-label="Menu da Área">
+    <div class="px-4 py-3.5 bg-gradient-to-r from-[#064e46] to-[#0d7a6f] text-white flex items-center justify-between gap-2 shrink-0">
+      <div>
+        <div id="gavetaTituloArea" class="text-xs font-extrabold uppercase tracking-wider text-teal-200">Área Ativa</div>
+        <div id="gavetaSubtituloArea" class="text-sm font-bold text-white">Registro &amp; Equipe</div>
+      </div>
+      <button type="button" onclick="fecharGavetaArea()" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">✕</button>
+    </div>
+
+    <div class="p-3.5 overflow-y-auto flex-1 space-y-4">
+      <div class="space-y-2">
+        <button
+          type="button"
+          onclick="alternarPainelExecucoesGaveta()"
+          class="w-full px-3 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-left flex items-center justify-between gap-2 transition cursor-pointer"
+        >
+          <div>
+            <span class="block text-xs font-extrabold text-[#064e46]">📋 Registro de Execuções da Área</span>
+            <span class="block text-[11px] text-slate-600">Veja quem mexeu no que neste setor</span>
+          </div>
+          <span id="setaExecucoesGaveta" class="text-xs font-bold text-[#064e46]">▼</span>
+        </button>
+
+        <div id="painelExecucoesGaveta" class="rounded-xl border border-slate-200 bg-slate-50/90 p-2.5 space-y-2 max-h-60 overflow-y-auto">
+          <div class="text-[11px] text-slate-400 text-center py-3">Nenhuma execução registrada nesta área ainda.</div>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-200 pt-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">👥 Time da Área</span>
+          <span id="badgeCargoAtualGaveta" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800"></span>
+        </div>
+        <div id="listaTimeAreaGaveta" class="space-y-1.5"></div>
+      </div>
+    </div>
+  </aside>
+
   <main class="flex-1 max-w-[98vw] xl:max-w-[96vw] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
     <!-- Banner de aviso -->
     <div id="bannerAlerta" class="hidden rounded-xl border px-4 py-3 text-sm"></div>
@@ -6528,8 +6621,10 @@
     document.getElementById("btnAtualizarDados").addEventListener("click", function () {
       if (typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo === "contabil") {
         carregarEstruturaPlanilhaContabil(false);
+        registrarExecucaoArea("contabil", "Atualizou/sincronizou dados da planilha contábil");
       } else {
         carregarDadosPlanilha();
+        registrarExecucaoArea("fiscal", "Atualizou planilha de notas fiscais");
       }
     });
     document.getElementById("filtroBuscaNotas").addEventListener("input", renderizarNotasPlanilha);
@@ -6726,8 +6821,10 @@
       var badge = document.getElementById("badgeUsuarioLogado");
       var btnSair = document.getElementById("btnSairConta");
       if (email) {
+        var nomePessoa = extrairNomeDeEmail(email) || "Usuário";
+        var infoCargo = identificarAreaECargoUsuario(email);
         if (badge) {
-          badge.textContent = email;
+          badge.textContent = nomePessoa + " • " + infoCargo.cargoLabel;
           badge.classList.remove("hidden");
         }
         if (btnSair) btnSair.classList.remove("hidden");
@@ -6738,7 +6835,208 @@
         }
         if (btnSair) btnSair.classList.add("hidden");
       }
+      aplicarPermissoesAreaNaTela();
     }
+
+    var STORAGE_KEY_EXECUCOES_AREA = "surgilog_execucoes_area_v1";
+    var execucoesPorArea = (function () {
+      try {
+        var parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_EXECUCOES_AREA) || "{}");
+        return {
+          fiscal: Array.isArray(parsed.fiscal) ? parsed.fiscal : [],
+          contabil: Array.isArray(parsed.contabil) ? parsed.contabil : []
+        };
+      } catch (e) {
+        return { fiscal: [], contabil: [] };
+      }
+    })();
+
+    function extrairNomeDeEmail(email) {
+      var s = String(email || "").trim();
+      if (!s) return "";
+      if (s.indexOf("@") === -1) return s;
+      var parteLocal = s.split("@")[0];
+      var pedacos = parteLocal.split(/[._\-+]+/).filter(function (p) {
+        if (!p) return false;
+        if (/^\d+$/.test(p)) return false;
+        var low = p.toLowerCase();
+        if (low === "controladoria" || low === "contabil" || low === "fiscal" || low === "auditoria") return false;
+        return true;
+      });
+      if (pedacos.length === 0) {
+        var bruto = parteLocal.split(/[._\-+]+/).filter(Boolean);
+        pedacos = bruto.length > 0 ? bruto : [parteLocal];
+      }
+      return pedacos.map(function (palavra) {
+        return palavra.charAt(0).toUpperCase() + palavra.slice(1).toLowerCase();
+      }).join(" ");
+    }
+
+    function identificarAreaECargoUsuario(email) {
+      var e = String(email || "").trim().toLowerCase();
+      if (!e) return { areaBase: "fiscal", cargoLabel: "SEM ACESSO", podeFiscal: false, podeContabil: false };
+      if (e.indexOf("controladoria") !== -1) {
+        return { areaBase: "controladoria", cargoLabel: "CONTROLADORIA", podeFiscal: true, podeContabil: true };
+      }
+      if (e.indexOf("contabil") !== -1 || e.indexOf("auditoria") !== -1) {
+        return { areaBase: "contabil", cargoLabel: "CONTÁBIL", podeFiscal: false, podeContabil: true };
+      }
+      return { areaBase: "fiscal", cargoLabel: "FISCAL", podeFiscal: true, podeContabil: false };
+    }
+
+    function registrarExecucaoArea(setor, acaoDescricao) {
+      var area = setor === "contabil" ? "contabil" : "fiscal";
+      var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
+      var nomePessoa = extrairNomeDeEmail(emailAtual) || "Usuário";
+      var infoCargo = identificarAreaECargoUsuario(emailAtual);
+      var registro = {
+        pessoa: nomePessoa,
+        cargo: infoCargo.cargoLabel,
+        acao: String(acaoDescricao || "Executou operação").trim(),
+        hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+      };
+      execucoesPorArea[area].unshift(registro);
+      if (execucoesPorArea[area].length > 40) {
+        execucoesPorArea[area] = execucoesPorArea[area].slice(0, 40);
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY_EXECUCOES_AREA, JSON.stringify(execucoesPorArea));
+      } catch (e) {}
+      renderizarConteudoGavetaArea(area);
+    }
+
+    function montarTimeParaSetor(setor) {
+      var areaAlvo = setor === "contabil" ? "contabil" : "fiscal";
+      var vistos = {};
+      var lista = [];
+      (EMAILS_LOGIN_PERMITIDOS || []).forEach(function (em) {
+        var limpo = String(em || "").trim().toLowerCase();
+        if (!limpo || vistos[limpo]) return;
+        vistos[limpo] = true;
+        var info = identificarAreaECargoUsuario(limpo);
+        var pertenceAoTime = (areaAlvo === "fiscal" && info.podeFiscal) || (areaAlvo === "contabil" && info.podeContabil);
+        if (!pertenceAoTime) return;
+        lista.push({
+          nome: extrairNomeDeEmail(limpo) || limpo,
+          cargo: info.cargoLabel
+        });
+      });
+      return lista;
+    }
+
+    function renderizarConteudoGavetaArea(setor) {
+      var area = setor === "contabil" ? "contabil" : "fiscal";
+      var titEl = document.getElementById("gavetaTituloArea");
+      var subEl = document.getElementById("gavetaSubtituloArea");
+      var cargoBadge = document.getElementById("badgeCargoAtualGaveta");
+      var execBox = document.getElementById("painelExecucoesGaveta");
+      var timeBox = document.getElementById("listaTimeAreaGaveta");
+
+      var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
+      var infoAtual = identificarAreaECargoUsuario(emailAtual);
+
+      if (titEl) titEl.textContent = area === "contabil" ? "SETOR CONTÁBIL" : "SETOR FISCAL";
+      if (subEl) subEl.textContent = area === "contabil" ? "Conferência Viman & Planilha" : "Notas, Livro Fiscal & Verificadas";
+      if (cargoBadge) cargoBadge.textContent = "Seu perfil: " + infoAtual.cargoLabel;
+
+      if (execBox) {
+        var logs = execucoesPorArea[area] || [];
+        if (logs.length === 0) {
+          execBox.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-3">Nenhuma execução registrada nesta área ainda.</div>';
+        } else {
+          execBox.innerHTML = logs.map(function (item) {
+            return (
+              '<div class="rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-[11px] space-y-0.5">' +
+                '<div class="flex items-center justify-between gap-1">' +
+                  '<span class="font-bold text-slate-900">' + escapeHtml(item.pessoa) + '</span>' +
+                  '<span class="text-[10px] font-mono text-slate-400">' + escapeHtml(item.hora) + '</span>' +
+                '</div>' +
+                '<div class="text-slate-600">' + escapeHtml(item.acao) + '</div>' +
+                '<div class="text-[10px] font-semibold text-[#0d7369]">Perfil: ' + escapeHtml(item.cargo) + '</div>' +
+              '</div>'
+            );
+          }).join("");
+        }
+      }
+
+      if (timeBox) {
+        var membros = montarTimeParaSetor(area);
+        timeBox.innerHTML = membros.map(function (m) {
+          var badgeCls = m.cargo === "CONTROLADORIA"
+            ? "bg-amber-100 text-amber-900 border-amber-300"
+            : (m.cargo === "CONTÁBIL"
+              ? "bg-teal-100 text-teal-900 border-teal-300"
+              : "bg-slate-100 text-slate-800 border-slate-300");
+          return (
+            '<div class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 flex items-center justify-between gap-2">' +
+              '<span class="text-xs font-bold text-slate-800 truncate">' + escapeHtml(m.nome) + '</span>' +
+              '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border shrink-0 ' + badgeCls + '">' + escapeHtml(m.cargo) + '</span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+    }
+
+    function abrirGavetaArea(setor) {
+      var area = setor === "contabil" ? "contabil" : "fiscal";
+      var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
+      var info = identificarAreaECargoUsuario(emailAtual);
+      if (area === "contabil" && !info.podeContabil) {
+        mostrarAlerta("Seu perfil (" + info.cargoLabel + ") tem acesso apenas ao setor FISCAL.", "warn");
+        return;
+      }
+      if (area === "fiscal" && !info.podeFiscal) {
+        mostrarAlerta("Seu perfil (" + info.cargoLabel + ") tem acesso apenas ao setor CONTÁBIL.", "warn");
+        return;
+      }
+      renderizarConteudoGavetaArea(area);
+      var gaveta = document.getElementById("gavetaAreaLateral");
+      var backdrop = document.getElementById("backdropGavetaArea");
+      if (gaveta) gaveta.classList.add("aberto");
+      if (backdrop) backdrop.classList.remove("hidden");
+    }
+
+    function fecharGavetaArea() {
+      var gaveta = document.getElementById("gavetaAreaLateral");
+      var backdrop = document.getElementById("backdropGavetaArea");
+      if (gaveta) gaveta.classList.remove("aberto");
+      if (backdrop) backdrop.classList.add("hidden");
+    }
+
+    function alternarPainelExecucoesGaveta() {
+      var box = document.getElementById("painelExecucoesGaveta");
+      var seta = document.getElementById("setaExecucoesGaveta");
+      if (!box) return;
+      var oculto = box.classList.toggle("hidden");
+      if (seta) seta.textContent = oculto ? "▶" : "▼";
+    }
+
+    function aplicarPermissoesAreaNaTela() {
+      var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
+      var info = identificarAreaECargoUsuario(emailAtual);
+      var btnFiscal = document.getElementById("btnSetorFiscal");
+      var btnContabil = document.getElementById("btnSetorContabil");
+
+      if (btnFiscal) {
+        btnFiscal.disabled = !info.podeFiscal;
+        btnFiscal.classList.toggle("opacity-40", !info.podeFiscal);
+        btnFiscal.classList.toggle("cursor-not-allowed", !info.podeFiscal);
+      }
+      if (btnContabil) {
+        btnContabil.disabled = !info.podeContabil;
+        btnContabil.classList.toggle("opacity-40", !info.podeContabil);
+        btnContabil.classList.toggle("cursor-not-allowed", !info.podeContabil);
+      }
+
+      if (typeof estadoContabil !== "undefined") {
+        if (estadoContabil.setorAtivo === "contabil" && !info.podeContabil && info.podeFiscal) {
+          selecionarSetor("fiscal");
+        } else if (estadoContabil.setorAtivo === "fiscal" && !info.podeFiscal && info.podeContabil) {
+          selecionarSetor("contabil");
+        }
+      }
+    }
+
 
     function exibirTelaLogin(mensagemInicial, tipoMensagem) {
       atualizarCabecalhoUsuario("");
@@ -8407,7 +8705,17 @@
     };
 
     function selecionarSetor(setor) {
-      var novoSetor = setor === "contabil" ? "contabil" : "fiscal";
+      var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
+      var infoCargo = identificarAreaECargoUsuario(emailAtual);
+      var desejado = setor === "contabil" ? "contabil" : "fiscal";
+      if (desejado === "contabil" && !infoCargo.podeContabil) {
+        mostrarAlerta("Acesso bloqueado: seu perfil (" + infoCargo.cargoLabel + ") pertence apenas ao FISCAL.", "warn");
+        desejado = "fiscal";
+      } else if (desejado === "fiscal" && !infoCargo.podeFiscal) {
+        mostrarAlerta("Acesso bloqueado: seu perfil (" + infoCargo.cargoLabel + ") pertence apenas ao CONTÁBIL.", "warn");
+        desejado = "contabil";
+      }
+      var novoSetor = desejado;
       estadoContabil.setorAtivo = novoSetor;
       try { localStorage.setItem(STORAGE_KEY_SETOR_ATIVO, novoSetor); } catch (e) {}
 
