@@ -124,6 +124,7 @@ def extrair_cnpj_e_empresa(texto):
 def processar_pdf_livro(file_bytes, modo_operacao="notas"):
     registros = []
     texto_cabecalho = ""
+    ufs = r"(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO)"
 
     reader = PdfReader(io.BytesIO(file_bytes))
     for idx, page in enumerate(reader.pages):
@@ -148,78 +149,52 @@ def processar_pdf_livro(file_bytes, modo_operacao="notas"):
                                 "cfop": cfop,
                                 "valor": val_contabil
                             })
-        else:
-            data_atual = "-"
-            for linha in txt.splitlines():
-                l_clean = linha.strip()
-                if not l_clean:
-                    continue
+            continue
 
-                l_up = normalizar_texto(l_clean)
-                if l_up.startswith("OBS") or any(p in l_up for p in ["TOTAL", "SUBTOTAL", "TRANSPORTE", "RESUMO", "PAGINA", "FOLHA"]):
-                    continue
+        data_atual = "-"
+        for linha in txt.splitlines():
+            l_clean = re.sub(r"\s+", " ", linha).strip()
+            if not l_clean:
+                continue
 
-                m_doc = re.match(
-                    r"^(\d{2}/\d{2}/\d{4})\s+(?:NOTA(?:\s+\d+)?|NF(?:\s+DE)?)\s+0*(\d{1,9})\b(.*)$",
-                    l_clean,
-                    flags=re.IGNORECASE
-                )
+            l_up = normalizar_texto(l_clean)
+            if l_up.startswith("OBS") or any(p in l_up for p in ["TOTAL", "SUBTOTAL", "TRANSPORTE", "RESUMO", "PAGINA", "FOLHA"]):
+                continue
 
-                if m_doc:
-                    data_atual = m_doc.group(1)
-                    nota = m_doc.group(2).lstrip("0")
-                    resto = m_doc.group(3)
+            # Ex.: 01/10/2026Nota 1 01301/10/2026 DF 92.001,00 1-918  2 92.000,002560
+            # ou  01/10/2026Nota 1 4,00 168,0003630/09/2026 SP 4.536,00 2-102  1 4.200,0023060
+            m_linha = re.match(
+                rf"^(\d{{2}}/\d{{2}}/\d{{4}})\s*(Nota\s*1|NF\s*de)\s+(.*?)"
+                rf"(\d{{2}}/\d{{2}}/\d{{4}})\s+({ufs})\s+([\d.]+,\d{{2}})(.*)$",
+                l_clean,
+                flags=re.IGNORECASE
+            )
 
-                    datas_resto = re.findall(r"\b(\d{2}/\d{2}/\d{4})\b", resto)
-                    data_emissao = datas_resto[0] if datas_resto else data_atual
-                    resto_sem_datas = re.sub(r"\b\d{2}/\d{2}/\d{4}\b", " ", resto)
+            if m_linha:
+                dt_entrada, _, prefixo, dt_emissao, uf, val_cont_str, sufixo = m_linha.groups()
+                data_atual = dt_entrada
+                val_contabil = parse_valor_br(val_cont_str)
 
-                    m_cfop = re.search(r"(?<![\d.,])([123])[.\-](\d{3})(?![\d.,])", resto_sem_datas)
-                    cfop = limpar_cfop(m_cfop.group(0)) if m_cfop else ""
+                m_cfop = re.search(r"(?<![\d.,])([123567])[.\-](\d{3})(?![\d.,])", sufixo)
+                cfop = limpar_cfop(m_cfop.group(0)) if m_cfop else ""
 
-                    antes_cfop = resto_sem_datas[:m_cfop.start()] if m_cfop else resto_sem_datas
-                    valores_antes = re.findall(r"\b\d{1,3}(?:\.\d{3})*,\d{2}\b", antes_cfop)
-                    valores_todos = re.findall(r"\b\d{1,3}(?:\.\d{3})*,\d{2}\b", resto_sem_datas)
+                # O número da nota costuma vir ao final do sufixo (ex.: ...4.200,0023060 -> 23060)
+                m_fim = re.search(r"(\d{1,9})$", sufixo.strip())
+                nota = m_fim.group(1).lstrip("0") if m_fim else ""
 
-                    val_str = valores_antes[-1] if valores_antes else (valores_todos[0] if valores_todos else "")
-                    val_contabil = parse_valor_br(val_str) if val_str else 0.0
+                # Fallback caso não haja número colado no fim do sufixo
+                if not nota:
+                    nums_prefixo = re.findall(r"\d+", prefixo)
+                    nota = (nums_prefixo[-1] if nums_prefixo else "").lstrip("0")
 
-                    if nota and val_contabil > 0:
-                        registros.append({
-                            "data": data_atual,
-                            "data_emissao": data_emissao,
-                            "nota": nota,
-                            "cfop": cfop,
-                            "valor": val_contabil
-                        })
-                    continue
-
-                datas_linha = re.findall(r"\b(\d{2}/\d{2}/\d{4})\b", l_clean)
-                if datas_linha:
-                    data_atual = datas_linha[0]
-
-                linha_sem_datas = re.sub(r"\b\d{2}/\d{2}/\d{4}\b", " ", l_clean)
-                m_cfop_sep = re.search(r"(?<![\d.,])([123])[.\-](\d{3})(?![\d.,])", linha_sem_datas)
-                valores_linha = re.findall(r"\b\d{1,3}(?:\.\d{3})*,\d{2}\b", linha_sem_datas)
-
-                if m_cfop_sep and valores_linha and datas_linha:
-                    cfop = limpar_cfop(m_cfop_sep.group(0))
-                    antes_cfop = linha_sem_datas[:m_cfop_sep.start()]
-                    antes_sem_valores = re.sub(r"\b\d{1,3}(?:\.\d{3})*,\d{2}\b", " ", antes_cfop)
-                    nums_candidatos = re.findall(r"\b0*(\d{1,9})\b", antes_sem_valores)
-                    nums_filtrados = [n for n in nums_candidatos if n not in ("55", "1", "01", "0") and not (2020 <= int(n) <= 2035)]
-                    nota = (nums_filtrados[-1] if nums_filtrados else "").lstrip("0")
-
-                    if nota:
-                        val_contabil = parse_valor_br(valores_linha[0])
-                        data_emissao = datas_linha[1] if len(datas_linha) > 1 else data_atual
-                        registros.append({
-                            "data": data_atual,
-                            "data_emissao": data_emissao,
-                            "nota": nota,
-                            "cfop": cfop,
-                            "valor": val_contabil
-                        })
+                if nota and val_contabil > 0:
+                    registros.append({
+                        "data": dt_entrada,
+                        "data_emissao": dt_emissao,
+                        "nota": nota,
+                        "cfop": cfop,
+                        "valor": val_contabil
+                    })
 
     cnpj_limpo, cnpj_fmt, empresa_det = extrair_cnpj_e_empresa(texto_cabecalho)
     return {
