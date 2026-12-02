@@ -791,21 +791,21 @@
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="surface-card rounded-xl p-4">
-          <div class="text-xs font-medium text-slate-500">Total Conferido</div>
-          <div id="confMetricTotal" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        <div class="surface-card rounded-xl border-l-4 border-l-[#0d7369] p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Conferido</div>
+          <div id="confMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
         </div>
-        <div class="surface-card rounded-xl p-4">
-          <div class="text-xs font-medium text-slate-500">Localizadas com Link no Drive</div>
-          <div id="confMetricNoDrive" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        <div class="surface-card rounded-xl border-l-4 border-l-emerald-500 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Em Ambos (Livro + Planilha)</div>
+          <div id="confMetricNoDrive" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
         </div>
-        <div class="surface-card rounded-xl p-4">
-          <div class="text-xs font-medium text-slate-500">Na Planilha sem Link / Faltando</div>
-          <div id="confMetricFaltando" class="text-2xl font-bold text-rose-600 mt-1">0</div>
+        <div class="surface-card rounded-xl border-l-4 border-l-rose-500 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Só no Livro (Faltando na Planilha)</div>
+          <div id="confMetricFaltando" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
         </div>
-        <div class="surface-card rounded-xl p-4">
-          <div class="text-xs font-medium text-slate-500">Só na Planilha (Não no Livro)</div>
-          <div id="confMetricApenasPlanilha" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+        <div class="surface-card rounded-xl border-l-4 border-l-amber-500 p-4">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Só na Planilha (Não no Livro)</div>
+          <div id="confMetricApenasPlanilha" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
         </div>
       </div>
 
@@ -840,13 +840,15 @@
               Status Conferência:
             </label>
             <select
+              <select
               id="filtroStatusConferencia"
               class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
               <option value="TODOS">Todos os itens</option>
-              <option value="NO_DRIVE">🟢 Localizada no Drive (Com Link)</option>
-              <option value="SEM_LINK_DRIVE">🟡 Na Planilha / Sem Link no Drive</option>
-              <option value="FALTANDO_PLANILHA">🔴 No Livro Fiscal / Não Localizada na Planilha</option>
+              <option value="EM_AMBOS">🟢 Em Ambos (Livro + Planilha — Todos)</option>
+              <option value="NO_DRIVE">🟢 Em Ambos (Com Link no Drive)</option>
+              <option value="SEM_LINK_DRIVE">🟢 Em Ambos (Sem Link no Drive)</option>
+              <option value="FALTANDO_PLANILHA">🔴 Só no Livro / Não Localizada na Planilha</option>
               <option value="APENAS_PLANILHA">🟠 Só na Planilha / Ausente no Livro Fiscal</option>
             </select>
             <label for="filtroStatusFiscalConferencia" class="text-xs font-semibold text-slate-600 ml-1">
@@ -6749,7 +6751,7 @@ function executarConferencia() {
       var temLink = Boolean(extrairUrlValida(match.urlDriveArq) || extrairUrlValida(match.urlDrivePasta));
       resultados.push({
         statusCode: temLink ? "NO_DRIVE" : "SEM_LINK_DRIVE",
-        statusLabel: (temLink ? "🟢 Localizada" : "🟡 Na Planilha (Sem Link)") + (obs.length ? " • ⚠️ " + obs.join("; ") : ""),
+        statusLabel: (temLink ? "🟢 Em Ambos (Com Drive)" : "🟢 Em Ambos (Sem Link)") + (obs.length ? " • ⚠️ " + obs.join("; ") : ""),
         divergencia: obs.join("; "),
         statusFiscal: match.statusFiscal || "⚪ Não definido",
         statusOriginal: match.statusOriginal || "",
@@ -6845,6 +6847,17 @@ function executarConferencia() {
   );
 }
 
+function renderizarBadgeStatusConferencia(r) {
+  var txt = escapeHtml(r.statusLabel || "-");
+  if (r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE") {
+    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">' + txt + '</span>';
+  }
+  if (r.statusCode === "APENAS_PLANILHA") {
+    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">' + txt + '</span>';
+  }
+  return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">' + txt + '</span>';
+}
+
 function renderizarResultadoConferencia() {
   var todos = Array.isArray(estado.resultadosConferencia) ? estado.resultadosConferencia : [];
 
@@ -6855,7 +6868,11 @@ function renderizarResultadoConferencia() {
   var busca = (document.getElementById("filtroBuscaConferencia").value || "").trim().toLowerCase();
 
   var visiveis = todos.filter(function (r) {
-    if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) return false;
+    if (filtroStatus === "EM_AMBOS") {
+      if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE") return false;
+    } else if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) {
+      return false;
+    }
     if (!correspondeFiltroStatusFiscal(r, filtroStatusFiscal)) return false;
     if (busca) {
       var alvo = [
@@ -6869,17 +6886,20 @@ function renderizarResultadoConferencia() {
     return true;
   });
 
-  // Os cards refletem exatamente os itens visíveis/conferidos para manter consistência total
   var baseContagem = visiveis;
-  var noDrive = baseContagem.filter(function (r) { return r.statusCode === "NO_DRIVE"; }).length;
-  var semLinkOuFaltando = baseContagem.filter(function (r) {
-    return r.statusCode === "SEM_LINK_DRIVE" || r.statusCode === "FALTANDO_PLANILHA";
+  var emAmbos = baseContagem.filter(function (r) {
+    return r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE";
   }).length;
-  var apenasPlanilha = baseContagem.filter(function (r) { return r.statusCode === "APENAS_PLANILHA"; }).length;
+  var faltandoPlanilha = baseContagem.filter(function (r) {
+    return r.statusCode === "FALTANDO_PLANILHA";
+  }).length;
+  var apenasPlanilha = baseContagem.filter(function (r) {
+    return r.statusCode === "APENAS_PLANILHA";
+  }).length;
 
   document.getElementById("confMetricTotal").textContent = String(baseContagem.length);
-  document.getElementById("confMetricNoDrive").textContent = String(noDrive);
-  document.getElementById("confMetricFaltando").textContent = String(semLinkOuFaltando);
+  document.getElementById("confMetricNoDrive").textContent = String(emAmbos);
+  document.getElementById("confMetricFaltando").textContent = String(faltandoPlanilha);
   document.getElementById("confMetricApenasPlanilha").textContent = String(apenasPlanilha);
 
   var contadorConfEl = document.getElementById("contadorResultadosConferencia");
@@ -6899,7 +6919,7 @@ function renderizarResultadoConferencia() {
       : "-";
     return (
       '<tr class="even:bg-slate-50/70 hover:bg-teal-50/65 transition-colors">' +
-        '<td class="px-3 py-2.5 text-xs font-semibold whitespace-nowrap">' + escapeHtml(r.statusLabel) + '</td>' +
+        '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeStatusConferencia(r) + '</td>' +
         '<td class="px-3 py-2.5 text-xs whitespace-nowrap">' + renderizarBadgeStatus(r) + '</td>' +
         '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(r.empresa) + '</td>' +
         '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeCfop(r.cfop) + '</td>' +
