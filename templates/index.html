@@ -6337,13 +6337,46 @@
   return String(texto || "").replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
 }
 
+function normalizarNumeroNotaCanonica(numRaw) {
+  if (numRaw === null || numRaw === undefined) return "";
+  var s = String(numRaw).trim();
+  if (!s) return "";
+  // Se vier formatado como milhar BR tipo "2.560" ou "27.464", remove os pontos de milhar
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, "");
+  }
+  var digitos = s.replace(/\D/g, "").replace(/^0+/, "");
+  return digitos;
+}
+
+function parsearValorMoedaSeguro(valRaw) {
+  if (typeof valRaw === "number") {
+    return isNaN(valRaw) ? 0 : Math.round(valRaw * 100) / 100;
+  }
+  var s = String(valRaw === null || valRaw === undefined ? "" : valRaw)
+    .replace(/R\$/gi, "")
+    .replace(/\s+/g, "")
+    .trim();
+  if (!s) return 0;
+  if (s.includes(",") && s.includes(".")) {
+    s = s.lastIndexOf(",") > s.lastIndexOf(".")
+      ? s.replace(/\./g, "").replace(",", ".")
+      : s.replace(/,/g, "");
+  } else if (s.includes(",")) {
+    s = s.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, "");
+  }
+  var n = parseFloat(s);
+  return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+}
+
 function parsearLivroFiscal(texto) {
   var textoLimpo = String(texto || "")
     .replace(/\r/g, "")
     .replace(/\u00A0/g, " ");
 
-  // Quebra a linha antes de cada nova ocorrência de "DD/MM/AAAA Nota" ou "DD/MM/AAAA NF"
-  // para separar notas que vieram coladas na mesma linha pelo PDF
+  // Separa notas que vieram na mesma linha após extração do PDF (ex.: "01/10/2026 Nota ...")
   var textoSegmentado = textoLimpo.replace(
     /(\s+)(\d{2}\/\d{2}\/\d{4}\s+(?:Nota(?:\s+\d+)?|NF(?:\s+de)?)\b)/gi,
     "\n$2"
@@ -6355,13 +6388,16 @@ function parsearLivroFiscal(texto) {
     .filter(Boolean);
 
   var empresasArr = Array.from(estado.empresasSelecionadas || []);
-  var empresaPadraoSelecao = empresasArr.length === 1 ? empresasArr[0] : "";
+  var empresaPadraoSelecao = empresasArr.length === 1 ? String(empresasArr[0]).toUpperCase() : "";
+  var candidatasEmp = estado.empresas.length > 0 ? estado.empresas : EMPRESAS_GRUPO_CONHECIDAS;
 
   var itens = [];
-  var vistasChaveNumData = new Set();
+  var chavesVistas = new Set();
 
-  linhas.forEach(function (linha, idx) {
+  for (var idx = 0; idx < linhas.length; idx++) {
+    var linha = linhas[idx];
     var linhaUpper = normalizarTextoSimples(linha);
+
     if (
       !linhaUpper ||
       linhaUpper.startsWith("OBS") ||
@@ -6370,24 +6406,24 @@ function parsearLivroFiscal(texto) {
       linhaUpper.indexOf("TOTAL ICMS MENSAL") !== -1 ||
       /\b(SUBTOTAL|TRANSPORTE|RESUMO|PAGINA|FOLHA|CODIFICACAO|ALIQ)\b/.test(linhaUpper)
     ) {
-      return;
+      continue;
     }
 
     var chaves44 = linha.match(/\d{44}/g) || [];
-    var partes = linha.split(/[;|\t]/).map(function (s) { return s.trim(); }).filter(Boolean);
-
     var empresaDetectada = "";
-    var candidatasEmp = estado.empresas.length > 0 ? estado.empresas : EMPRESAS_GRUPO_CONHECIDAS;
-    for (var i = 0; i < candidatasEmp.length; i++) {
-      var emp = candidatasEmp[i];
-      var reEmp = new RegExp("(^|[^A-Z0-9_])" + escaparRegex(normalizarTextoSimples(emp)) + "([^A-Z0-9_]|$)", "i");
+
+    for (var eIdx = 0; eIdx < candidatasEmp.length; eIdx++) {
+      var emp = candidatasEmp[eIdx];
+      var empNorm = normalizarTextoSimples(emp);
+      if (!empNorm) continue;
+      var reEmp = new RegExp("(^|[^A-Z0-9_])" + escaparRegex(empNorm) + "([^A-Z0-9_]|$)", "i");
       if (reEmp.test(linhaUpper)) {
         empresaDetectada = String(emp).toUpperCase();
         break;
       }
     }
     if (!empresaDetectada && empresaPadraoSelecao) {
-      empresaDetectada = String(empresaPadraoSelecao).toUpperCase();
+      empresaDetectada = empresaPadraoSelecao;
     }
 
     var datas = linha.match(/\b(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\b/g) || [];
@@ -6395,42 +6431,41 @@ function parsearLivroFiscal(texto) {
 
     var numero = "";
     var valorNum = 0;
+    var cfopExtraido = "";
 
-    // Padrão do Livro de Entradas P1:
+    // Layout padrão Livro de Entradas P1:
     // DD/MM/AAAA Nota [serie] [codEmit] DD/MM/AAAA UF VALOR_CONTABIL CFOP ... NUMERO_NOTA ...
     var mP1 = linha.match(
-      /^(\d{2}\/\d{2}\/\d{4})\s+(?:Nota(?:\s+\d+)?|NF(?:\s+de)?)\s+(?:\d+\s+)?(?:\d{2,4}\s+)?(?:\d{2}\/\d{2}\/\d{4}\s+)?(?:[A-Z]{2}\s+)?(\d{1,3}(?:\.\d{3})*,\d{2})\s+[123567][.\-]\d{3}\b(.*)$/i
+      /^(\d{2}\/\d{2}\/\d{4})\s+(?:Nota(?:\s+\d+)?|NF(?:\s+de)?)\s+(?:\d+\s+)?(?:\d{2,4}\s+)?(?:\d{2}\/\d{2}\/\d{4}\s+)?(?:[A-Z]{2}\s+)?(\d{1,3}(?:\.\d{3})*,\d{2})\s+([123567][.\-]\d{3})\b(.*)$/i
     );
 
     if (mP1) {
       dataStr = mP1[1];
-      valorNum = parseFloat(mP1[2].replace(/\./g, "").replace(",", ".")) || 0;
-      var aposCfop = String(mP1[3] || "");
+      valorNum = parsearValorMoedaSeguro(mP1[2]);
+      cfopExtraido = String(mP1[3] || "").replace(/\D/g, "");
 
-      // Remove trios de tributação no final tipo "1 1,00 4,00 0,04" ou "1 125,55 4,00 5,02"
-      aposCfop = aposCfop.replace(/\s+[1234]\s+\d{1,3}(?:\.\d{3})*,\d{2}\s+\d{1,3}(?:\.\d{3})*,\d{2}\s+\d{1,3}(?:\.\d{3})*,\d{2}\b.*$/i, "");
+      var aposCfop = String(mP1[4] || "")
+        .replace(/\s+[1234]\s+\d{1,3}(?:\.\d{3})*,\d{2}\s+\d{1,3}(?:\.\d{3})*,\d{2}\s+\d{1,3}(?:\.\d{3})*,\d{2}\b.*$/i, "")
+        .trim();
 
-      // Procura o número da nota (geralmente inteiro de 2 a 7 dígitos antes dos valores de ICMS/IPI)
-      var tokensApos = aposCfop.trim().split(/\s+/);
+      var tokensApos = aposCfop.split(/\s+/);
       for (var t = 0; t < tokensApos.length; t++) {
         var tk = tokensApos[t];
         if (/^\d{1,3}(?:\.\d{3})*,\d{2}$/.test(tk)) {
           break;
         }
-        if (/^0*\d{2,7}$/.test(tk)) {
-          numero = tk.replace(/^0+/, "") || "0";
+        var candNum = normalizarNumeroNotaCanonica(tk);
+        if (candNum && candNum.length >= 2) {
+          numero = candNum;
           break;
         }
       }
     }
 
-    // Fallback para linhas em formato CSV/tabela ou com NF/Chave
     if (!valorNum) {
-      var valoresEncontrados = linha.match(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g) || [];
-      if (valoresEncontrados.length > 0) {
-        var valAlvo = valoresEncontrados[0];
-        var brutoVal = String(valAlvo).replace(/R\$/gi, "").trim().replace(/\./g, "").replace(",", ".");
-        valorNum = parseFloat(brutoVal) || 0;
+      var vals = linha.match(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g) || [];
+      if (vals.length > 0) {
+        valorNum = parsearValorMoedaSeguro(vals[0]);
       }
     }
 
@@ -6440,374 +6475,302 @@ function parsearLivroFiscal(texto) {
       var semValores = semDatas.replace(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g, " ");
       var semCfop = semValores.replace(/\b[123567][.\-]\d{3}\b/g, " ");
 
-      var numMatch = semCfop.match(/(?:NF[-e]?|N[º°.]?|NUM(?:ERO)?)\s*[:#\-]?\s*0*(\d{1,9})\b/i);
-      if (numMatch && numMatch[1]) {
-        numero = numMatch[1].replace(/^0+/, "") || "0";
-      } else if (partes.length > 1) {
-        var candParte = partes.find(function (p) {
-          var limpoP = p.replace(/^0+/, "");
-          return /^\d{2,9}$/.test(limpoP) && !/^(202\d|203\d)$/.test(limpoP);
-        });
-        if (candParte) numero = candParte.replace(/^0+/, "") || "0";
+      var mRotulo = semCfop.match(/(?:NF[-e]?|NOTA(?:\s+\d+)?|N[º°.]?|NUM(?:ERO)?)\s*[:#\-]?\s*0*(\d{1,9})\b/i);
+      if (mRotulo && mRotulo[1]) {
+        numero = normalizarNumeroNotaCanonica(mRotulo[1]);
       } else {
-        var tokensNum = semCfop.match(/\b0*(\d{2,7})\b/g) || [];
-        var candidato = tokensNum
-          .map(function (t) { return t.replace(/^0+/, ""); })
-          .find(function (t) {
-            return t && t.length >= 2 && !/^(55|13|202\d|203\d)$/.test(t);
-          });
-        if (candidato) numero = candidato;
+        var partes = linha.split(/[;|\t]/).map(function (p) { return p.trim(); }).filter(Boolean);
+        if (partes.length > 1) {
+          for (var pIdx = 0; pIdx < partes.length; pIdx++) {
+            var nParte = normalizarNumeroNotaCanonica(partes[pIdx]);
+            if (nParte && nParte.length >= 2 && !/^(202\d|203\d)$/.test(nParte)) {
+              numero = nParte;
+              break;
+            }
+          }
+        } else {
+          var tokensNum = semCfop.match(/\b0*\d{2,7}\b/g) || [];
+          for (var k = 0; k < tokensNum.length; k++) {
+            var nTok = normalizarNumeroNotaCanonica(tokensNum[k]);
+            if (nTok && nTok.length >= 2 && !/^(55|13|202\d|203\d)$/.test(nTok)) {
+              numero = nTok;
+              break;
+            }
+          }
+        }
       }
     }
 
     if (!numero && chaves44.length > 0 && chaves44[0].length === 44) {
-      numero = chaves44[0].slice(25, 34).replace(/^0+/, "") || "0";
+      numero = normalizarNumeroNotaCanonica(chaves44[0].slice(25, 34));
     }
 
     if (chaves44.length > 0 || numero) {
-      var chaveUnica = (chaves44[0] || "") + "::" + (numero || "") + "::" + (dataStr || "") + "::" + valorNum.toFixed(2);
-      if (vistasChaveNumData.has(chaveUnica)) return;
-      vistasChaveNumData.add(chaveUnica);
+      var chaveDedup = [
+        empresaDetectada,
+        chaves44[0] || "",
+        numero,
+        dataStr,
+        valorNum.toFixed(2)
+      ].join("|");
+
+      if (chavesVistas.has(chaveDedup)) {
+        continue;
+      }
+      chavesVistas.add(chaveDedup);
 
       itens.push({
         linha: idx + 1,
         raw: linha,
         empresa: empresaDetectada,
         numero: numero,
+        cfop: cfopExtraido,
         chave: chaves44[0] || "",
         data: dataStr,
         valor: valorNum
       });
     }
-  });
+  }
 
   return itens;
 }
 
-    function chaveLivroEmpresaMes(empresa, mesCode) {
-      var empUpper = String(empresa || "").trim().toUpperCase();
-      var mCode = String(mesCode || "").trim().padStart(2, "0");
-      if (!empUpper || !mCode || mCode === "00") return "";
-      return empUpper + "::" + mCode;
+function executarConferencia() {
+  var empresasAlvo = estado.empresasSelecionadas;
+  var mesesAlvo = estado.mesesSelecionados;
+  var textoLivro = document.getElementById("textoLivroFiscal").value;
+
+  if (!empresasAlvo || empresasAlvo.size === 0) {
+    mostrarAlerta("Selecione pelo menos uma empresa para a conferência.", "warn");
+    return;
+  }
+
+  // Deduplica notas da planilha por identificador único para evitar contagem inflada
+  var notasUnicasMap = new Map();
+  estado.notas.forEach(function (n, i) {
+    if (!n || !n.ehEntradaDestinatario) return;
+    var emp = String(n.empresa || "").trim().toUpperCase();
+    if (!empresasAlvo.has(emp)) return;
+
+    if (mesesAlvo && mesesAlvo.size > 0) {
+      var mesNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
+      if (mesNota && !mesesAlvo.has(mesNota)) return;
     }
 
-    function persistirLivrosSalvos() {
-      try {
-        localStorage.setItem(STORAGE_KEY_LIVROS_FISCAIS, JSON.stringify(estado.livrosSalvos));
-      } catch (e) {}
+    var ch = String(n.chave || "").replace(/\D/g, "");
+    var numCanon = normalizarNumeroNotaCanonica(n.numero);
+    var idUnico = n.id || (emp + "_" + (ch || numCanon || i));
+    if (!notasUnicasMap.has(idUnico)) {
+      notasUnicasMap.set(idUnico, n);
+    }
+  });
+
+  var notasBase = Array.from(notasUnicasMap.values());
+
+  var todosItensLivro = parsearLivroFiscal(textoLivro);
+  salvarLivrosNoArmazenamento(todosItensLivro, empresasAlvo, mesesAlvo);
+
+  var itensLivro = todosItensLivro.filter(function (item) {
+    if (item.empresa && !empresasAlvo.has(String(item.empresa).toUpperCase())) return false;
+    if (mesesAlvo && mesesAlvo.size > 0 && item.data) {
+      var mesItem = extrairMesDaData(item.data);
+      if (mesItem && !mesesAlvo.has(mesItem)) return false;
+    }
+    return true;
+  });
+
+  var mapaPorChave = new Map();
+  var mapaPorEmpNum = new Map();
+  var mapaPorNum = new Map();
+
+  notasBase.forEach(function (n) {
+    var emp = String(n.empresa || "").trim().toUpperCase();
+    var ch = String(n.chave || "").replace(/\D/g, "");
+    var num = normalizarNumeroNotaCanonica(n.numero);
+
+    if (ch && !mapaPorChave.has(ch)) mapaPorChave.set(ch, n);
+    if (emp && num && !mapaPorEmpNum.has(emp + "::" + num)) mapaPorEmpNum.set(emp + "::" + num, n);
+    if (num) {
+      if (!mapaPorNum.has(num)) mapaPorNum.set(num, []);
+      mapaPorNum.get(num).push(n);
+    }
+  });
+
+  var usadasPlanilha = new Set();
+  var resultados = [];
+
+  for (var i = 0; i < itensLivro.length; i++) {
+    var item = itensLivro[i];
+    var chItem = String(item.chave || "").replace(/\D/g, "");
+    var numItem = normalizarNumeroNotaCanonica(item.numero);
+    var empItem = String(item.empresa || (empresasAlvo.size === 1 ? Array.from(empresasAlvo)[0] : "")).trim().toUpperCase();
+
+    var match = null;
+    if (chItem && mapaPorChave.has(chItem)) {
+      match = mapaPorChave.get(chItem);
+    } else if (empItem && numItem && mapaPorEmpNum.has(empItem + "::" + numItem)) {
+      match = mapaPorEmpNum.get(empItem + "::" + numItem);
+    } else if (numItem && mapaPorNum.has(numItem)) {
+      var candidatas = mapaPorNum.get(numItem);
+      match = candidatas.find(function (cand) {
+        var bateValor = item.valor > 0 && Math.abs(parsearValorMoedaSeguro(cand.valor) - item.valor) <= 0.05;
+        var bateData = item.data && cand.data && String(cand.data).slice(0, 10) === String(item.data).slice(0, 10);
+        return bateValor || bateData;
+      }) || candidatas[0] || null;
     }
 
-    function salvarLivrosNoArmazenamento(itensLivro, empresasAlvo, mesesAlvo) {
-      if (!Array.isArray(itensLivro) || itensLivro.length === 0) return;
-      var arrEmp = Array.from(empresasAlvo || []);
-      var arrMes = Array.from(mesesAlvo || []);
-      var grupos = {};
-
-      itensLivro.forEach(function (item) {
-        var empItem = String(item.empresa || (arrEmp.length === 1 ? arrEmp[0] : "")).trim().toUpperCase();
-        var mesItem = extrairMesDaData(item.data) || (arrMes.length === 1 ? arrMes[0] : "");
-        if (!empItem || !mesItem) return;
-        var chave = chaveLivroEmpresaMes(empItem, mesItem);
-        if (!chave) return;
-        if (!grupos[chave]) {
-          grupos[chave] = {
-            empresa: empItem,
-            mes: mesItem,
-            atualizadoEm: new Date().toISOString(),
-            itens: []
-          };
-        }
-        grupos[chave].itens.push({
-          numero: item.numero || "",
-          chave: item.chave || "",
-          data: item.data || "",
-          valor: Number(item.valor || 0),
-          raw: item.raw || ""
-        });
+    if (match) {
+      usadasPlanilha.add(match);
+      var temLink = Boolean(extrairUrlValida(match.urlDriveArq) || extrairUrlValida(match.urlDrivePasta));
+      resultados.push({
+        statusCode: temLink ? "NO_DRIVE" : "SEM_LINK_DRIVE",
+        statusLabel: temLink ? "🟢 Localizada" : "🟡 Na Planilha (Sem Link)",
+        statusFiscal: match.statusFiscal || "⚪ Não definido",
+        statusOriginal: match.statusOriginal || "",
+        statusCor: match.statusCor || "BRANCO",
+        corPlanilha: match.corPlanilha || "",
+        empresa: match.empresa || empItem || "-",
+        cfop: match.cfop || item.cfop || "",
+        numero: match.numero || item.numero || "-",
+        chave: match.chave || item.chave || "",
+        data: match.data || item.data || "-",
+        valor: parsearValorMoedaSeguro(match.valor || item.valor || 0),
+        urlArquivo: match.urlArquivo || "",
+        urlPasta: match.urlPasta || "",
+        urlDriveArq: match.urlDriveArq || "",
+        urlDrivePasta: match.urlDrivePasta || "",
+        urlEmail: match.urlEmail || "",
+        urlDanfe: match.urlDanfe || "",
+        linkDrive: match.linkDrive || ""
       });
-
-      var chavesGrupos = Object.keys(grupos);
-      if (chavesGrupos.length === 0) return;
-
-      chavesGrupos.forEach(function (chave) {
-        var g = grupos[chave];
-        var totalValor = g.itens.reduce(function (acc, it) { return acc + Number(it.valor || 0); }, 0);
-        estado.livrosSalvos[chave] = {
-          empresa: g.empresa,
-          mes: g.mes,
-          atualizadoEm: g.atualizadoEm,
-          quantidade: g.itens.length,
-          valorTotal: totalValor,
-          itens: g.itens
-        };
+    } else {
+      resultados.push({
+        statusCode: "FALTANDO_PLANILHA",
+        statusLabel: "🔴 Não Localizada na Planilha",
+        statusFiscal: "🔴 Ausente na Planilha",
+        statusOriginal: "",
+        statusCor: "VERMELHO",
+        corPlanilha: "",
+        empresa: empItem || "-",
+        cfop: item.cfop || "",
+        numero: item.numero || "-",
+        chave: item.chave || "",
+        data: item.data || "-",
+        valor: parsearValorMoedaSeguro(item.valor || 0),
+        urlArquivo: "",
+        urlPasta: "",
+        urlDriveArq: "",
+        urlDrivePasta: "",
+        urlEmail: "",
+        urlDanfe: "",
+        linkDrive: ""
       });
-      persistirLivrosSalvos();
     }
+  }
 
-    function executarConferencia() {
-      var empresasAlvo = estado.empresasSelecionadas;
-      var mesesAlvo = estado.mesesSelecionados;
-      var textoLivro = document.getElementById("textoLivroFiscal").value;
-
-      if (empresasAlvo.size === 0) {
-        mostrarAlerta("Selecione pelo menos uma empresa para a conferência.", "warn");
-        return;
-      }
-
-      var notasBase = estado.notas.filter(function (n) {
-        if (!n.ehEntradaDestinatario) return false;
-        var emp = String(n.empresa || "").trim().toUpperCase();
-        if (!empresasAlvo.has(emp)) return false;
-        if (mesesAlvo.size > 0) {
-          var mesNota = extrairMesDaData(n.data);
-          if (mesNota && !mesesAlvo.has(mesNota)) return false;
-        }
-        return true;
+  for (var j = 0; j < notasBase.length; j++) {
+    var nBase = notasBase[j];
+    if (!usadasPlanilha.has(nBase)) {
+      resultados.push({
+        statusCode: "APENAS_PLANILHA",
+        statusLabel: "🟠 Só na Planilha (Não no Livro)",
+        statusFiscal: nBase.statusFiscal || "⚪ Não definido",
+        statusOriginal: nBase.statusOriginal || "",
+        statusCor: nBase.statusCor || "BRANCO",
+        corPlanilha: nBase.corPlanilha || "",
+        empresa: nBase.empresa || "-",
+        cfop: nBase.cfop || "",
+        numero: nBase.numero || "-",
+        chave: nBase.chave || "",
+        data: nBase.data || "-",
+        valor: parsearValorMoedaSeguro(nBase.valor || 0),
+        urlArquivo: nBase.urlArquivo || "",
+        urlPasta: nBase.urlPasta || "",
+        urlDriveArq: nBase.urlDriveArq || "",
+        urlDrivePasta: nBase.urlDrivePasta || "",
+        urlEmail: nBase.urlEmail || "",
+        urlDanfe: nBase.urlDanfe || "",
+        linkDrive: nBase.linkDrive || ""
       });
-
-      var todosItensLivro = parsearLivroFiscal(textoLivro);
-      salvarLivrosNoArmazenamento(todosItensLivro, empresasAlvo, mesesAlvo);
-
-      var itensLivro = todosItensLivro.filter(function (item) {
-        if (item.empresa && !empresasAlvo.has(item.empresa)) return false;
-        if (mesesAlvo.size > 0 && item.data) {
-          var mesItem = extrairMesDaData(item.data);
-          if (mesItem && !mesesAlvo.has(mesItem)) return false;
-        }
-        return true;
-      });
-
-      var mapaPorChave = new Map();
-      var mapaPorEmpNum = new Map();
-      var mapaPorNum = new Map();
-
-      notasBase.forEach(function (n) {
-        var emp = String(n.empresa || "").toUpperCase();
-        var ch = String(n.chave || "").replace(/\D/g, "");
-        var num = String(n.numero || "").replace(/\D/g, "").replace(/^0+/, "");
-        if (ch) mapaPorChave.set(ch, n);
-        if (emp && num) mapaPorEmpNum.set(emp + "::" + num, n);
-        if (num) {
-          if (!mapaPorNum.has(num)) mapaPorNum.set(num, []);
-          mapaPorNum.get(num).push(n);
-        }
-      });
-
-      var usadasPlanilha = new Set();
-      var resultados = [];
-
-      itensLivro.forEach(function (item) {
-        var ch = String(item.chave || "").replace(/\D/g, "");
-        var num = String(item.numero || "").replace(/^0+/, "");
-        var emp = item.empresa || Array.from(empresasAlvo)[0] || "";
-
-        var match = null;
-        if (ch && mapaPorChave.has(ch)) {
-          match = mapaPorChave.get(ch);
-        } else if (emp && num && mapaPorEmpNum.has(emp + "::" + num)) {
-          match = mapaPorEmpNum.get(emp + "::" + num);
-        } else if (num && mapaPorNum.has(num)) {
-          var candidatasNum = mapaPorNum.get(num);
-          match = candidatasNum.find(function (cand) {
-            var bateValor = item.valor > 0 && Math.abs(Number(cand.valor || 0) - Number(item.valor || 0)) <= 0.05;
-            var bateData = item.data && cand.data && String(cand.data).slice(0, 10) === String(item.data).slice(0, 10);
-            return bateValor || bateData;
-          }) || candidatasNum[0] || null;
-        }
-
-        if (match) {
-          usadasPlanilha.add(match);
-          var temLink = Boolean(extrairUrlValida(match.urlDriveArq) || extrairUrlValida(match.urlDrivePasta));
-          resultados.push({
-            statusCode: temLink ? "NO_DRIVE" : "SEM_LINK_DRIVE",
-            statusLabel: temLink ? "🟢 Localizada" : "🟡 Na Planilha (Sem Link)",
-            statusFiscal: match.statusFiscal || "⚪ Não definido",
-            statusOriginal: match.statusOriginal || "",
-            statusCor: match.statusCor || "BRANCO",
-            corPlanilha: match.corPlanilha || "",
-            empresa: match.empresa || emp,
-            cfop: match.cfop || "",
-            numero: match.numero || item.numero || "-",
-            chave: match.chave || item.chave || "",
-            data: match.data || item.data || "-",
-            valor: Number(match.valor || item.valor || 0),
-            urlArquivo: match.urlArquivo || "",
-            urlPasta: match.urlPasta || "",
-            urlDriveArq: match.urlDriveArq || "",
-            urlDrivePasta: match.urlDrivePasta || "",
-            urlEmail: match.urlEmail || "",
-            urlDanfe: match.urlDanfe || "",
-            linkDrive: match.linkDrive || ""
-          });
-        } else {
-          resultados.push({
-            statusCode: "FALTANDO_PLANILHA",
-            statusLabel: "🔴 Não Localizada na Planilha",
-            statusFiscal: "🔴 Ausente na Planilha",
-            statusOriginal: "",
-            statusCor: "VERMELHO",
-            corPlanilha: "",
-            empresa: emp || "-",
-            cfop: "",
-            numero: item.numero || "-",
-            chave: item.chave || "",
-            data: item.data || "-",
-            valor: Number(item.valor || 0),
-            urlArquivo: "",
-            urlPasta: "",
-            urlDriveArq: "",
-            urlDrivePasta: "",
-            urlEmail: "",
-            urlDanfe: "",
-            linkDrive: ""
-          });
-        }
-      });
-
-      notasBase.forEach(function (n) {
-        if (!usadasPlanilha.has(n)) {
-          resultados.push({
-            statusCode: "APENAS_PLANILHA",
-            statusLabel: "🟠 Só na Planilha (Não no Livro)",
-            statusFiscal: n.statusFiscal || "⚪ Não definido",
-            statusOriginal: n.statusOriginal || "",
-            statusCor: n.statusCor || "BRANCO",
-            corPlanilha: n.corPlanilha || "",
-            empresa: n.empresa || "-",
-            cfop: n.cfop || "",
-            numero: n.numero || "-",
-            chave: n.chave || "",
-            data: n.data || "-",
-            valor: Number(n.valor || 0),
-            urlArquivo: n.urlArquivo || "",
-            urlPasta: n.urlPasta || "",
-            urlDriveArq: n.urlDriveArq || "",
-            urlDrivePasta: n.urlDrivePasta || "",
-            urlEmail: n.urlEmail || "",
-            urlDanfe: n.urlDanfe || "",
-            linkDrive: n.linkDrive || ""
-          });
-        }
-      });
-
-      estado.resultadosConferencia = resultados;
-      atualizarResumoComparativoConferencia(notasBase);
-      renderizarResultadoConferencia();
-      mostrarAlerta("Conferência concluída: " + resultados.length + " registro(s) consolidado(s).", "success");
     }
+  }
 
-    function atualizarResumoComparativoConferencia(notasBaseParam) {
-      var escopoNotasEl = document.getElementById("escopoTotalSomadoConferencia");
-      var qtdNotasEl = document.getElementById("qtdNotasTotalSomadoConferencia");
-      var valNotasEl = document.getElementById("valorTotalSomadoConferencia");
-      var escopoLivroEl = document.getElementById("escopoResumoLivroConferencia");
-      var conteudoLivroEl = document.getElementById("conteudoResumoLivroConferencia");
-      if (!escopoNotasEl || !qtdNotasEl || !valNotasEl || !escopoLivroEl || !conteudoLivroEl) return;
+  estado.resultadosConferencia = resultados;
+  atualizarResumoComparativoConferencia(notasBase);
+  renderizarResultadoConferencia();
+  mostrarAlerta(
+    "Conferência blindada concluída: " + resultados.length + " registro(s) (" + notasBase.length + " na planilha e " + itensLivro.length + " no livro).",
+    "success"
+  );
+}
 
-      var arrEmp = Array.from(estado.empresasSelecionadas || []);
-      var arrMes = Array.from(estado.mesesSelecionados || []);
+function renderizarResultadoConferencia() {
+  var todos = Array.isArray(estado.resultadosConferencia) ? estado.resultadosConferencia : [];
 
-      var notasAlvo = Array.isArray(notasBaseParam) ? notasBaseParam : estado.notas.filter(function (n) {
-        if (!n.ehEntradaDestinatario) return false;
-        var emp = String(n.empresa || "").trim().toUpperCase();
-        if (arrEmp.length > 0 && arrEmp.indexOf(emp) === -1) return false;
-        if (arrMes.length > 0) {
-          var mNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
-          if (mNota && arrMes.indexOf(mNota) === -1) return false;
-        }
-        return true;
-      });
+  var filtroStatus = document.getElementById("filtroStatusConferencia").value;
+  var filtroStatusFiscal = document.getElementById("filtroStatusFiscalConferencia")
+    ? document.getElementById("filtroStatusFiscalConferencia").value
+    : "TODOS";
+  var busca = (document.getElementById("filtroBuscaConferencia").value || "").trim().toLowerCase();
 
-      var somaNotas = notasAlvo.reduce(function (acc, n) { return acc + Number(n.valor || 0); }, 0);
-      var rotEmp = arrEmp.length === 1 ? arrEmp[0] : (arrEmp.length > 1 ? (arrEmp.length + " empresas") : "Nenhuma empresa");
-      var rotMes = arrMes.length > 0 ? arrMes.join(", ") : "Todos os meses";
-      escopoNotasEl.textContent = rotEmp + " • Mês(es): " + rotMes;
-      qtdNotasEl.textContent = notasAlvo.length + " nota(s)";
-      valNotasEl.textContent = formatarMoeda(somaNotas);
-
-      if (arrEmp.length === 1 && arrMes.length >= 1) {
-        var empUnica = arrEmp[0];
-        var qtdLivro = 0;
-        var valorLivro = 0;
-        var achouAlgum = false;
-        arrMes.forEach(function (mc) {
-          var chave = chaveLivroEmpresaMes(empUnica, mc);
-          var liv = chave ? estado.livrosSalvos[chave] : null;
-          if (liv) {
-            achouAlgum = true;
-            qtdLivro += Number(liv.quantidade || 0);
-            valorLivro += Number(liv.valorTotal || 0);
-          }
-        });
-        escopoLivroEl.textContent = empUnica + " • Mês(es): " + arrMes.join(", ");
-        if (achouAlgum) {
-          conteudoLivroEl.innerHTML =
-            '<span class="text-xs font-bold text-[#9a2b15]">' + escapeHtml(String(qtdLivro)) + ' nota(s) no livro</span>' +
-            '<span class="text-lg font-extrabold text-[#6e1c0c] font-mono">' + escapeHtml(formatarMoeda(valorLivro)) + '</span>';
-        } else {
-          conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponivel</span>';
-        }
-      } else {
-        escopoLivroEl.textContent = arrEmp.length === 1 ? (arrEmp[0] + " • Selecione o mês") : "Selecione 1 empresa para ver o livro";
-        conteudoLivroEl.innerHTML = '<span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>';
-      }
+  var visiveis = todos.filter(function (r) {
+    if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) return false;
+    if (!correspondeFiltroStatusFiscal(r, filtroStatusFiscal)) return false;
+    if (busca) {
+      var alvo = [
+        r.statusLabel, r.statusFiscal, r.empresa,
+        r.cfop, formatarCfop(r.cfop),
+        r.numero, formatarNumeroNota(r.numero),
+        r.chave, r.data
+      ].join(" ").toLowerCase();
+      if (!alvo.includes(busca)) return false;
     }
+    return true;
+  });
 
-    function renderizarResultadoConferencia() {
-      var todos = estado.resultadosConferencia;
-      var noDrive = todos.filter(function (r) { return r.statusCode === "NO_DRIVE"; }).length;
-      var semLinkOuFaltando = todos.filter(function (r) { return r.statusCode === "SEM_LINK_DRIVE" || r.statusCode === "FALTANDO_PLANILHA"; }).length;
-      var apenasPlanilha = todos.filter(function (r) { return r.statusCode === "APENAS_PLANILHA"; }).length;
+  // Os cards refletem exatamente os itens visíveis/conferidos para manter consistência total
+  var baseContagem = visiveis;
+  var noDrive = baseContagem.filter(function (r) { return r.statusCode === "NO_DRIVE"; }).length;
+  var semLinkOuFaltando = baseContagem.filter(function (r) {
+    return r.statusCode === "SEM_LINK_DRIVE" || r.statusCode === "FALTANDO_PLANILHA";
+  }).length;
+  var apenasPlanilha = baseContagem.filter(function (r) { return r.statusCode === "APENAS_PLANILHA"; }).length;
 
-      document.getElementById("confMetricTotal").textContent = todos.length;
-      document.getElementById("confMetricNoDrive").textContent = noDrive;
-      document.getElementById("confMetricFaltando").textContent = semLinkOuFaltando;
-      document.getElementById("confMetricApenasPlanilha").textContent = apenasPlanilha;
+  document.getElementById("confMetricTotal").textContent = String(baseContagem.length);
+  document.getElementById("confMetricNoDrive").textContent = String(noDrive);
+  document.getElementById("confMetricFaltando").textContent = String(semLinkOuFaltando);
+  document.getElementById("confMetricApenasPlanilha").textContent = String(apenasPlanilha);
 
-      var filtroStatus = document.getElementById("filtroStatusConferencia").value;
-      var filtroStatusFiscal = document.getElementById("filtroStatusFiscalConferencia")
-        ? document.getElementById("filtroStatusFiscalConferencia").value
-        : "TODOS";
-      var busca = (document.getElementById("filtroBuscaConferencia").value || "").trim().toLowerCase();
+  var contadorConfEl = document.getElementById("contadorResultadosConferencia");
+  if (contadorConfEl) {
+    contadorConfEl.textContent = todos.length > 0 ? ("Exibindo " + visiveis.length + " de " + todos.length) : "";
+  }
 
-      var visiveis = todos.filter(function (r) {
-        if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) return false;
-        if (!correspondeFiltroStatusFiscal(r, filtroStatusFiscal)) return false;
-        if (busca) {
-          var alvo = [r.statusLabel, r.statusFiscal, r.empresa, r.cfop, formatarCfop(r.cfop), r.numero, formatarNumeroNota(r.numero), r.chave, r.data].join(" ").toLowerCase();
-          if (!alvo.includes(busca)) return false;
-        }
-        return true;
-      });
+  var tbody = document.getElementById("tbodyResultadoConferencia");
+  if (visiveis.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhum item corresponde ao filtro selecionado.</td></tr>';
+    return;
+  }
 
-      var contadorConfEl = document.getElementById("contadorResultadosConferencia");
-      if (contadorConfEl) {
-        contadorConfEl.textContent = todos.length > 0 ? ("Exibindo " + visiveis.length + " de " + todos.length) : "";
-      }
-
-      var tbody = document.getElementById("tbodyResultadoConferencia");
-      if (visiveis.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhum item corresponde ao filtro selecionado.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = visiveis.map(function (r) {
-        var chaveCurta = r.chave ? (r.chave.length > 20 ? (r.chave.slice(0, 10) + "..." + r.chave.slice(-6)) : r.chave) : "-";
-        return (
-          '<tr class="even:bg-slate-50/70 hover:bg-teal-50/65 transition-colors">' +
-            '<td class="px-3 py-2.5 text-xs font-semibold whitespace-nowrap">' + escapeHtml(r.statusLabel) + '</td>' +
-            '<td class="px-3 py-2.5 text-xs whitespace-nowrap">' + renderizarBadgeStatus(r) + '</td>' +
-            '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(r.empresa) + '</td>' +
-            '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeCfop(r.cfop) + '</td>' +
-            '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap">' + escapeHtml(formatarNumeroNota(r.numero)) + '</td>' +
-            '<td class="px-3 py-2.5 font-mono text-xs text-slate-600 whitespace-nowrap" title="' + escapeHtml(r.chave) + '">' + escapeHtml(chaveCurta) + '</td>' +
-            '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600">' + escapeHtml(r.data) + '</td>' +
-            '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap">' + formatarMoeda(r.valor) + '</td>' +
-            '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + renderizarBotoesDrive(r) + '</td>' +
-          '</tr>'
-        );
-      }).join("");
-    }
+  tbody.innerHTML = visiveis.map(function (r) {
+    var chaveCurta = r.chave
+      ? (r.chave.length > 20 ? (r.chave.slice(0, 10) + "..." + r.chave.slice(-6)) : r.chave)
+      : "-";
+    return (
+      '<tr class="even:bg-slate-50/70 hover:bg-teal-50/65 transition-colors">' +
+        '<td class="px-3 py-2.5 text-xs font-semibold whitespace-nowrap">' + escapeHtml(r.statusLabel) + '</td>' +
+        '<td class="px-3 py-2.5 text-xs whitespace-nowrap">' + renderizarBadgeStatus(r) + '</td>' +
+        '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(r.empresa) + '</td>' +
+        '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeCfop(r.cfop) + '</td>' +
+        '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap">' + escapeHtml(formatarNumeroNota(r.numero)) + '</td>' +
+        '<td class="px-3 py-2.5 font-mono text-xs text-slate-600 whitespace-nowrap" title="' + escapeHtml(r.chave) + '">' + escapeHtml(chaveCurta) + '</td>' +
+        '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600">' + escapeHtml(r.data) + '</td>' +
+        '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap">' + formatarMoeda(r.valor) + '</td>' +
+        '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + renderizarBotoesDrive(r) + '</td>' +
+      '</tr>'
+    );
+  }).join("");
+}
 
     function exportarCsvConferencia() {
       var lista = estado.resultadosConferencia;
