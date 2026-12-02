@@ -6534,7 +6534,65 @@ function parsearLivroFiscal(texto) {
 
   return itens;
 }
+    function persistirLivrosSalvos() {
+  try {
+    localStorage.setItem(STORAGE_KEY_LIVROS_FISCAIS, JSON.stringify(estado.livrosSalvos || {}));
+  } catch (e) {}
+}
 
+function salvarLivrosNoArmazenamento(itensLivro, empresasAlvo, mesesAlvo) {
+  if (!Array.isArray(itensLivro) || itensLivro.length === 0) return;
+  if (!estado.livrosSalvos || typeof estado.livrosSalvos !== "object") {
+    estado.livrosSalvos = {};
+  }
+
+  var arrEmp = Array.from(empresasAlvo || []);
+  var arrMes = Array.from(mesesAlvo || []);
+  var grupos = {};
+
+  itensLivro.forEach(function (item) {
+    var empItem = String(item.empresa || (arrEmp.length === 1 ? arrEmp[0] : "")).trim().toUpperCase();
+    var mesItem = extrairMesDaData(item.data) || (arrMes.length === 1 ? arrMes[0] : "");
+    if (!empItem || !mesItem) return;
+    var chave = chaveLivroEmpresaMes(empItem, mesItem);
+    if (!chave) return;
+    if (!grupos[chave]) {
+      grupos[chave] = {
+        empresa: empItem,
+        mes: mesItem,
+        atualizadoEm: new Date().toISOString(),
+        itens: []
+      };
+    }
+    grupos[chave].itens.push({
+      numero: item.numero || "",
+      chave: item.chave || "",
+      data: item.data || "",
+      valor: Number(item.valor || 0),
+      raw: item.raw || ""
+    });
+  });
+
+  var chavesGrupos = Object.keys(grupos);
+  if (chavesGrupos.length === 0) return;
+
+  chavesGrupos.forEach(function (chave) {
+    var g = grupos[chave];
+    var totalValor = g.itens.reduce(function (acc, it) { return acc + Number(it.valor || 0); }, 0);
+    estado.livrosSalvos[chave] = {
+      empresa: g.empresa,
+      mes: g.mes,
+      atualizadoEm: g.atualizadoEm,
+      quantidade: g.itens.length,
+      valorTotal: totalValor,
+      itens: g.itens
+    };
+  });
+
+  persistirLivrosSalvos();
+}
+
+    
 function executarConferencia() {
   var empresasAlvo = estado.empresasSelecionadas;
   var mesesAlvo = estado.mesesSelecionados;
