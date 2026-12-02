@@ -6376,32 +6376,38 @@ function parsearLivroFiscal(texto, notasReferencia) {
     .replace(/\r/g, "")
     .replace(/\u00A0/g, " ");
 
-  // Segmenta cada lançamento iniciado por data DD/MM/AAAA seguida de Nota/NF (com ou sem espaço)
-  var textoSegmentado = textoLimpo.replace(
-    /(\s*)(\d{2}\/\d{2}\/\d{4}\s*(?:Nota(?:\s*\d+)?|NF(?:\s*de)?)\b)/gi,
-    function (match, sp, token) {
-      return "\n" + token;
-    }
-  );
-
-  var linhas = textoSegmentado
-    .split("\n")
-    .map(function (l) { return l.replace(/\s+/g, " ").trim(); })
-    .filter(Boolean);
+  var norm = textoLimpo.replace(/\s+/g, " ").trim();
+  if (!norm) return [];
 
   var empresasArr = Array.from(estado.empresasSelecionadas || []);
   var empresaPadraoSelecao = empresasArr.length === 1 ? String(empresasArr[0]).toUpperCase() : "";
-  var candidatasEmp = estado.empresas.length > 0 ? estado.empresas : EMPRESAS_GRUPO_CONHECIDAS;
-  var ufsRe = "(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO)";
+  var mCabEmp = norm.match(/CNPJ:\s*\d+\s+([A-Z0-9\s]+?LTDA|EIRELI|S\/A|S\.A)/i);
+  if (!empresaPadraoSelecao && mCabEmp && /AVANT/i.test(mCabEmp[1])) {
+    empresaPadraoSelecao = "AVANT";
+  }
 
-  // Prepara pool de notas da planilha para casar quando o número no final da linha do PDF vier colado
+  var ufs = "(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO)";
+  var reEntrada = new RegExp(
+    "(\d{2}\/\d{2}\/\d{4})\s+(Nota\s+1|NF\s+de)\s+" +
+    "(?:(\d{1,3}(?:\.\d{3})*,\d{2})\s+(\d{1,3}(?:\.\d{3})*,\d{2})\s+)?" +
+    "(\d{2,3})\s+" +
+    "(\d{2}\/\d{2}\/\d{4})\s+" +
+    "(" + ufs + ")\s+" +
+    "(\d{1,3}(?:\.\d{3})*,\d{2})\s+" +
+    "([123567]-\d{3})\s+" +
+    "([1234])\s+" +
+    "(\d{1,3}(?:\.\d{3})*,\d{2})\s*(\d+)",
+    "gi"
+  );
+
   var poolNotas = Array.isArray(notasReferencia) ? notasReferencia.slice() : [];
   var usadasPool = new Set();
 
-  function buscarNaPlanilha(dt, cf, vl) {
+  function casarComPlanilha(dt, cf, vl, numFim) {
     var valNum = parsearValorMoedaSeguro(vl);
     var dtLimpa = String(dt || "").trim();
     var cfLimpo = String(cf || "").replace(/\D/g, "");
+    var numLimpo = normalizarNumeroNotaCanonica(numFim);
 
     // 1. Data + CFOP + Valor exato
     for (var i = 0; i < poolNotas.length; i++) {
@@ -6416,25 +6422,27 @@ function parsearLivroFiscal(texto, notasReferencia) {
       }
     }
 
-    // 2. Data + Valor exato
-    for (var j = 0; j < poolNotas.length; j++) {
-      if (usadasPool.has(j)) continue;
-      var n2 = poolNotas[j];
-      var nDt2 = String(n2.data || "").trim();
-      var nVl2 = parsearValorMoedaSeguro(n2.valor);
-      if (dtLimpa && nDt2 === dtLimpa && valNum > 0 && Math.abs(nVl2 - valNum) <= 0.01) {
-        usadasPool.add(j);
-        return n2;
+    // 2. Número exato + Valor exato
+    if (numLimpo) {
+      for (var j = 0; j < poolNotas.length; j++) {
+        if (usadasPool.has(j)) continue;
+        var n2 = poolNotas[j];
+        var nNum2 = normalizarNumeroNotaCanonica(n2.numero);
+        var nVl2 = parsearValorMoedaSeguro(n2.valor);
+        if (nNum2 && nNum2 === numLimpo && valNum > 0 && Math.abs(nVl2 - valNum) <= 0.01) {
+          usadasPool.add(j);
+          return n2;
+        }
       }
     }
 
-    // 3. CFOP + Valor exato
+    // 3. Data + Valor exato
     for (var k = 0; k < poolNotas.length; k++) {
       if (usadasPool.has(k)) continue;
       var n3 = poolNotas[k];
-      var nCf3 = String(n3.cfop || "").replace(/\D/g, "");
+      var nDt3 = String(n3.data || "").trim();
       var nVl3 = parsearValorMoedaSeguro(n3.valor);
-      if (cfLimpo && nCf3 === cfLimpo && valNum > 0 && Math.abs(nVl3 - valNum) <= 0.01) {
+      if (dtLimpa && nDt3 === dtLimpa && valNum > 0 && Math.abs(nVl3 - valNum) <= 0.01) {
         usadasPool.add(k);
         return n3;
       }
@@ -6444,158 +6452,49 @@ function parsearLivroFiscal(texto, notasReferencia) {
   }
 
   var itens = [];
-  var chavesVistas = new Set();
+  var m;
+  var ordem = 0;
 
-  for (var idx = 0; idx < linhas.length; idx++) {
-    var linha = linhas[idx];
-    var linhaUpper = normalizarTextoSimples(linha);
+  while ((m = reEntrada.exec(norm)) !== null) {
+    ordem++;
+    var dtEntrada = m[1];
+    var emitCod = m[5];
+    var dtEmissao = m[6];
+    var uf = m[7];
+    var valContabilStr = m[8];
+    var cfopRaw = m[9];
+    var cfopLimpo = String(cfopRaw || "").replace(/\D/g, "");
+    var numNotaRaw = m[12];
+    var numNotaLimpo = normalizarNumeroNotaCanonica(numNotaRaw);
+    var valNum = parsearValorMoedaSeguro(valContabilStr);
 
-    if (
-      !linhaUpper ||
-      linhaUpper.startsWith("OBS") ||
-      linhaUpper.indexOf("LIVRO REGISTRO DE ENTRADAS") !== -1 ||
-      linhaUpper.indexOf("MES OU PERIODO") !== -1 ||
-      linhaUpper.indexOf("TOTAL ICMS MENSAL") !== -1 ||
-      /\b(SUBTOTAL|TRANSPORTE|RESUMO|PAGINA|FOLHA|CODIFICACAO|ALIQ)\b/.test(linhaUpper)
-    ) {
-      continue;
+    var empFinal = empresaPadraoSelecao;
+    var chaveFinal = "";
+    var matchPlan = casarComPlanilha(dtEntrada, cfopLimpo, valNum, numNotaLimpo);
+    if (matchPlan) {
+      if (matchPlan.numero) numNotaLimpo = normalizarNumeroNotaCanonica(matchPlan.numero);
+      if (matchPlan.chave) chaveFinal = String(matchPlan.chave).replace(/\D/g, "");
+      if (matchPlan.empresa) empFinal = String(matchPlan.empresa).toUpperCase();
     }
 
-    var chaves44 = linha.match(/\d{44}/g) || [];
-    var empresaDetectada = "";
-
-    for (var eIdx = 0; eIdx < candidatasEmp.length; eIdx++) {
-      var emp = candidatasEmp[eIdx];
-      var empNorm = normalizarTextoSimples(emp);
-      if (!empNorm) continue;
-      var reEmp = new RegExp("(^|[^A-Z0-9_])" + escaparRegex(empNorm) + "([^A-Z0-9_]|$)", "i");
-      if (reEmp.test(linhaUpper)) {
-        empresaDetectada = String(emp).toUpperCase();
-        break;
-      }
-    }
-    if (!empresaDetectada && empresaPadraoSelecao) {
-      empresaDetectada = empresaPadraoSelecao;
-    }
-
-    var datas = linha.match(/\b(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\b/g) || [];
-    var dataStr = datas[0] || "";
-
-    var numero = "";
-    var valorNum = 0;
-    var cfopExtraido = "";
-    var chaveExtraida = chaves44[0] || "";
-
-    var reP1 = new RegExp(
-      "^(\\d{2}\/\\d{2}\/\\d{4})\\s*(?:Nota(?:\\s*\\d+)?|NF(?:\\s*de)?)\\s+(.*?)(\\d{2}\/\\d{2}\/\\d{4})\\s+" +
-      ufsRe + "\\s+(\\d{1,3}(?:\\.\\d{3})*,\\d{2})(.*)$",
-      "i"
-    );
-    var mP1 = linha.match(reP1);
-
-    if (mP1) {
-      dataStr = mP1[1];
-      valorNum = parsearValorMoedaSeguro(mP1[3]);
-      var sufixo = String(mP1[4] || "").trim();
-
-      var mCfop = sufixo.match(/(?<![\d.,])([123567])[.\-](\d{3})(?![\d.,])/);
-      if (mCfop) {
-        cfopExtraido = String(mCfop[1]) + String(mCfop[2]);
-      }
-
-      var matchPlanilha = buscarNaPlanilha(dataStr, cfopExtraido, valorNum);
-      if (matchPlanilha) {
-        numero = normalizarNumeroNotaCanonica(matchPlanilha.numero);
-        if (!chaveExtraida && matchPlanilha.chave) {
-          chaveExtraida = String(matchPlanilha.chave).replace(/\D/g, "");
-        }
-        if (matchPlanilha.empresa) {
-          empresaDetectada = String(matchPlanilha.empresa).toUpperCase();
-        }
-      } else {
-        var mFimNum = sufixo.match(/(\d{1,9})$/);
-        if (mFimNum && mFimNum[1]) {
-          numero = normalizarNumeroNotaCanonica(mFimNum[1]);
-        }
-      }
-    }
-
-    if (!valorNum) {
-      var vals = linha.match(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g) || [];
-      if (vals.length > 0) {
-        var candidatosVal = vals.map(function (v) { return parsearValorMoedaSeguro(v); }).filter(function (v) { return v > 0; });
-        if (candidatosVal.length > 0) {
-          valorNum = candidatosVal[0];
-        }
-      }
-    }
-
-    if (!numero && chaveExtraida.length === 44) {
-      numero = normalizarNumeroNotaCanonica(chaveExtraida.slice(25, 34));
-    }
-
-    if (!numero) {
-      var semChaves = linha.replace(/\d{44}/g, " ");
-      var semDatas = semChaves.replace(/\b\d{2}\/\d{2}\/\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g, " ");
-      var semValores = semDatas.replace(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g, " ");
-      var semCfop = semValores.replace(/\b[123567][.\-]\d{3}\b/g, " ");
-
-      var mRotulo = semCfop.match(/(?:NF[-e]?|NOTA(?:\s+\d+)?|N[º°.]?|NUM(?:ERO)?)\s*[:#\-]?\s*0*(\d{1,9})\b/i);
-      if (mRotulo && mRotulo[1]) {
-        numero = normalizarNumeroNotaCanonica(mRotulo[1]);
-      } else {
-        var partes = linha.split(/[;|\t]/).map(function (p) { return p.trim(); }).filter(Boolean);
-        if (partes.length > 1) {
-          for (var pIdx = 0; pIdx < partes.length; pIdx++) {
-            var nParte = normalizarNumeroNotaCanonica(partes[pIdx]);
-            if (nParte && nParte.length >= 2 && !/^(202\d|203\d)$/.test(nParte)) {
-              numero = nParte;
-              break;
-            }
-          }
-        } else {
-          var tokensNum = semCfop.match(/\b0*\d{3,8}\b/g) || [];
-          for (var k = 0; k < tokensNum.length; k++) {
-            var nTok = normalizarNumeroNotaCanonica(tokensNum[k]);
-            if (nTok && nTok.length >= 3 && !/^(202\d|203\d)$/.test(nTok)) {
-              numero = nTok;
-              break;
-            }
-          }
-        }
-      }
-    }
-
-    if (chaveExtraida || numero) {
-      var chaveDedup = [
-        empresaDetectada,
-        chaveExtraida || "",
-        numero,
-        dataStr,
-        valorNum.toFixed(2),
-        idx
-      ].join("|");
-
-      if (chavesVistas.has(chaveDedup)) {
-        continue;
-      }
-      chavesVistas.add(chaveDedup);
-
-      itens.push({
-        linha: idx + 1,
-        raw: linha,
-        empresa: empresaDetectada,
-        numero: numero,
-        cfop: cfopExtraido,
-        chave: chaveExtraida || "",
-        data: dataStr,
-        valor: valorNum
-      });
-    }
+    itens.push({
+      linha: ordem,
+      raw: m[0],
+      empresa: empFinal,
+      numero: numNotaLimpo,
+      cfop: cfopLimpo,
+      chave: chaveFinal,
+      data: dtEntrada,
+      dataEmissao: dtEmissao,
+      uf: uf,
+      emitenteCod: emitCod,
+      valor: valNum
+    });
   }
 
   return itens;
 }
+
 
     function persistirLivrosSalvos() {
   try {
@@ -6666,6 +6565,7 @@ function executarConferencia() {
     return;
   }
 
+  // Deduplica notas da planilha por identificador único para evitar contagem inflada
   var notasUnicasMap = new Map();
   estado.notas.forEach(function (n, i) {
     if (!n || !n.ehEntradaDestinatario) return;
@@ -6687,7 +6587,7 @@ function executarConferencia() {
 
   var notasBase = Array.from(notasUnicasMap.values());
 
-  var todosItensLivro = parsearLivroFiscal(textoLivro, notasBase);
+  var todosItensLivro = parsearLivroFiscal(textoLivro);
   salvarLivrosNoArmazenamento(todosItensLivro, empresasAlvo, mesesAlvo);
 
   var itensLivro = todosItensLivro.filter(function (item) {
@@ -6819,11 +6719,10 @@ function executarConferencia() {
   atualizarResumoComparativoConferencia(notasBase);
   renderizarResultadoConferencia();
   mostrarAlerta(
-    "Conferência concluída: " + resultados.length + " registro(s) (" + notasBase.length + " na planilha e " + itensLivro.length + " no livro).",
+    "Conferência blindada concluída: " + resultados.length + " registro(s) (" + notasBase.length + " na planilha e " + itensLivro.length + " no livro).",
     "success"
   );
 }
-
 
 function renderizarResultadoConferencia() {
   var todos = Array.isArray(estado.resultadosConferencia) ? estado.resultadosConferencia : [];
