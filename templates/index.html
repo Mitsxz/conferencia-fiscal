@@ -5965,117 +5965,166 @@
       }
     }
 
-    async function carregarDadosPlanilha() {
-      var statusEl = document.getElementById("statusConexaoTexto");
-      var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+    var STORAGE_KEY_CACHE_NOTAS = "controle_fiscal_cache_notas_v1";
+var _primeiraCargaPlanilha = true;
+var _cargaPlanilhaEmAndamento = false;
 
-      if (estado.modo === "demo" || !urlAtiva) {
-        estado.notas = DADOS_DEMO.map(function (n, i) { return normalizarNota(n, i); });
-        estado.empresas = Array.from(new Set(estado.notas.map(function (n) { return n.empresa; }))).filter(Boolean).sort();
-        if (estado.empresasSelecionadas.size === 0) {
-          estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
-        }
-        statusEl.textContent = "Modo Demonstração • Dados locais carregados";
-        mostrarAlerta("Exibindo dados de demonstração. Configure ou conecte o Web App para ler sua planilha real.", "info");
-        sincronizarControlesEmpresa();
-        renderizarNotasPlanilha();
-        sincronizarFiltroEmpresaVerificadas();
-        renderizarNotasVerificadas();
-        return;
-      }
+function _aplicarPayloadNotas(payload) {
+  var listaBruta = Array.isArray(payload.notas) ? payload.notas : [];
+  estado.notas = listaBruta.map(function (n, i) { return normalizarNota(n, i); });
+  var listaEmpresas = Array.isArray(payload.empresas)
+    ? payload.empresas.map(function (e) { return String(e).trim().toUpperCase(); })
+    : [];
+  var setEmp = new Set(listaEmpresas);
+  estado.notas.forEach(function (n) { if (n.empresa) setEmp.add(n.empresa); });
+  estado.empresas = Array.from(setEmp).filter(Boolean).sort();
+  if (estado.empresasSelecionadas.size === 0) {
+    estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
+  }
+  sincronizarControlesEmpresa();
+  renderizarNotasPlanilha();
+  sincronizarFiltroEmpresaVerificadas();
+  renderizarNotasVerificadas();
+}
 
-      statusEl.textContent = "Conectando à planilha via Apps Script...";
-      mostrarAlerta("", "info");
+function _lerCacheLocalNotas(urlAtiva) {
+  try {
+    var c = JSON.parse(localStorage.getItem(STORAGE_KEY_CACHE_NOTAS) || "null");
+    if (c && c.url === urlAtiva && Array.isArray(c.notas)) return c;
+  } catch (e) {}
+  return null;
+}
 
-      var tokenSessao = obterTokenSessaoValido();
-      if (!tokenSessao) {
-        exibirTelaLogin("Informe seu e-mail para receber o código de 6 dígitos.", "info");
-        statusEl.textContent = "Aguardando autenticação corporativa...";
-        return;
-      }
+function _gravarCacheLocalNotas(urlAtiva, payload) {
+  try {
+    localStorage.setItem(STORAGE_KEY_CACHE_NOTAS, JSON.stringify({
+      url: urlAtiva, salvoEm: Date.now(), empresas: payload.empresas || [], notas: payload.notas || []
+    }));
+  } catch (e) {
+    try { localStorage.removeItem(STORAGE_KEY_CACHE_NOTAS); } catch (e2) {} // passou do limite do navegador
+  }
+}
 
-      try {
-        var sep = urlAtiva.includes("?") ? "&" : "?";
-        var urlComToken = urlAtiva + sep + "action=dados&token=" + encodeURIComponent(tokenSessao) + "&_t=" + Date.now();
-        var resp = await fetch(urlComToken, { method: "GET" });
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        var json = await resp.json();
+async function carregarDadosPlanilha(forcarAtualizacao) {
+  var statusEl = document.getElementById("statusConexaoTexto");
+  var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+  var forcar = forcarAtualizacao === true || (!_primeiraCargaPlanilha && forcarAtualizacao !== false);
 
-        if (json && json.authError) {
-          limparSessaoLocal();
-          exibirTelaLogin(json.error || "Sua sessão expirou. Solicite um novo código de 6 dígitos.", "warn");
-          statusEl.textContent = "Sessão expirada • Faça login novamente";
-          return;
-        }
-
-        if (!json || json.ok === false) {
-          throw new Error(json && json.error ? json.error : "Resposta inválida do Web App.");
-        }
-
-        if (json.usuario && (json.usuario.nome || json.usuario.nomeUsuario)) {
-          var nomeUsr = String(json.usuario.nome || json.usuario.nomeUsuario).trim();
-          try { localStorage.setItem(STORAGE_KEY_AUTH_NOME, nomeUsr); } catch (e) {}
-          salvarNomeConhecidoEmail(json.usuario.email || localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "", nomeUsr);
-        }
-        var payload = json.notas ? json : (json.data || {});
-        if (json.perfisUsuarios && typeof json.perfisUsuarios === "object") {
-          Object.keys(json.perfisUsuarios).forEach(function (emKey) {
-            var pObj = json.perfisUsuarios[emKey];
-            if (!pObj) return;
-            if (pObj.nome) salvarNomeConhecidoEmail(emKey, pObj.nome);
-            if (pObj.area) salvarAreaUsuarioEmail(emKey, pObj.area);
-          });
-        }
-        if (payload.verificacoes && typeof payload.verificacoes === "object") {
-          estado.verificacoesNotas = Object.assign({}, estado.verificacoesNotas, payload.verificacoes);
-          try {
-            localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas));
-          } catch (e) {}
-        }
-        var listaBruta = Array.isArray(payload.notas) ? payload.notas : [];
-        estado.notas = listaBruta.map(function (n, i) { return normalizarNota(n, i); });
-
-        var listaEmpresas = Array.isArray(payload.empresas)
-          ? payload.empresas.map(function (e) { return String(e).trim().toUpperCase(); })
-          : [];
-        var setEmp = new Set(listaEmpresas);
-        estado.notas.forEach(function (n) {
-          if (n.empresa) setEmp.add(n.empresa);
-        });
-        estado.empresas = Array.from(setEmp).filter(Boolean).sort();
-
-        if (estado.empresasSelecionadas.size === 0) {
-          estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
-        }
-
-        var totalEntradas = estado.notas.filter(function (n) { return n.ehEntradaDestinatario; }).length;
-        statusEl.textContent = "Conectado à planilha • " + totalEntradas + " notas de entrada (" + estado.notas.length + " totais)";
-        mostrarAlerta(
-          "Planilha sincronizada: " + totalEntradas + " notas de entrada identificadas em " + estado.empresas.length + " empresas.",
-          "success"
-        );
-        sincronizarControlesEmpresa();
-        renderizarNotasPlanilha();
-        sincronizarFiltroEmpresaVerificadas();
-        renderizarNotasVerificadas();
-      } catch (err) {
-        console.error(err);
-        estado.notas = DADOS_DEMO.map(function (n, i) { return normalizarNota(n, i); });
-        estado.empresas = Array.from(new Set(estado.notas.map(function (n) { return n.empresa; }))).filter(Boolean).sort();
-        if (estado.empresasSelecionadas.size === 0) {
-          estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
-        }
-        statusEl.textContent = "Falha na conexão com Web App • Exibindo exemplo";
-        mostrarAlerta(
-          "Não foi possível ler o Web App (" + err.message + "). Verifique se o Code.gs foi salvo e implantado como Nova Versão no Apps Script.",
-          "warn"
-        );
-        sincronizarControlesEmpresa();
-        renderizarNotasPlanilha();
-        sincronizarFiltroEmpresaVerificadas();
-        renderizarNotasVerificadas();
-      }
+  if (estado.modo === "demo" || !urlAtiva) {
+    estado.notas = DADOS_DEMO.map(function (n, i) { return normalizarNota(n, i); });
+    estado.empresas = Array.from(new Set(estado.notas.map(function (n) { return n.empresa; }))).filter(Boolean).sort();
+    if (estado.empresasSelecionadas.size === 0) {
+      estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
     }
+    statusEl.textContent = "Modo Demonstração • Dados locais carregados";
+    mostrarAlerta("Exibindo dados de demonstração. Configure ou conecte o Web App para ler sua planilha real.", "info");
+    sincronizarControlesEmpresa();
+    renderizarNotasPlanilha();
+    sincronizarFiltroEmpresaVerificadas();
+    renderizarNotasVerificadas();
+    return;
+  }
+
+  var tokenSessao = obterTokenSessaoValido();
+  if (!tokenSessao) {
+    exibirTelaLogin("Informe seu e-mail para receber o código de 6 dígitos.", "info");
+    statusEl.textContent = "Aguardando autenticação corporativa...";
+    return;
+  }
+
+  if (_cargaPlanilhaEmAndamento) return;
+  _cargaPlanilhaEmAndamento = true;
+
+  var btnAtualizar = document.getElementById("btnAtualizarDados");
+  if (btnAtualizar) { btnAtualizar.disabled = true; btnAtualizar.textContent = "Atualizando..."; }
+
+  // 1) Mostra o que já está salvo no navegador (instantâneo)
+  var cacheLocal = _lerCacheLocalNotas(urlAtiva);
+  var mostrouCache = false;
+  if (cacheLocal && estado.notas.length === 0) {
+    _aplicarPayloadNotas(cacheLocal);
+    mostrouCache = true;
+    var hhmm = new Date(cacheLocal.salvoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    statusEl.textContent = "Exibindo dados salvos às " + hhmm + " • atualizando com a planilha...";
+  } else {
+    statusEl.textContent = forcar ? "Relendo a planilha inteira via Apps Script..." : "Conectando à planilha via Apps Script...";
+  }
+  mostrarAlerta("", "info");
+
+  var controlador = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timer = controlador ? setTimeout(function () { controlador.abort(); }, 120000) : null;
+
+  try {
+    var sep = urlAtiva.includes("?") ? "&" : "?";
+    var urlComToken = urlAtiva + sep + "action=dados&token=" + encodeURIComponent(tokenSessao) +
+      (forcar ? "&forcar=1" : "") + "&_t=" + Date.now();
+    var resp = await fetch(urlComToken, { method: "GET", signal: controlador ? controlador.signal : undefined });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    var json = await resp.json();
+
+    if (json && json.authError) {
+      limparSessaoLocal();
+      exibirTelaLogin(json.error || "Sua sessão expirou. Solicite um novo código de 6 dígitos.", "warn");
+      statusEl.textContent = "Sessão expirada • Faça login novamente";
+      return;
+    }
+    if (!json || json.ok === false) {
+      throw new Error(json && json.error ? json.error : "Resposta inválida do Web App.");
+    }
+
+    if (json.usuario && (json.usuario.nome || json.usuario.nomeUsuario)) {
+      var nomeUsr = String(json.usuario.nome || json.usuario.nomeUsuario).trim();
+      try { localStorage.setItem(STORAGE_KEY_AUTH_NOME, nomeUsr); } catch (e) {}
+      salvarNomeConhecidoEmail(json.usuario.email || localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "", nomeUsr);
+    }
+    var payload = json.notas ? json : (json.data || {});
+    if (json.perfisUsuarios && typeof json.perfisUsuarios === "object") {
+      Object.keys(json.perfisUsuarios).forEach(function (emKey) {
+        var pObj = json.perfisUsuarios[emKey];
+        if (!pObj) return;
+        if (pObj.nome) salvarNomeConhecidoEmail(emKey, pObj.nome);
+        if (pObj.area) salvarAreaUsuarioEmail(emKey, pObj.area);
+      });
+    }
+    var verif = payload.verificacoes || json.verificacoes;
+    if (verif && typeof verif === "object") {
+      estado.verificacoesNotas = Object.assign({}, estado.verificacoesNotas, verif);
+      try { localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas)); } catch (e) {}
+    }
+
+    _aplicarPayloadNotas(payload);
+    _gravarCacheLocalNotas(urlAtiva, payload);
+    _primeiraCargaPlanilha = false; // daqui em diante "Atualizar Planilha" força releitura
+
+    var totalEntradas = estado.notas.filter(function (n) { return n.ehEntradaDestinatario; }).length;
+    var origem = json.origemDados === "cache" ? " (cache do servidor — clique em Atualizar Planilha para reler)" : "";
+    statusEl.textContent = "Conectado à planilha • " + totalEntradas + " notas de entrada (" + estado.notas.length + " totais)" + origem;
+    mostrarAlerta("Planilha sincronizada: " + totalEntradas + " notas de entrada identificadas em " + estado.empresas.length + " empresas.", "success");
+  } catch (err) {
+    console.error(err);
+    var motivo = err && err.name === "AbortError" ? "tempo esgotado (2 min)" : (err && err.message ? err.message : String(err));
+    if (mostrouCache || estado.notas.length > 0) {
+      statusEl.textContent = "Sem conexão com o Web App • exibindo os últimos dados salvos";
+      mostrarAlerta("Não foi possível atualizar (" + motivo + "). Mantive os últimos dados carregados.", "warn");
+    } else {
+      estado.notas = DADOS_DEMO.map(function (n, i) { return normalizarNota(n, i); });
+      estado.empresas = Array.from(new Set(estado.notas.map(function (n) { return n.empresa; }))).filter(Boolean).sort();
+      if (estado.empresasSelecionadas.size === 0) {
+        estado.empresas.forEach(function (e) { estado.empresasSelecionadas.add(e); });
+      }
+      statusEl.textContent = "Falha na conexão com Web App • Exibindo exemplo";
+      mostrarAlerta("Não foi possível ler o Web App (" + motivo + "). Verifique se o Code.gs foi salvo e implantado como Nova Versão no Apps Script.", "warn");
+      sincronizarControlesEmpresa();
+      renderizarNotasPlanilha();
+      sincronizarFiltroEmpresaVerificadas();
+      renderizarNotasVerificadas();
+    }
+  } finally {
+    if (timer) clearTimeout(timer);
+    _cargaPlanilhaEmAndamento = false;
+    if (btnAtualizar) { btnAtualizar.disabled = false; btnAtualizar.textContent = "Atualizar Planilha"; }
+  }
+}
 
     function sincronizarControlesEmpresa() {
       var selectFiltro = document.getElementById("filtroEmpresaNotas");
@@ -6371,124 +6420,124 @@ function parsearValorMoedaSeguro(valRaw) {
   return isNaN(n) ? 0 : Math.round(n * 100) / 100;
 }
 
+var CNPJ_EMPRESA_LIVRO = {
+  "42168779000107": "ALPINE", "08049999000175": "MEDIC", "32550505000116": "SALVADOR",
+  "43615156000190": "NEOSURGICAL", "14141981000100": "NEUROPHARMA", "10492279000121": "DMF",
+  "05445388000158": "DNA", "18755438000145": "ORTHOPRIME", "18755438000226": "ORTHOPRIME FILIAL",
+  "43347548000115": "AVANT", "42313325000174": "MEDFACTOR", "31047312000184": "RENOVA",
+  "34565565000138": "SURGILOG", "34565565000219": "SURGILOG", "34565565000308": "SURGILOG",
+  "34565565000480": "SURGILOG", "34565565000561": "SURGILOG", "34565565000642": "SURGILOG"
+};
+
+function _empresaDoTrechoLivro(trecho) {
+  var re = /(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/g, m;
+  while ((m = re.exec(trecho)) !== null) {
+    var c = m[1].replace(/\D/g, "");
+    if (CNPJ_EMPRESA_LIVRO[c]) return CNPJ_EMPRESA_LIVRO[c];
+  }
+  return "";
+}
+
+function _totalDeclaradoLivro(texto) {
+  // "TOTAL ICMS MENSAL 3.938.534,60" (o valor contábil total do período)
+  var m = String(texto || "").replace(/\s+/g, " ").match(/TOTAL\s+ICMS\s+MENSAL\s+(\d{1,3}(?:\.\d{3})*,\d{2})/i);
+  return m ? parsearValorMoedaSeguro(m[1]) : null;
+}
+
 function parsearLivroFiscal(texto, notasReferencia) {
-  var textoLimpo = String(texto || "")
-    .replace(/\r/g, "")
-    .replace(/\u00A0/g, " ");
+  var bruto = String(texto || "").replace(/\r/g, "").replace(/ /g, " ");
+  if (!bruto.trim()) return [];
 
-  var norm = textoLimpo.replace(/\s+/g, " ").trim();
-  if (!norm) return [];
+  var empresasArr = Array.from((typeof estado !== "undefined" && estado.empresasSelecionadas) || []);
+  var empresaSelecaoUnica = empresasArr.length === 1 ? String(empresasArr[0]).toUpperCase() : "";
 
-  var empresasArr = Array.from(estado.empresasSelecionadas || []);
-  var empresaPadraoSelecao = empresasArr.length === 1 ? String(empresasArr[0]).toUpperCase() : "";
-  var mCabEmp = norm.match(/CNPJ:\s*\d+\s+([A-Z0-9\s]+?LTDA|EIRELI|S\/A|S\.A)/i);
-  if (!empresaPadraoSelecao && mCabEmp && /AVANT/i.test(mCabEmp[1])) {
-    empresaPadraoSelecao = "AVANT";
-  }
+  var DATA = "(\\d{2}\\/\\d{2}\\/\\d{4})";
+  var MOEDA = "(\\d{1,3}(?:\\.\\d{3})*,\\d{2})";
+  var MOEDA_NC = "\\d{1,3}(?:\\.\\d{3})*,\\d{2}";
+  var UF = "(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO|EX)";
+  var ESPECIE = "([A-Za-zÀ-ú][A-Za-zÀ-ú.\\-]*(?:\\s+(?:de|\\d{1,3}))?)";
+  var CFOP = "(\\d-?\\d{3})";
+  var NUM = "(\\d[\\d.]{0,11})";
 
-  var ufs = "(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO)";
-  var reEntrada = new RegExp(
-    "(\d{2}\/\d{2}\/\d{4})\s+(Nota\s+1|NF\s+de)\s+" +
-    "(?:(\d{1,3}(?:\.\d{3})*,\d{2})\s+(\d{1,3}(?:\.\d{3})*,\d{2})\s+)?" +
-    "(\d{2,3})\s+" +
-    "(\d{2}\/\d{2}\/\d{4})\s+" +
-    "(" + ufs + ")\s+" +
-    "(\d{1,3}(?:\.\d{3})*,\d{2})\s+" +
-    "([123567]-\d{3})\s+" +
-    "([1234])\s+" +
-    "(\d{1,3}(?:\.\d{3})*,\d{2})\s*(\d+)",
-    "gi"
-  );
+  // Ordem A — como o PDF.js do navegador entrega o texto (o nº da nota vem DEPOIS dos valores):
+  // 01/10/2026 Nota 1 [4,00 168,00] 036 30/09/2026 SP 4.536,00 2-102 1 4.200,00 23060
+  var reA = new RegExp(
+    DATA + "\\s+" + ESPECIE + "\\s+(?:" + MOEDA_NC + "\\s+" + MOEDA_NC + "\\s+)?" +
+    "(\\d{2,4})\\s+" + DATA + "\\s+" + UF + "\\s+" + MOEDA + "\\s+" + CFOP + "\\s+" +
+    "[1-4]\\s+" + MOEDA_NC + "\\s+" + NUM + "(?=\\s|$)", "g");
 
-  var poolNotas = Array.isArray(notasReferencia) ? notasReferencia.slice() : [];
-  var usadasPool = new Set();
+  // Ordem B — texto copiado/colado na ordem visual da linha:
+  // 01/10/2026 Nota 1 23060 30/09/2026 036 SP 4.536,00 2-102 1 4.200,00 ...
+  var reB = new RegExp(
+    DATA + "\\s+" + ESPECIE + "\\s+" + NUM + "\\s+" + DATA + "\\s+(\\d{2,4})\\s+" + UF + "\\s+" +
+    MOEDA + "\\s+" + CFOP + "(?=\\s|$)", "g");
 
-  function casarComPlanilha(dt, cf, vl, numFim) {
-    var valNum = parsearValorMoedaSeguro(vl);
-    var dtLimpa = String(dt || "").trim();
-    var cfLimpo = String(cf || "").replace(/\D/g, "");
-    var numLimpo = normalizarNumeroNotaCanonica(numFim);
-
-    // 1. Data + CFOP + Valor exato
-    for (var i = 0; i < poolNotas.length; i++) {
-      if (usadasPool.has(i)) continue;
-      var n = poolNotas[i];
-      var nDt = String(n.data || "").trim();
-      var nCf = String(n.cfop || "").replace(/\D/g, "");
-      var nVl = parsearValorMoedaSeguro(n.valor);
-      if (dtLimpa && nDt === dtLimpa && cfLimpo && nCf === cfLimpo && valNum > 0 && Math.abs(nVl - valNum) <= 0.01) {
-        usadasPool.add(i);
-        return n;
-      }
-    }
-
-    // 2. Número exato + Valor exato
-    if (numLimpo) {
-      for (var j = 0; j < poolNotas.length; j++) {
-        if (usadasPool.has(j)) continue;
-        var n2 = poolNotas[j];
-        var nNum2 = normalizarNumeroNotaCanonica(n2.numero);
-        var nVl2 = parsearValorMoedaSeguro(n2.valor);
-        if (nNum2 && nNum2 === numLimpo && valNum > 0 && Math.abs(nVl2 - valNum) <= 0.01) {
-          usadasPool.add(j);
-          return n2;
-        }
-      }
-    }
-
-    // 3. Data + Valor exato
-    for (var k = 0; k < poolNotas.length; k++) {
-      if (usadasPool.has(k)) continue;
-      var n3 = poolNotas[k];
-      var nDt3 = String(n3.data || "").trim();
-      var nVl3 = parsearValorMoedaSeguro(n3.valor);
-      if (dtLimpa && nDt3 === dtLimpa && valNum > 0 && Math.abs(nVl3 - valNum) <= 0.01) {
-        usadasPool.add(k);
-        return n3;
-      }
-    }
-
-    return null;
-  }
+  // Processa página a página (o PDF.js separa páginas com \n) para descobrir a empresa pelo CNPJ do cabeçalho
+  var paginas = bruto.split(/\n(?=[^\n]*(?:LIVRO|CNPJ|FOLHA))/i);
+  if (paginas.length <= 1) paginas = bruto.split("\n");
+  var textoUnico = bruto.replace(/\s+/g, " ");
+  var empresaGlobal = _empresaDoTrechoLivro(textoUnico);
 
   var itens = [];
-  var m;
+  var vistos = {};
   var ordem = 0;
 
-  while ((m = reEntrada.exec(norm)) !== null) {
-    ordem++;
-    var dtEntrada = m[1];
-    var emitCod = m[5];
-    var dtEmissao = m[6];
-    var uf = m[7];
-    var valContabilStr = m[8];
-    var cfopRaw = m[9];
-    var cfopLimpo = String(cfopRaw || "").replace(/\D/g, "");
-    var numNotaRaw = m[12];
-    var numNotaLimpo = normalizarNumeroNotaCanonica(numNotaRaw);
-    var valNum = parsearValorMoedaSeguro(valContabilStr);
+  paginas.forEach(function (pag) {
+    var norm = pag.replace(/\s+/g, " ").trim();
+    if (!norm) return;
+    var empPagina = _empresaDoTrechoLivro(norm) || empresaGlobal || empresaSelecaoUnica;
 
-    var empFinal = empresaPadraoSelecao;
-    var chaveFinal = "";
-    var matchPlan = casarComPlanilha(dtEntrada, cfopLimpo, valNum, numNotaLimpo);
-    if (matchPlan) {
-      if (matchPlan.numero) numNotaLimpo = normalizarNumeroNotaCanonica(matchPlan.numero);
-      if (matchPlan.chave) chaveFinal = String(matchPlan.chave).replace(/\D/g, "");
-      if (matchPlan.empresa) empFinal = String(matchPlan.empresa).toUpperCase();
+    var achados = [];
+    var m;
+    reA.lastIndex = 0;
+    while ((m = reA.exec(norm)) !== null) {
+      achados.push({ pos: m.index, dtEnt: m[1], especie: m[2], emit: m[3], dtEmi: m[4], uf: m[5], valor: m[6], cfop: m[7], num: m[8], raw: m[0] });
     }
+    reB.lastIndex = 0;
+    while ((m = reB.exec(norm)) !== null) {
+      achados.push({ pos: m.index, dtEnt: m[1], especie: m[2], num: m[3], dtEmi: m[4], emit: m[5], uf: m[6], valor: m[7], cfop: m[8], raw: m[0] });
+    }
+    achados.sort(function (a, b) { return a.pos - b.pos; });
 
-    itens.push({
-      linha: ordem,
-      raw: m[0],
-      empresa: empFinal,
-      numero: numNotaLimpo,
-      cfop: cfopLimpo,
-      chave: chaveFinal,
-      data: dtEntrada,
-      dataEmissao: dtEmissao,
-      uf: uf,
-      emitenteCod: emitCod,
-      valor: valNum
+    achados.forEach(function (a) {
+      var numero = normalizarNumeroNotaCanonica(a.num);
+      var cfop = String(a.cfop).replace(/\D/g, "");
+      var valor = parsearValorMoedaSeguro(a.valor);
+      var chaveDup = a.pos + "|" + numero;
+      if (!numero || vistos[chaveDup]) return;
+      vistos[chaveDup] = true;
+      ordem++;
+      itens.push({
+        linha: ordem,
+        raw: a.raw,
+        empresa: empPagina,
+        numero: numero,
+        especie: String(a.especie || "").trim(),
+        cfop: cfop,
+        chave: "",
+        data: a.dtEnt,            // data de ENTRADA (define o mês do livro)
+        dataEmissao: a.dtEmi,     // data do documento (bate com a "Data emissao" da planilha)
+        uf: a.uf,
+        emitenteCod: a.emit,
+        valor: valor
+      });
+    });
+  });
+
+  // Enriquecimento opcional com a planilha (mantido da versão anterior)
+  if (Array.isArray(notasReferencia) && notasReferencia.length) {
+    var usados = new Set();
+    itens.forEach(function (it) {
+      var cand = notasReferencia.find(function (n, i) {
+        if (usados.has(i)) return false;
+        return normalizarNumeroNotaCanonica(n.numero) === it.numero &&
+          Math.abs(parsearValorMoedaSeguro(n.valor) - it.valor) <= 0.01;
+      });
+      if (cand) {
+        usados.add(notasReferencia.indexOf(cand));
+        if (cand.chave) it.chave = String(cand.chave).replace(/\D/g, "");
+        if (!it.empresa && cand.empresa) it.empresa = String(cand.empresa).toUpperCase();
+      }
     });
   }
 
@@ -6555,39 +6604,69 @@ function salvarLivrosNoArmazenamento(itensLivro, empresasAlvo, mesesAlvo) {
 }
 
     
+function _mesmaData(a, b) {
+  var x = String(a || "").trim().slice(0, 10), y = String(b || "").trim().slice(0, 10);
+  return !!x && x === y;
+}
+
+function _ajustarPeriodoPeloLivro(itens, empresasAlvo, mesesAlvo) {
+  // Se NENHUM item do livro cair nas empresas/meses marcados, seleciona automaticamente o período do livro
+  if (!itens.length) return "";
+  var cabe = itens.some(function (it) {
+    var okEmp = !it.empresa || empresasAlvo.has(it.empresa);
+    var mes = extrairMesDaData(it.data);
+    var okMes = !mesesAlvo || mesesAlvo.size === 0 || !mes || mesesAlvo.has(mes);
+    return okEmp && okMes;
+  });
+  if (cabe) return "";
+  var emps = new Set(), meses = new Set();
+  itens.forEach(function (it) {
+    if (it.empresa) emps.add(it.empresa);
+    var mm = extrairMesDaData(it.data);
+    if (mm) meses.add(mm);
+  });
+  emps.forEach(function (e) { empresasAlvo.add(e); });
+  mesesAlvo.clear();
+  meses.forEach(function (mm) { mesesAlvo.add(mm); });
+  if (typeof sincronizarControlesEmpresa === "function") sincronizarControlesEmpresa();
+  return "Seleção ajustada ao período do livro: " + Array.from(emps).join(", ") + " • mês " + Array.from(meses).join(", ") + ". ";
+}
+
 function executarConferencia() {
   var empresasAlvo = estado.empresasSelecionadas;
   var mesesAlvo = estado.mesesSelecionados;
   var textoLivro = document.getElementById("textoLivroFiscal").value;
+
+  var todosItensLivro = parsearLivroFiscal(textoLivro);
+  var avisoPeriodo = _ajustarPeriodoPeloLivro(todosItensLivro, empresasAlvo, mesesAlvo);
 
   if (!empresasAlvo || empresasAlvo.size === 0) {
     mostrarAlerta("Selecione pelo menos uma empresa para a conferência.", "warn");
     return;
   }
 
-  // Deduplica notas da planilha por identificador único para evitar contagem inflada
-  var notasUnicasMap = new Map();
+  // Pool de busca: TODAS as notas de entrada das empresas escolhidas (sem filtro de mês),
+  // porque a planilha usa a data de EMISSÃO e o livro usa a data de ENTRADA
+  // (ex.: nota emitida 30/09 e escriturada 01/10).
+  var pool = [];
+  var vistosId = new Set();
   estado.notas.forEach(function (n, i) {
     if (!n || !n.ehEntradaDestinatario) return;
     var emp = String(n.empresa || "").trim().toUpperCase();
     if (!empresasAlvo.has(emp)) return;
-
-    if (mesesAlvo && mesesAlvo.size > 0) {
-      var mesNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
-      if (mesNota && !mesesAlvo.has(mesNota)) return;
-    }
-
-    var ch = String(n.chave || "").replace(/\D/g, "");
-    var numCanon = normalizarNumeroNotaCanonica(n.numero);
-    var idUnico = n.id || (emp + "_" + (ch || numCanon || i));
-    if (!notasUnicasMap.has(idUnico)) {
-      notasUnicasMap.set(idUnico, n);
-    }
+    var idUnico = n.id || (emp + "_" + (String(n.chave || "").replace(/\D/g, "") || normalizarNumeroNotaCanonica(n.numero) || i));
+    if (vistosId.has(idUnico)) return;
+    vistosId.add(idUnico);
+    pool.push(n);
   });
 
-  var notasBase = Array.from(notasUnicasMap.values());
+  var dentroDoMes = function (n) {
+    if (!mesesAlvo || mesesAlvo.size === 0) return true;
+    var mesNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
+    return !mesNota || mesesAlvo.has(mesNota);
+  };
+  var notasBase = pool.filter(dentroDoMes);
 
-  var todosItensLivro = parsearLivroFiscal(textoLivro);
   salvarLivrosNoArmazenamento(todosItensLivro, empresasAlvo, mesesAlvo);
 
   var itensLivro = todosItensLivro.filter(function (item) {
@@ -6599,52 +6678,79 @@ function executarConferencia() {
     return true;
   });
 
-  var mapaPorChave = new Map();
-  var mapaPorEmpNum = new Map();
-  var mapaPorNum = new Map();
-
-  notasBase.forEach(function (n) {
+  // Índices
+  var porChave = new Map();
+  var porEmpNum = new Map();
+  pool.forEach(function (n) {
     var emp = String(n.empresa || "").trim().toUpperCase();
     var ch = String(n.chave || "").replace(/\D/g, "");
     var num = normalizarNumeroNotaCanonica(n.numero);
-
-    if (ch && !mapaPorChave.has(ch)) mapaPorChave.set(ch, n);
-    if (emp && num && !mapaPorEmpNum.has(emp + "::" + num)) mapaPorEmpNum.set(emp + "::" + num, n);
+    if (ch.length === 44 && !porChave.has(ch)) porChave.set(ch, n);
     if (num) {
-      if (!mapaPorNum.has(num)) mapaPorNum.set(num, []);
-      mapaPorNum.get(num).push(n);
+      var k = emp + "::" + num;
+      if (!porEmpNum.has(k)) porEmpNum.set(k, []);
+      porEmpNum.get(k).push(n);
     }
   });
 
-  var usadasPlanilha = new Set();
+  var usadas = new Set();
   var resultados = [];
+  var divergentes = 0;
+
+  function escolher(lista, item) {
+    var livres = (lista || []).filter(function (c) { return !usadas.has(c); });
+    if (!livres.length) return null;
+    var porValor = livres.find(function (c) { return item.valor > 0 && Math.abs(parsearValorMoedaSeguro(c.valor) - item.valor) <= 0.05; });
+    if (porValor) return porValor;
+    var porData = livres.find(function (c) { return _mesmaData(c.data, item.dataEmissao) || _mesmaData(c.data, item.data); });
+    if (porData) return porData;
+    return livres.length === 1 ? livres[0] : null; // vários candidatos e nada bate: não chuta
+  }
 
   for (var i = 0; i < itensLivro.length; i++) {
     var item = itensLivro[i];
     var chItem = String(item.chave || "").replace(/\D/g, "");
     var numItem = normalizarNumeroNotaCanonica(item.numero);
     var empItem = String(item.empresa || (empresasAlvo.size === 1 ? Array.from(empresasAlvo)[0] : "")).trim().toUpperCase();
+    var obs = [];
 
     var match = null;
-    if (chItem && mapaPorChave.has(chItem)) {
-      match = mapaPorChave.get(chItem);
-    } else if (empItem && numItem && mapaPorEmpNum.has(empItem + "::" + numItem)) {
-      match = mapaPorEmpNum.get(empItem + "::" + numItem);
-    } else if (numItem && mapaPorNum.has(numItem)) {
-      var candidatas = mapaPorNum.get(numItem);
-      match = candidatas.find(function (cand) {
-        var bateValor = item.valor > 0 && Math.abs(parsearValorMoedaSeguro(cand.valor) - item.valor) <= 0.05;
-        var bateData = item.data && cand.data && String(cand.data).slice(0, 10) === String(item.data).slice(0, 10);
-        return bateValor || bateData;
-      }) || candidatas[0] || null;
+    if (chItem && porChave.has(chItem) && !usadas.has(porChave.get(chItem))) match = porChave.get(chItem);
+    if (!match && numItem) {
+      if (empItem) {
+        match = escolher(porEmpNum.get(empItem + "::" + numItem), item);
+      } else {
+        var todasEmp = [];
+        porEmpNum.forEach(function (lst, k) { if (k.split("::")[1] === numItem) todasEmp = todasEmp.concat(lst); });
+        match = escolher(todasEmp, item);
+      }
+    }
+    if (!match && item.valor > 0) {
+      // nº digitado diferente: mesma empresa + mesmo valor + mesma data de emissão
+      match = pool.find(function (c) {
+        return !usadas.has(c) &&
+          (!empItem || String(c.empresa).toUpperCase() === empItem) &&
+          Math.abs(parsearValorMoedaSeguro(c.valor) - item.valor) <= 0.01 &&
+          (_mesmaData(c.data, item.dataEmissao) || _mesmaData(c.data, item.data));
+      }) || null;
+      if (match) obs.push("nº na planilha " + (match.numero || "?") + " ≠ livro " + numItem);
     }
 
     if (match) {
-      usadasPlanilha.add(match);
+      usadas.add(match);
+      var valPlan = parsearValorMoedaSeguro(match.valor);
+      if (item.valor > 0 && Math.abs(valPlan - item.valor) > 0.05) {
+        obs.push("valor livro " + formatarMoeda(item.valor) + " ≠ planilha " + formatarMoeda(valPlan));
+      }
+      var cfPlan = String(match.cfop || "").replace(/\D/g, "");
+      if (item.cfop && cfPlan && cfPlan !== item.cfop) obs.push("CFOP livro " + formatarCfop(item.cfop) + " ≠ planilha " + formatarCfop(cfPlan));
+      if (obs.length) divergentes++;
+
       var temLink = Boolean(extrairUrlValida(match.urlDriveArq) || extrairUrlValida(match.urlDrivePasta));
       resultados.push({
         statusCode: temLink ? "NO_DRIVE" : "SEM_LINK_DRIVE",
-        statusLabel: temLink ? "🟢 Localizada" : "🟡 Na Planilha (Sem Link)",
+        statusLabel: (temLink ? "🟢 Localizada" : "🟡 Na Planilha (Sem Link)") + (obs.length ? " • ⚠️ " + obs.join("; ") : ""),
+        divergencia: obs.join("; "),
         statusFiscal: match.statusFiscal || "⚪ Não definido",
         statusOriginal: match.statusOriginal || "",
         statusCor: match.statusCor || "BRANCO",
@@ -6653,8 +6759,10 @@ function executarConferencia() {
         cfop: match.cfop || item.cfop || "",
         numero: match.numero || item.numero || "-",
         chave: match.chave || item.chave || "",
-        data: match.data || item.data || "-",
-        valor: parsearValorMoedaSeguro(match.valor || item.valor || 0),
+        data: match.data || item.dataEmissao || item.data || "-",
+        valor: item.valor || valPlan,
+        valorPlanilha: valPlan,
+        valorLivro: item.valor,
         urlArquivo: match.urlArquivo || "",
         urlPasta: match.urlPasta || "",
         urlDriveArq: match.urlDriveArq || "",
@@ -6667,6 +6775,7 @@ function executarConferencia() {
       resultados.push({
         statusCode: "FALTANDO_PLANILHA",
         statusLabel: "🔴 Não Localizada na Planilha",
+        divergencia: "",
         statusFiscal: "🔴 Ausente na Planilha",
         statusOriginal: "",
         statusCor: "VERMELHO",
@@ -6675,52 +6784,64 @@ function executarConferencia() {
         cfop: item.cfop || "",
         numero: item.numero || "-",
         chave: item.chave || "",
-        data: item.data || "-",
+        data: item.dataEmissao || item.data || "-",
         valor: parsearValorMoedaSeguro(item.valor || 0),
-        urlArquivo: "",
-        urlPasta: "",
-        urlDriveArq: "",
-        urlDrivePasta: "",
-        urlEmail: "",
-        urlDanfe: "",
-        linkDrive: ""
+        valorLivro: item.valor,
+        urlArquivo: "", urlPasta: "", urlDriveArq: "", urlDrivePasta: "",
+        urlEmail: "", urlDanfe: "", linkDrive: ""
       });
     }
   }
 
-  for (var j = 0; j < notasBase.length; j++) {
-    var nBase = notasBase[j];
-    if (!usadasPlanilha.has(nBase)) {
-      resultados.push({
-        statusCode: "APENAS_PLANILHA",
-        statusLabel: "🟠 Só na Planilha (Não no Livro)",
-        statusFiscal: nBase.statusFiscal || "⚪ Não definido",
-        statusOriginal: nBase.statusOriginal || "",
-        statusCor: nBase.statusCor || "BRANCO",
-        corPlanilha: nBase.corPlanilha || "",
-        empresa: nBase.empresa || "-",
-        cfop: nBase.cfop || "",
-        numero: nBase.numero || "-",
-        chave: nBase.chave || "",
-        data: nBase.data || "-",
-        valor: parsearValorMoedaSeguro(nBase.valor || 0),
-        urlArquivo: nBase.urlArquivo || "",
-        urlPasta: nBase.urlPasta || "",
-        urlDriveArq: nBase.urlDriveArq || "",
-        urlDrivePasta: nBase.urlDrivePasta || "",
-        urlEmail: nBase.urlEmail || "",
-        urlDanfe: nBase.urlDanfe || "",
-        linkDrive: nBase.linkDrive || ""
-      });
-    }
-  }
+  notasBase.forEach(function (nBase) {
+    if (usadas.has(nBase)) return;
+    resultados.push({
+      statusCode: "APENAS_PLANILHA",
+      statusLabel: "🟠 Só na Planilha (Não no Livro)",
+      divergencia: "",
+      statusFiscal: nBase.statusFiscal || "⚪ Não definido",
+      statusOriginal: nBase.statusOriginal || "",
+      statusCor: nBase.statusCor || "BRANCO",
+      corPlanilha: nBase.corPlanilha || "",
+      empresa: nBase.empresa || "-",
+      cfop: nBase.cfop || "",
+      numero: nBase.numero || "-",
+      chave: nBase.chave || "",
+      data: nBase.data || "-",
+      valor: parsearValorMoedaSeguro(nBase.valor || 0),
+      urlArquivo: nBase.urlArquivo || "",
+      urlPasta: nBase.urlPasta || "",
+      urlDriveArq: nBase.urlDriveArq || "",
+      urlDrivePasta: nBase.urlDrivePasta || "",
+      urlEmail: nBase.urlEmail || "",
+      urlDanfe: nBase.urlDanfe || "",
+      linkDrive: nBase.linkDrive || ""
+    });
+  });
 
   estado.resultadosConferencia = resultados;
   atualizarResumoComparativoConferencia(notasBase);
   renderizarResultadoConferencia();
+
+  // Prova de leitura: soma do que foi lido × "TOTAL ICMS MENSAL" impresso no livro
+  var somaLivro = todosItensLivro.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0);
+  var totalDeclarado = _totalDeclaradoLivro(textoLivro);
+  var provaLeitura = "";
+  if (totalDeclarado !== null) {
+    provaLeitura = Math.abs(somaLivro - totalDeclarado) <= 0.05
+      ? " Leitura do livro OK: " + todosItensLivro.length + " notas somam " + formatarMoeda(somaLivro) + " (= total impresso no livro)."
+      : " ⚠️ Leitura do livro INCOMPLETA: lidas " + todosItensLivro.length + " notas somando " + formatarMoeda(somaLivro) + ", mas o livro totaliza " + formatarMoeda(totalDeclarado) + ".";
+  }
+
+  if (todosItensLivro.length === 0 && String(textoLivro || "").trim()) {
+    mostrarAlerta("Nenhuma nota foi reconhecida no texto do livro. Confira se o PDF tem texto selecionável (não escaneado).", "error");
+    return;
+  }
+
   mostrarAlerta(
-    "Conferência blindada concluída: " + resultados.length + " registro(s) (" + notasBase.length + " na planilha e " + itensLivro.length + " no livro).",
-    "success"
+    avisoPeriodo + "Conferência concluída: " + resultados.length + " registro(s) (" + notasBase.length + " na planilha e " + itensLivro.length + " no livro" +
+      (divergentes ? ", " + divergentes + " com divergência de valor/CFOP/nº" : "") + ")." + provaLeitura,
+    (totalDeclarado !== null && Math.abs(somaLivro - totalDeclarado) > 0.05) || divergentes ? "warn" : "success"
   );
 }
 
