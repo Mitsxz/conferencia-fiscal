@@ -6371,12 +6371,12 @@ function parsearValorMoedaSeguro(valRaw) {
   return isNaN(n) ? 0 : Math.round(n * 100) / 100;
 }
 
-function parsearLivroFiscal(texto) {
+function parsearLivroFiscal(texto, notasReferencia) {
   var textoLimpo = String(texto || "")
     .replace(/\r/g, "")
     .replace(/\u00A0/g, " ");
 
-  // Quebra cada lançamento que começa com data DD/MM/AAAA seguida de Nota/NF (com ou sem espaço)
+  // Segmenta cada lançamento iniciado por data DD/MM/AAAA seguida de Nota/NF (com ou sem espaço)
   var textoSegmentado = textoLimpo.replace(
     /(\s*)(\d{2}\/\d{2}\/\d{4}\s*(?:Nota(?:\s*\d+)?|NF(?:\s*de)?)\b)/gi,
     function (match, sp, token) {
@@ -6393,6 +6393,55 @@ function parsearLivroFiscal(texto) {
   var empresaPadraoSelecao = empresasArr.length === 1 ? String(empresasArr[0]).toUpperCase() : "";
   var candidatasEmp = estado.empresas.length > 0 ? estado.empresas : EMPRESAS_GRUPO_CONHECIDAS;
   var ufsRe = "(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO)";
+
+  // Prepara pool de notas da planilha para casar quando o número no final da linha do PDF vier colado
+  var poolNotas = Array.isArray(notasReferencia) ? notasReferencia.slice() : [];
+  var usadasPool = new Set();
+
+  function buscarNaPlanilha(dt, cf, vl) {
+    var valNum = parsearValorMoedaSeguro(vl);
+    var dtLimpa = String(dt || "").trim();
+    var cfLimpo = String(cf || "").replace(/\D/g, "");
+
+    // 1. Data + CFOP + Valor exato
+    for (var i = 0; i < poolNotas.length; i++) {
+      if (usadasPool.has(i)) continue;
+      var n = poolNotas[i];
+      var nDt = String(n.data || "").trim();
+      var nCf = String(n.cfop || "").replace(/\D/g, "");
+      var nVl = parsearValorMoedaSeguro(n.valor);
+      if (dtLimpa && nDt === dtLimpa && cfLimpo && nCf === cfLimpo && valNum > 0 && Math.abs(nVl - valNum) <= 0.01) {
+        usadasPool.add(i);
+        return n;
+      }
+    }
+
+    // 2. Data + Valor exato
+    for (var j = 0; j < poolNotas.length; j++) {
+      if (usadasPool.has(j)) continue;
+      var n2 = poolNotas[j];
+      var nDt2 = String(n2.data || "").trim();
+      var nVl2 = parsearValorMoedaSeguro(n2.valor);
+      if (dtLimpa && nDt2 === dtLimpa && valNum > 0 && Math.abs(nVl2 - valNum) <= 0.01) {
+        usadasPool.add(j);
+        return n2;
+      }
+    }
+
+    // 3. CFOP + Valor exato
+    for (var k = 0; k < poolNotas.length; k++) {
+      if (usadasPool.has(k)) continue;
+      var n3 = poolNotas[k];
+      var nCf3 = String(n3.cfop || "").replace(/\D/g, "");
+      var nVl3 = parsearValorMoedaSeguro(n3.valor);
+      if (cfLimpo && nCf3 === cfLimpo && valNum > 0 && Math.abs(nVl3 - valNum) <= 0.01) {
+        usadasPool.add(k);
+        return n3;
+      }
+    }
+
+    return null;
+  }
 
   var itens = [];
   var chavesVistas = new Set();
@@ -6435,9 +6484,8 @@ function parsearLivroFiscal(texto) {
     var numero = "";
     var valorNum = 0;
     var cfopExtraido = "";
+    var chaveExtraida = chaves44[0] || "";
 
-    // Layout Registro de Entradas Modelo P1:
-    // Ex.: 08/10/2026Nota 1 03808/10/2026 SC 2.162,20 2-102  2 2.162,20332
     var reP1 = new RegExp(
       "^(\\d{2}\/\\d{2}\/\\d{4})\\s*(?:Nota(?:\\s*\\d+)?|NF(?:\\s*de)?)\\s+(.*?)(\\d{2}\/\\d{2}\/\\d{4})\\s+" +
       ufsRe + "\\s+(\\d{1,3}(?:\\.\\d{3})*,\\d{2})(.*)$",
@@ -6455,10 +6503,20 @@ function parsearLivroFiscal(texto) {
         cfopExtraido = String(mCfop[1]) + String(mCfop[2]);
       }
 
-      // Número da nota no fim do sufixo (ex.: ...2.162,20332 -> 332)
-      var mFimNum = sufixo.match(/(\d{1,9})$/);
-      if (mFimNum && mFimNum[1]) {
-        numero = normalizarNumeroNotaCanonica(mFimNum[1]);
+      var matchPlanilha = buscarNaPlanilha(dataStr, cfopExtraido, valorNum);
+      if (matchPlanilha) {
+        numero = normalizarNumeroNotaCanonica(matchPlanilha.numero);
+        if (!chaveExtraida && matchPlanilha.chave) {
+          chaveExtraida = String(matchPlanilha.chave).replace(/\D/g, "");
+        }
+        if (matchPlanilha.empresa) {
+          empresaDetectada = String(matchPlanilha.empresa).toUpperCase();
+        }
+      } else {
+        var mFimNum = sufixo.match(/(\d{1,9})$/);
+        if (mFimNum && mFimNum[1]) {
+          numero = normalizarNumeroNotaCanonica(mFimNum[1]);
+        }
       }
     }
 
@@ -6472,8 +6530,8 @@ function parsearLivroFiscal(texto) {
       }
     }
 
-    if (!numero && chaves44.length > 0 && chaves44[0].length === 44) {
-      numero = normalizarNumeroNotaCanonica(chaves44[0].slice(25, 34));
+    if (!numero && chaveExtraida.length === 44) {
+      numero = normalizarNumeroNotaCanonica(chaveExtraida.slice(25, 34));
     }
 
     if (!numero) {
@@ -6508,13 +6566,14 @@ function parsearLivroFiscal(texto) {
       }
     }
 
-    if (chaves44.length > 0 || numero) {
+    if (chaveExtraida || numero) {
       var chaveDedup = [
         empresaDetectada,
-        chaves44[0] || "",
+        chaveExtraida || "",
         numero,
         dataStr,
-        valorNum.toFixed(2)
+        valorNum.toFixed(2),
+        idx
       ].join("|");
 
       if (chavesVistas.has(chaveDedup)) {
@@ -6528,7 +6587,7 @@ function parsearLivroFiscal(texto) {
         empresa: empresaDetectada,
         numero: numero,
         cfop: cfopExtraido,
-        chave: chaves44[0] || "",
+        chave: chaveExtraida || "",
         data: dataStr,
         valor: valorNum
       });
@@ -6628,7 +6687,7 @@ function executarConferencia() {
 
   var notasBase = Array.from(notasUnicasMap.values());
 
-  var todosItensLivro = parsearLivroFiscal(textoLivro);
+  var todosItensLivro = parsearLivroFiscal(textoLivro, notasBase);
   salvarLivrosNoArmazenamento(todosItensLivro, empresasAlvo, mesesAlvo);
 
   var itensLivro = todosItensLivro.filter(function (item) {
@@ -6643,26 +6702,17 @@ function executarConferencia() {
   var mapaPorChave = new Map();
   var mapaPorEmpNum = new Map();
   var mapaPorNum = new Map();
-  var mapaPorDataCfopValor = new Map();
 
   notasBase.forEach(function (n) {
     var emp = String(n.empresa || "").trim().toUpperCase();
     var ch = String(n.chave || "").replace(/\D/g, "");
     var num = normalizarNumeroNotaCanonica(n.numero);
-    var cf = String(n.cfop || "").replace(/\D/g, "");
-    var dt = String(n.data || "").trim();
-    var vl = parsearValorMoedaSeguro(n.valor).toFixed(2);
 
     if (ch && !mapaPorChave.has(ch)) mapaPorChave.set(ch, n);
     if (emp && num && !mapaPorEmpNum.has(emp + "::" + num)) mapaPorEmpNum.set(emp + "::" + num, n);
     if (num) {
       if (!mapaPorNum.has(num)) mapaPorNum.set(num, []);
       mapaPorNum.get(num).push(n);
-    }
-    if (dt && cf && Number(vl) > 0) {
-      var kDcv = dt + "::" + cf + "::" + vl;
-      if (!mapaPorDataCfopValor.has(kDcv)) mapaPorDataCfopValor.set(kDcv, []);
-      mapaPorDataCfopValor.get(kDcv).push(n);
     }
   });
 
@@ -6673,9 +6723,6 @@ function executarConferencia() {
     var item = itensLivro[i];
     var chItem = String(item.chave || "").replace(/\D/g, "");
     var numItem = normalizarNumeroNotaCanonica(item.numero);
-    var cfItem = String(item.cfop || "").replace(/\D/g, "");
-    var dtItem = String(item.data || "").trim();
-    var vlItem = parsearValorMoedaSeguro(item.valor).toFixed(2);
     var empItem = String(item.empresa || (empresasAlvo.size === 1 ? Array.from(empresasAlvo)[0] : "")).trim().toUpperCase();
 
     var match = null;
@@ -6690,13 +6737,6 @@ function executarConferencia() {
         var bateData = item.data && cand.data && String(cand.data).slice(0, 10) === String(item.data).slice(0, 10);
         return bateValor || bateData;
       }) || candidatas[0] || null;
-    }
-
-    // Fallback por Data + CFOP + Valor quando o número no fim da linha do PDF vier com prefixo colado
-    if (!match && dtItem && cfItem && Number(vlItem) > 0) {
-      var kDcv2 = dtItem + "::" + cfItem + "::" + vlItem;
-      var candsDcv = mapaPorDataCfopValor.get(kDcv2) || [];
-      match = candsDcv.find(function (c) { return !usadasPlanilha.has(c); }) || null;
     }
 
     if (match) {
@@ -6779,7 +6819,7 @@ function executarConferencia() {
   atualizarResumoComparativoConferencia(notasBase);
   renderizarResultadoConferencia();
   mostrarAlerta(
-    "Conferência blindada concluída: " + resultados.length + " registro(s) (" + notasBase.length + " na planilha e " + itensLivro.length + " no livro).",
+    "Conferência concluída: " + resultados.length + " registro(s) (" + notasBase.length + " na planilha e " + itensLivro.length + " no livro).",
     "success"
   );
 }
