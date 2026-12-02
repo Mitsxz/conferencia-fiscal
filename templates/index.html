@@ -6376,10 +6376,12 @@ function parsearLivroFiscal(texto) {
     .replace(/\r/g, "")
     .replace(/\u00A0/g, " ");
 
-  // Separa notas que vieram na mesma linha após extração do PDF (ex.: "01/10/2026 Nota ...")
+  // Segmenta lançamentos mesmo quando "Nota 1" ou "NF de" vem colado logo após a data DD/MM/AAAA
   var textoSegmentado = textoLimpo.replace(
-    /(\s+)(\d{2}\/\d{2}\/\d{4}\s+(?:Nota(?:\s+\d+)?|NF(?:\s+de)?)\b)/gi,
-    "\n$2"
+    /(\s*)(\d{2}\/\d{2}\/\d{4}\s*(?:Nota(?:\s+\d+)?|NF(?:\s+de)?)\b)/gi,
+    function (match, sp, token) {
+      return (sp ? "\n" : "\n") + token;
+    }
   );
 
   var linhas = textoSegmentado
@@ -6390,6 +6392,7 @@ function parsearLivroFiscal(texto) {
   var empresasArr = Array.from(estado.empresasSelecionadas || []);
   var empresaPadraoSelecao = empresasArr.length === 1 ? String(empresasArr[0]).toUpperCase() : "";
   var candidatasEmp = estado.empresas.length > 0 ? estado.empresas : EMPRESAS_GRUPO_CONHECIDAS;
+  var ufsRe = "(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO)";
 
   var itens = [];
   var chavesVistas = new Set();
@@ -6433,40 +6436,46 @@ function parsearLivroFiscal(texto) {
     var valorNum = 0;
     var cfopExtraido = "";
 
-    // Layout padrão Livro de Entradas P1:
-    // DD/MM/AAAA Nota [serie] [codEmit] DD/MM/AAAA UF VALOR_CONTABIL CFOP ... NUMERO_NOTA ...
-    var mP1 = linha.match(
-      /^(\d{2}\/\d{2}\/\d{4})\s+(?:Nota(?:\s+\d+)?|NF(?:\s+de)?)\s+(?:\d+\s+)?(?:\d{2,4}\s+)?(?:\d{2}\/\d{2}\/\d{4}\s+)?(?:[A-Z]{2}\s+)?(\d{1,3}(?:\.\d{3})*,\d{2})\s+([123567][.\-]\d{3})\b(.*)$/i
+    // Layout Registro de Entradas Modelo P1 (com ou sem espaço após data / com IPI antes da data de emissão):
+    // Ex.: 01/10/2026Nota 1 01301/10/2026 DF 92.001,00 1-918  2 92.000,002560
+    // Ex.: 01/10/2026Nota 1 4,00 168,0003630/09/2026 SP 4.536,00 2-102  1 4.200,0023060
+    var reP1 = new RegExp(
+      "^(\\d{2}\/\\d{2}\/\\d{4})\\s*(?:Nota(?:\\s*\\d+)?|NF(?:\\s*de)?)\\s+(.*?)(\\d{2}\/\\d{2}\/\\d{4})\\s+" +
+      ufsRe + "\\s+(\\d{1,3}(?:\\.\\d{3})*,\\d{2})(.*)$",
+      "i"
     );
+    var mP1 = linha.match(reP1);
 
     if (mP1) {
       dataStr = mP1[1];
-      valorNum = parsearValorMoedaSeguro(mP1[2]);
-      cfopExtraido = String(mP1[3] || "").replace(/\D/g, "");
+      valorNum = parsearValorMoedaSeguro(mP1[3]);
+      var sufixo = String(mP1[4] || "").trim();
 
-      var aposCfop = String(mP1[4] || "")
-        .replace(/\s+[1234]\s+\d{1,3}(?:\.\d{3})*,\d{2}\s+\d{1,3}(?:\.\d{3})*,\d{2}\s+\d{1,3}(?:\.\d{3})*,\d{2}\b.*$/i, "")
-        .trim();
+      var mCfop = sufixo.match(/(?<![\d.,])([123567])[.\-](\d{3})(?![\d.,])/);
+      if (mCfop) {
+        cfopExtraido = String(mCfop[1]) + String(mCfop[2]);
+      }
 
-      var tokensApos = aposCfop.split(/\s+/);
-      for (var t = 0; t < tokensApos.length; t++) {
-        var tk = tokensApos[t];
-        if (/^\d{1,3}(?:\.\d{3})*,\d{2}$/.test(tk)) {
-          break;
-        }
-        var candNum = normalizarNumeroNotaCanonica(tk);
-        if (candNum && candNum.length >= 2) {
-          numero = candNum;
-          break;
-        }
+      // Número da nota normalmente vem grudado ao final do sufixo (ex.: ...92.000,002560 -> 2560)
+      var mFimNum = sufixo.match(/(\d{1,9})$/);
+      if (mFimNum && mFimNum[1]) {
+        numero = normalizarNumeroNotaCanonica(mFimNum[1]);
       }
     }
 
     if (!valorNum) {
       var vals = linha.match(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g) || [];
       if (vals.length > 0) {
-        valorNum = parsearValorMoedaSeguro(vals[0]);
+        // Evita pegar alíquota isolada como "4,00" quando há valor maior na linha
+        var candidatosVal = vals.map(function (v) { return parsearValorMoedaSeguro(v); }).filter(function (v) { return v > 0; });
+        if (candidatosVal.length > 0) {
+          valorNum = candidatosVal[0];
+        }
       }
+    }
+
+    if (!numero && chaves44.length > 0 && chaves44[0].length === 44) {
+      numero = normalizarNumeroNotaCanonica(chaves44[0].slice(25, 34));
     }
 
     if (!numero) {
@@ -6489,20 +6498,16 @@ function parsearLivroFiscal(texto) {
             }
           }
         } else {
-          var tokensNum = semCfop.match(/\b0*\d{2,7}\b/g) || [];
+          var tokensNum = semCfop.match(/\b0*\d{3,8}\b/g) || [];
           for (var k = 0; k < tokensNum.length; k++) {
             var nTok = normalizarNumeroNotaCanonica(tokensNum[k]);
-            if (nTok && nTok.length >= 2 && !/^(55|13|202\d|203\d)$/.test(nTok)) {
+            if (nTok && nTok.length >= 3 && !/^(202\d|203\d)$/.test(nTok)) {
               numero = nTok;
               break;
             }
           }
         }
       }
-    }
-
-    if (!numero && chaves44.length > 0 && chaves44[0].length === 44) {
-      numero = normalizarNumeroNotaCanonica(chaves44[0].slice(25, 34));
     }
 
     if (chaves44.length > 0 || numero) {
@@ -6534,6 +6539,7 @@ function parsearLivroFiscal(texto) {
 
   return itens;
 }
+
     function persistirLivrosSalvos() {
   try {
     localStorage.setItem(STORAGE_KEY_LIVROS_FISCAIS, JSON.stringify(estado.livrosSalvos || {}));
@@ -6761,6 +6767,7 @@ function executarConferencia() {
     "success"
   );
 }
+
 
 function renderizarResultadoConferencia() {
   var todos = Array.isArray(estado.resultadosConferencia) ? estado.resultadosConferencia : [];
