@@ -6771,6 +6771,69 @@ function renderizarResultadoConferencia() {
     );
   }).join("");
 }
+    function chaveLivroEmpresaMes(empresa, mesCode) {
+  var empUpper = String(empresa || "").trim().toUpperCase();
+  var mCode = String(mesCode || "").trim().padStart(2, "0");
+  if (!empUpper || !mCode || mCode === "00") return "";
+  return empUpper + "::" + mCode;
+}
+
+function atualizarResumoComparativoConferencia(notasBaseParam) {
+  var escopoNotasEl = document.getElementById("escopoTotalSomadoConferencia");
+  var qtdNotasEl = document.getElementById("qtdNotasTotalSomadoConferencia");
+  var valNotasEl = document.getElementById("valorTotalSomadoConferencia");
+  var escopoLivroEl = document.getElementById("escopoResumoLivroConferencia");
+  var conteudoLivroEl = document.getElementById("conteudoResumoLivroConferencia");
+  if (!escopoNotasEl || !qtdNotasEl || !valNotasEl || !escopoLivroEl || !conteudoLivroEl) return;
+
+  var arrEmp = Array.from(estado.empresasSelecionadas || []);
+  var arrMes = Array.from(estado.mesesSelecionados || []);
+
+  var notasAlvo = Array.isArray(notasBaseParam) ? notasBaseParam : estado.notas.filter(function (n) {
+    if (!n.ehEntradaDestinatario) return false;
+    var emp = String(n.empresa || "").trim().toUpperCase();
+    if (arrEmp.length > 0 && arrEmp.indexOf(emp) === -1) return false;
+    if (arrMes.length > 0) {
+      var mNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
+      if (mNota && arrMes.indexOf(mNota) === -1) return false;
+    }
+    return true;
+  });
+
+  var somaNotas = notasAlvo.reduce(function (acc, n) { return acc + Number(n.valor || 0); }, 0);
+  var rotEmp = arrEmp.length === 1 ? arrEmp[0] : (arrEmp.length > 1 ? (arrEmp.length + " empresas") : "Nenhuma empresa");
+  var rotMes = arrMes.length > 0 ? arrMes.join(", ") : "Todos os meses";
+  escopoNotasEl.textContent = rotEmp + " • Mês(es): " + rotMes;
+  qtdNotasEl.textContent = notasAlvo.length + " nota(s)";
+  valNotasEl.textContent = formatarMoeda(somaNotas);
+
+  if (arrEmp.length === 1 && arrMes.length >= 1) {
+    var empUnica = arrEmp[0];
+    var qtdLivro = 0;
+    var valorLivro = 0;
+    var achouAlgum = false;
+    arrMes.forEach(function (mc) {
+      var chave = chaveLivroEmpresaMes(empUnica, mc);
+      var liv = chave ? estado.livrosSalvos[chave] : null;
+      if (liv) {
+        achouAlgum = true;
+        qtdLivro += Number(liv.quantidade || 0);
+        valorLivro += Number(liv.valorTotal || 0);
+      }
+    });
+    escopoLivroEl.textContent = empUnica + " • Mês(es): " + arrMes.join(", ");
+    if (achouAlgum) {
+      conteudoLivroEl.innerHTML =
+        '<span class="text-xs font-bold text-[#9a2b15]">' + escapeHtml(String(qtdLivro)) + ' nota(s) no livro</span>' +
+        '<span class="text-lg font-extrabold text-[#6e1c0c] font-mono">' + escapeHtml(formatarMoeda(valorLivro)) + '</span>';
+    } else {
+      conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponivel</span>';
+    }
+  } else {
+    escopoLivroEl.textContent = arrEmp.length === 1 ? (arrEmp[0] + " • Selecione o mês") : "Selecione 1 empresa para ver o livro";
+    conteudoLivroEl.innerHTML = '<span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>';
+  }
+}
 
     function exportarCsvConferencia() {
       var lista = estado.resultadosConferencia;
