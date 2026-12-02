@@ -8,6 +8,7 @@ import base64
 import datetime
 import unicodedata
 import urllib.request
+from collections import defaultdict
 from flask import Flask, render_template, request, jsonify
 import openpyxl
 from pypdf import PdfReader
@@ -30,14 +31,17 @@ def normalizar_texto(txt):
 def limpar_numero_nota(val):
     if val is None:
         return ""
-    if isinstance(val, float) and val.is_integer():
-        s = str(int(val))
-    else:
-        s = str(val).strip()
-        if re.fullmatch(r"\d+\.0+", s):
-            s = s.split(".")[0]
+    if isinstance(val, (int, float)):
+        if isinstance(val, float) and val.is_integer():
+            return str(int(val))
+        return str(int(val))
+    s = str(val).strip()
+    if not s or s == "-":
+        return ""
+    if re.fullmatch(r"\d+\.0+", s):
+        s = s.split(".")[0]
     digits = re.sub(r"\D", "", s).lstrip("0")
-    return digits or "0"
+    return digits
 
 
 def limpar_cfop(val):
@@ -60,20 +64,31 @@ def parse_valor_br(val):
     s = str(val).strip()
     if not s or s == "-":
         return 0.0
-    # Se for uma sequência numérica gigante sem vírgula/ponto (ex.: chave de acesso de 44 dígitos), ignora
+
+    # Ignora chaves de acesso (ex.: 44 dígitos sem separador decimal)
     apenas_digitos = re.sub(r"\D", "", s)
     if "," not in s and "." not in s and len(apenas_digitos) >= 12:
         return 0.0
+
     s = re.sub(r"[^\d,.-]", "", s)
     if not s:
         return 0.0
+
+    # Trata tanto formato BR (1.234,56) quanto US (1,234.56)
     if "," in s and "." in s:
         if s.rfind(",") > s.rfind("."):
             s = s.replace(".", "").replace(",", ".")
         else:
             s = s.replace(",", "")
     elif "," in s:
-        s = s.replace(".", "").replace(",", ".")
+        if re.search(r",\d{2}$", s):
+            s = s.replace(".", "").replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif "." in s:
+        if not re.search(r"\.\d{2}$", s):
+            s = s.replace(".", "")
+
     try:
         num = round(float(s), 2)
         return 0.0 if abs(num) > 100_000_000 else num
@@ -111,11 +126,28 @@ def extrair_cnpj_e_empresa(texto):
     empresa_det = ""
     for linha in texto.splitlines()[:30]:
         l_norm = normalizar_texto(linha)
-        if any(k in l_norm for k in ["LTDA", "EIRELI", "S/A", "S.A", "ME", "EPP", "COMERCIO", "INDUSTRIA", "SERVICOS", "HOSPITALAR", "MEDICO", "MEDICOS"]):
+        if any(
+            k in l_norm
+            for k in [
+                "LTDA", "EIRELI", "S/A", "S.A", "ME", "EPP",
+                "COMERCIO", "INDUSTRIA", "SERVICOS", "HOSPITALAR", "MEDICO", "MEDICOS"
+            ]
+        ):
             empresa_det = l_norm
             break
 
     return cnpj_limpo, cnpj_fmt, empresa_det
+
+
+def extrair_chave_e_numero(row):
+    for cell in row:
+        if cell is None:
+            continue
+        digits = re.sub(r"\D", "", str(cell))
+        if len(digits) == 44:
+            num_chave = digits[25:34].lstrip("0")
+            return digits, num_chave
+    return "", ""
 
 
 # ==============================================================================
@@ -151,18 +183,17 @@ def processar_pdf_livro(file_bytes, modo_operacao="notas"):
                             })
             continue
 
-        data_atual = "-"
         for linha in txt.splitlines():
             l_clean = re.sub(r"\s+", " ", linha).strip()
             if not l_clean:
                 continue
 
             l_up = normalizar_texto(l_clean)
-            if l_up.startswith("OBS") or any(p in l_up for p in ["TOTAL", "SUBTOTAL", "TRANSPORTE", "RESUMO", "PAGINA", "FOLHA"]):
+            if l_up.startswith("OBS") or any(
+                p in l_up for p in ["TOTAL", "SUBTOTAL", "TRANSPORTE", "RESUMO", "PAGINA", "FOLHA"]
+            ):
                 continue
 
-            # Ex.: 01/10/2026Nota 1 01301/10/2026 DF 92.001,00 1-918  2 92.000,002560
-            # ou  01/10/2026Nota 1 4,00 168,0003630/09/2026 SP 4.536,00 2-102  1 4.200,0023060
             m_linha = re.match(
                 rf"^(\d{{2}}/\d{{2}}/\d{{4}})\s*(Nota\s*1|NF\s*de)\s+(.*?)"
                 rf"(\d{{2}}/\d{{2}}/\d{{4}})\s+({ufs})\s+([\d.]+,\d{{2}})(.*)$",
@@ -172,17 +203,14 @@ def processar_pdf_livro(file_bytes, modo_operacao="notas"):
 
             if m_linha:
                 dt_entrada, _, prefixo, dt_emissao, uf, val_cont_str, sufixo = m_linha.groups()
-                data_atual = dt_entrada
                 val_contabil = parse_valor_br(val_cont_str)
 
                 m_cfop = re.search(r"(?<![\d.,])([123567])[.\-](\d{3})(?![\d.,])", sufixo)
                 cfop = limpar_cfop(m_cfop.group(0)) if m_cfop else ""
 
-                # O número da nota costuma vir ao final do sufixo (ex.: ...4.200,0023060 -> 23060)
                 m_fim = re.search(r"(\d{1,9})$", sufixo.strip())
                 nota = m_fim.group(1).lstrip("0") if m_fim else ""
 
-                # Fallback caso não haja número colado no fim do sufixo
                 if not nota:
                     nums_prefixo = re.findall(r"\d+", prefixo)
                     nota = (nums_prefixo[-1] if nums_prefixo else "").lstrip("0")
@@ -208,7 +236,7 @@ def processar_pdf_livro(file_bytes, modo_operacao="notas"):
 
 
 # ==============================================================================
-# EXTRAÇÃO DE PLANILHA (.XLSX, .CSV, .ODS) SEM PANDAS (OPENPYXL PURO)
+# EXTRAÇÃO DE PLANILHA (.XLSX, .CSV, .ODS)
 # ==============================================================================
 def encontrar_cabecalho_linhas(linhas):
     palavras_chave = [
@@ -222,7 +250,10 @@ def encontrar_cabecalho_linhas(linhas):
         vals = [normalizar_texto(v) for v in linhas[idx] if v is not None and str(v).strip() != ""]
         if not vals:
             continue
-        score = sum(1 for v in vals if any(re.search(r"\b" + re.escape(k) + r"\b", v) or k in v for k in palavras_chave))
+        score = sum(
+            1 for v in vals
+            if any(re.search(r"\b" + re.escape(k) + r"\b", v) or k in v for k in palavras_chave)
+        )
         if score > melhor_score:
             melhor_score = score
             melhor_idx = idx
@@ -242,18 +273,27 @@ def mapear_indices_colunas(headers):
         if not cn:
             continue
 
-        if idx_nota is None and any(k in cn for k in ["NOTA", "NFE", "NF-E", "NUM DOC", "N DOC", "NUMERO", "DOCUMENTO", "DOC"]):
+        if idx_nota is None and any(
+            k in cn for k in ["NOTA", "NFE", "NF-E", "NUM DOC", "N DOC", "NUMERO", "DOCUMENTO", "DOC"]
+        ):
             if not any(x in cn for x in ["CHAVE", "SERIE", "DATA", "DT", "VALOR", "VLR", "CFOP"]):
                 idx_nota = i
 
         if idx_cfop is None and "CFOP" in cn:
             idx_cfop = i
 
-        if idx_valor is None and any(k in cn for k in ["VALOR CONTABIL", "VLR CONTABIL", "VALOR TOTAL", "VLR TOTAL", "TOTAL NF", "VALOR NF", "VALOR DOCUMENTO", "VLR DOC", "VALOR", "VLR"]):
+        if idx_valor is None and any(
+            k in cn for k in [
+                "VALOR CONTABIL", "VLR CONTABIL", "VALOR TOTAL", "VLR TOTAL",
+                "TOTAL NF", "VALOR NF", "VALOR DOCUMENTO", "VLR DOC", "VALOR", "VLR"
+            ]
+        ):
             if not any(x in cn for x in ["ICMS", "IPI", "PIS", "COFINS", "BASE", "DESCONTO", "FRETE", "UNIT"]):
                 idx_valor = i
 
-        if idx_data is None and any(k in cn for k in ["DATA ENTRADA", "DT ENTRADA", "DT. ENTRADA", "ENTRADA", "LANCAMENTO", "DATA", "DT"]):
+        if idx_data is None and any(
+            k in cn for k in ["DATA ENTRADA", "DT ENTRADA", "DT. ENTRADA", "ENTRADA", "LANCAMENTO", "DATA", "DT"]
+        ):
             if "EMISSAO" not in cn:
                 idx_data = i
 
@@ -317,23 +357,30 @@ def ler_todas_abas_linhas(file_bytes, filename):
     return abas
 
 
-def processar_planilha_bytes(file_bytes, filename, modo_operacao="notas"):
+def processar_planilha_bytes(file_bytes, filename, modo_operacao="notas", aba_alvo=None):
     abas = ler_todas_abas_linhas(file_bytes, filename)
     registros = []
     texto_cab = ""
     abas_info = []
 
     for sheet_name, linhas in abas.items():
+        if aba_alvo and sheet_name.strip().upper() != aba_alvo.strip().upper():
+            continue
         if not linhas:
             continue
 
         idx_cab = encontrar_cabecalho_linhas(linhas)
         for r in range(idx_cab):
-            linha_txt = " ".join(str(x) for x in linhas[r] if x is not None and str(x).strip() != "").strip()
+            linha_txt = " ".join(
+                str(x) for x in linhas[r] if x is not None and str(x).strip() != ""
+            ).strip()
             if linha_txt:
                 texto_cab += linha_txt + "\n"
 
-        headers = [str(x).strip() if x is not None else f"COL_{i}" for i, x in enumerate(linhas[idx_cab])]
+        headers = [
+            str(x).strip() if x is not None else f"COL_{i}"
+            for i, x in enumerate(linhas[idx_cab])
+        ]
         idx_nota, idx_cfop, idx_valor, idx_data, idx_emissao = mapear_indices_colunas(headers)
 
         antes_qtd = len(registros)
@@ -351,6 +398,10 @@ def processar_planilha_bytes(file_bytes, filename, modo_operacao="notas"):
                 nota_str = limpar_numero_nota(pegar(idx_nota)) if idx_nota is not None else "RESUMO"
                 data_str = formatar_data_str(pegar(idx_data)) if idx_data is not None else "-"
                 emissao_str = formatar_data_str(pegar(idx_emissao)) if idx_emissao is not None else data_str
+                chave_44, num_da_chave = extrair_chave_e_numero(row)
+
+                if not nota_str and num_da_chave:
+                    nota_str = num_da_chave
 
                 linha_concat = " ".join(normalizar_texto(v) for v in row if v is not None)
                 if any(t in linha_concat for t in ["TOTAL GERAL", "SUBTOTAL", "TOTAIS"]):
@@ -364,17 +415,21 @@ def processar_planilha_bytes(file_bytes, filename, modo_operacao="notas"):
                         "data_emissao": emissao_str,
                         "nota": "RESUMO",
                         "cfop": cfop_str,
-                        "valor": val_num
+                        "valor": val_num,
+                        "chave": chave_44,
+                        "aba": sheet_name
                     })
                 else:
-                    if not nota_str or nota_str == "0":
+                    if not nota_str:
                         continue
                     registros.append({
                         "data": data_str,
                         "data_emissao": emissao_str,
                         "nota": nota_str,
                         "cfop": cfop_str,
-                        "valor": val_num
+                        "valor": val_num,
+                        "chave": chave_44,
+                        "aba": sheet_name
                     })
 
         abas_info.append({
@@ -401,6 +456,47 @@ def processar_planilha_bytes(file_bytes, filename, modo_operacao="notas"):
     }
 
 
+def cruzar_planilha_e_livro(regs_planilha, regs_livro):
+    """Cruza por (data, valor) mantendo o controle de quantidades e exibindo diferenças."""
+    mapa_plan = defaultdict(list)
+    for r in regs_planilha:
+        chave = (formatar_data_str(r.get("data")), round(float(r.get("valor", 0.0)), 2))
+        mapa_plan[chave].append(r)
+
+    mapa_livro = defaultdict(list)
+    for r in regs_livro:
+        chave = (formatar_data_str(r.get("data")), round(float(r.get("valor", 0.0)), 2))
+        mapa_livro[chave].append(r)
+
+    todas_chaves = sorted(set(mapa_plan.keys()) | set(mapa_livro.keys()))
+    resultado = []
+
+    for data_str, val in todas_chaves:
+        p_itens = mapa_plan[(data_str, val)]
+        l_itens = mapa_livro[(data_str, val)]
+
+        if p_itens and l_itens:
+            status = "CONCILIADO" if len(p_itens) == len(l_itens) else "QTD_DIFERENTE"
+        elif p_itens:
+            status = "SO_NA_PLANILHA"
+        else:
+            status = "SO_NO_LIVRO"
+
+        resultado.append({
+            "data": data_str,
+            "valor": val,
+            "qtd_planilha": len(p_itens),
+            "qtd_livro": len(l_itens),
+            "notas_planilha": [x.get("nota", "") for x in p_itens],
+            "cfops_planilha": [x.get("cfop", "") for x in p_itens],
+            "cfops_livro": [x.get("cfop", "") for x in l_itens],
+            "chaves": [x.get("chave", "") for x in p_itens if x.get("chave")],
+            "status": status
+        })
+
+    return resultado
+
+
 # ==============================================================================
 # ROTAS FLASK
 # ==============================================================================
@@ -416,6 +512,7 @@ def api_extrair():
 
     arquivo = request.files["arquivo"]
     modo = request.form.get("modo_operacao", "notas")
+    aba_alvo = request.form.get("aba") or None
     nome = arquivo.filename or ""
     ext = os.path.splitext(nome.lower())[1]
 
@@ -424,13 +521,27 @@ def api_extrair():
         if ext == ".pdf":
             resultado = processar_pdf_livro(file_bytes, modo)
         elif ext in (".xlsx", ".xlsm", ".csv", ".ods"):
-            resultado = processar_planilha_bytes(file_bytes, nome, modo)
+            resultado = processar_planilha_bytes(file_bytes, nome, modo, aba_alvo=aba_alvo)
         else:
             return jsonify({"sucesso": False, "erro": f"Formato não suportado: {ext}"}), 400
 
         return jsonify(resultado)
     except Exception as e:
         return jsonify({"sucesso": False, "erro": f"Erro ao processar {nome}: {str(e)}"}), 500
+
+
+@app.route("/api/cruzar", methods=["POST"])
+def api_cruzar():
+    body = request.get_json(silent=True) or {}
+    regs_planilha = body.get("registros_planilha", [])
+    regs_livro = body.get("registros_livro", [])
+
+    cruzamento = cruzar_planilha_e_livro(regs_planilha, regs_livro)
+    return jsonify({
+        "sucesso": True,
+        "total_linhas": len(cruzamento),
+        "cruzamento": cruzamento
+    })
 
 
 def _chamar_apps_script(payload_dict, timeout=45):
@@ -474,6 +585,7 @@ def api_drive_extrair_planilha():
     nome = body.get("nome", "planilha_drive.xlsx")
     mime_type = body.get("mimeType", "")
     modo = body.get("modo_operacao", "notas")
+    aba_alvo = body.get("aba") or None
 
     if not file_id:
         return jsonify({"sucesso": False, "erro": "fileId não informado."}), 400
@@ -493,7 +605,7 @@ def api_drive_extrair_planilha():
         ext = dados.get("ext", ".xlsx")
         nome_final = nome if nome.lower().endswith((".xlsx", ".xlsm", ".csv", ".ods")) else (nome + ext)
 
-        resultado = processar_planilha_bytes(raw_bytes, nome_final, modo)
+        resultado = processar_planilha_bytes(raw_bytes, nome_final, modo, aba_alvo=aba_alvo)
         return jsonify(resultado)
     except Exception as e:
         return jsonify({"sucesso": False, "erro": f"Erro ao processar planilha do Drive: {str(e)}"}), 500
