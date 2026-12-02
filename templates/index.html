@@ -105,15 +105,19 @@
     }
   </script>
   <style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
     body {
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: linear-gradient(180deg, #dbe6e4 0%, #e7efee 48%, #d6e3e1 100%);
       background-attachment: fixed;
       color: #0f172a;
     }
     .header-pika {
-      background: linear-gradient(90deg, #064e46 0%, #0d7a6f 35%, #128c7e 52%, #c9401e 82%, #e04819 100%);
-      box-shadow: 0 10px 28px -6px rgba(6, 58, 52, 0.42);
+      background: linear-gradient(90deg, #043832 0%, #064e46 50%, #0d7a6f 100%);
+      box-shadow: 0 10px 28px -6px rgba(4, 56, 50, 0.42);
     }
     .surface-card {
       background-color: #ffffff;
@@ -121,7 +125,7 @@
       box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
     }
     .table-wrap {
-      max-height: 74vh;
+      max-height: 72vh;
       overflow-y: auto;
       overflow-x: auto;
       position: relative;
@@ -139,8 +143,36 @@
       border-bottom: 2px solid #cbd5e1;
       box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
     }
+    .table-wrap thead th.th-sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .table-wrap thead th.th-sortable:hover {
+      background-color: #cbd5e1 !important;
+      color: #043832;
+    }
     .table-wrap tbody td {
       border-bottom: 1px solid #e2e8f0;
+    }
+    .card-metrica-interativo {
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .card-metrica-interativo:hover {
+      transform: translateY(-1px);
+    }
+    .dropzone-upload {
+      border: 2px dashed #cbd5e1;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .dropzone-upload.arrastando {
+      border-color: #0d7369;
+      background-color: #f0fdfa !important;
+    }
+    tr.linha-foco-teclado > td {
+      box-shadow: inset 0 2px 0 #0d7369, inset 0 -2px 0 #0d7369;
+      background-color: rgba(204, 251, 241, 0.55);
     }
   </style>
 </head>
@@ -301,36 +333,36 @@
 
   <!-- Cabeçalho com Identidade Visual SurgiLog (Verde- Petróleo & Laranja-Coral) -->
   <header class="header-pika border-b border-teal-400/25 sticky top-0 z-40">
-    <div class="max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex flex-wrap sm:flex-nowrap items-center gap-4">
-        <div class="h-14 sm:h-16 w-[220px] sm:w-[275px] md:w-[310px] flex items-center justify-center shrink-0">
+    <div class="max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-3.5">
+        <div class="h-10 flex items-center justify-center shrink-0">
           <img
             src="static/logo2.png"
             alt="Logo"
-            class="w-full h-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+            class="h-10 w-auto object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
             onerror="if(window.SURGILOG_LOGO_DATA_URI && this.src !== window.SURGILOG_LOGO_DATA_URI){this.src=window.SURGILOG_LOGO_DATA_URI;}else{this.style.display='none';document.getElementById('headerLogoFallback').style.display='flex';}"
           />
-          <span id="headerLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-teal-200 font-extrabold text-lg tracking-wide">
+          <span id="headerLogoFallback" style="display:none;" class="h-10 px-2 items-center justify-center text-teal-200 font-extrabold text-lg tracking-wide">
             SurgiLog
           </span>
         </div>
         <div class="border-l border-white/20 pl-3.5">
-          <h1 id="tituloSetorHeader" class="text-base sm:text-lg font-extrabold text-white tracking-tight leading-tight drop-shadow-sm">
-            Controle Fiscal &amp; Conferência com Livro Fiscal
+          <h1 id="tituloSetorHeader" class="text-sm sm:text-base font-extrabold text-white tracking-tight leading-tight drop-shadow-sm">
+            Controle Fiscal & Conferência com Livro Fiscal
           </h1>
-          <p id="statusConexaoTexto" class="text-xs text-teal-100/90 font-medium mt-0.5">
+          <p id="statusConexaoTexto" class="text-[11px] text-teal-100/90 font-medium mt-0.5">
             Link da planilha configurado por padrão • Conectando...
           </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="inline-flex items-center rounded-xl bg-slate-950/55 p-1 border border-white/20 shadow-inner mr-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center rounded-xl bg-slate-950/45 p-1 border border-white/15 shadow-inner mr-1">
           <button
             id="btnSetorFiscal"
             type="button"
             onclick="selecionarSetor('fiscal')"
-            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide transition cursor-pointer bg-white text-[#064e46] shadow-sm"
+            class="px-3 py-1 rounded-lg text-xs font-extrabold tracking-wide transition cursor-pointer bg-white text-[#064e46] shadow-sm"
           >
             FISCAL
           </button>
@@ -338,7 +370,7 @@
             id="btnSetorContabil"
             type="button"
             onclick="selecionarSetor('contabil')"
-            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold tracking-wide transition cursor-pointer text-white/85 hover:text-white"
+            class="px-3 py-1 rounded-lg text-xs font-bold tracking-wide transition cursor-pointer text-white/85 hover:text-white"
           >
             CONTÁBIL
           </button>
@@ -348,26 +380,27 @@
           type="button"
           onclick="editarMeuNomeExibicao()"
           title="Clique para editar seu nome de exibição"
-          class="hidden px-2.5 py-1.5 rounded-lg bg-slate-950/45 hover:bg-slate-950/70 border border-white/15 text-xs font-semibold text-teal-200 transition cursor-pointer"
-        ></button>   <button
+          class="hidden px-2.5 py-1.5 rounded-lg bg-slate-950/40 hover:bg-slate-950/65 border border-white/15 text-xs font-semibold text-teal-100 transition cursor-pointer"
+        ></button>
+        <button
           id="btnAtualizarDados"
           type="button"
-          class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-white/25 bg-white/15 hover:bg-white/25 text-white backdrop-blur-sm shadow-sm transition cursor-pointer"
+          class="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#ff7a59] hover:bg-[#e86646] text-white shadow-sm transition cursor-pointer"
         >
           Atualizar Planilha
         </button>
         <button
           id="btnAbrirFonteDados"
           type="button"
-          class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-950/75 hover:bg-slate-950 text-white border border-teal-300/40 shadow-md transition cursor-pointer"
+          class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 transition cursor-pointer"
         >
-          Fonte de Dados / Apps Script
+          Fonte de Dados
         </button>
         <button
           id="btnSairConta"
           type="button"
           onclick="encerrarSessaoUsuario()"
-          class="hidden px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-rose-600/85 hover:bg-rose-600 text-white border border-rose-300/30 shadow-sm transition cursor-pointer"
+          class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-950/55 hover:bg-rose-600 text-rose-100 hover:text-white border border-white/15 hover:border-rose-400 transition cursor-pointer"
         >
           Sair
         </button>
@@ -518,29 +551,29 @@
 
     <!-- ABA 1: NOTAS DE ENTRADA DA PLANILHA -->
     <section id="abaNotas" class="space-y-5">
-      <!-- Cards de Resumo -->
+      <!-- Cards de Resumo Clicáveis -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="surface-card rounded-xl border-l-4 border-l-[#0d7369] p-4">
+        <div id="cardNotasTotal" onclick="filtrarPorCardNotas('TODOS')" title="Clique para exibir todas as notas" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Notas de Entrada Exibidas</div>
-          <div id="metricTotalNotas" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          <div id="metricTotalNotas" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-emerald-500 p-4">
+        <div id="cardNotasComDrive" onclick="filtrarPorCardNotas('COM_LINK')" title="Clique para filtrar notas Com Link no Drive" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-emerald-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Com Link no Drive</div>
-          <div id="metricComDrive" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+          <div id="metricComDrive" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-amber-500 p-4">
+        <div id="cardNotasSemDrive" onclick="filtrarPorCardNotas('SEM_LINK')" title="Clique para filtrar notas Sem Link no Drive" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-amber-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sem Link no Drive</div>
-          <div id="metricSemDrive" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+          <div id="metricSemDrive" class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-[#c9381c] p-4">
+        <div id="cardNotasValor" onclick="alternarOrdenacaoTabela('notas', 'valor')" title="Clique para ordenar por Valor" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#c9381c] p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Valor Total de Entrada</div>
-          <div id="metricValorNotas" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</div>
+          <div id="metricValorNotas" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">R$ 0,00</div>
         </div>
       </div>
 
-      <!-- Filtros da Aba 1 -->
+      <!-- Filtros Unificados da Aba 1 -->
       <div class="surface-card rounded-xl p-4 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div class="md:col-span-2">
             <label for="filtroBuscaNotas" class="block text-xs font-semibold text-slate-600 mb-1">
               Buscar por CFOP, Número da Nota, Chave de Acesso (44 dígitos), Emitente ou Status
@@ -565,34 +598,23 @@
           </div>
           <div>
             <label for="filtroStatusFiscalNotas" class="block text-xs font-semibold text-slate-600 mb-1">
-              Status Fiscal
+              Status Fiscal &amp; Drive
             </label>
             <select
               id="filtroStatusFiscalNotas"
               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
               <option value="TODOS">Todos os status</option>
-              <option value="VERDE">🟢 Localizadas / Conferidas (Todas)</option>
-              <option value="VERDE_DRIVE">🟢 Com Link no Drive</option>
-              <option value="VERDE_PLANILHA">🟢 Conferida na Planilha (Sem link)</option>
-              <option value="AMARELO">🟡 Achou E-mail / Pendente</option>
-              <option value="VERMELHO_NAO_LOC">🔴 Não Localizada / Consulta DANFE</option>
-              <option value="VERMELHO_DESC">🔴 Desconsiderada</option>
-              <option value="VERMELHO">🔴 Todos em Vermelho</option>
-              <option value="BRANCO">⚪ Não definido</option>
-            </select>
-          </div>
-          <div>
-            <label for="filtroDriveNotas" class="block text-xs font-semibold text-slate-600 mb-1">
-              Status no Drive
-            </label>
-            <select
-              id="filtroDriveNotas"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
-            >
-              <option value="TODAS">Todas</option>
-              <option value="COM_LINK">Com link no Drive</option>
-              <option value="SEM_LINK">Sem link no Drive</option>
+              <option value="COM_LINK">Com Link no Drive (Todas)</option>
+              <option value="SEM_LINK">Sem Link no Drive (Todas)</option>
+              <option value="VERDE">Localizadas / Conferidas (Todas)</option>
+              <option value="VERDE_DRIVE">Localizada com Link no Drive</option>
+              <option value="VERDE_PLANILHA">Conferida na Planilha (Sem link)</option>
+              <option value="AMARELO">Achou E-mail / Pendente</option>
+              <option value="VERMELHO_NAO_LOC">Não Localizada / Consulta DANFE</option>
+              <option value="VERMELHO_DESC">Desconsiderada</option>
+              <option value="VERMELHO">Todos em Vermelho</option>
+              <option value="BRANCO">Não definido</option>
             </select>
           </div>
         </div>
@@ -641,45 +663,26 @@
 
       <!-- Tabela de Notas da Planilha -->
       <div class="surface-card rounded-xl overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white">
-          <div class="flex flex-wrap items-center gap-3">
-            <span id="contadorResultadosNotas" class="text-xs font-semibold text-slate-700">
-              Exibindo 0 notas de entrada
-            </span>
-            <div class="flex items-center gap-1.5">
-              <label for="filtroRapidoStatusNotas" class="text-xs font-semibold text-slate-600">Filtrar por status:</label>
-              <select
-                id="filtroRapidoStatusNotas"
-                class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
-              >
-              <option value="TODOS">Todos os status</option>
-              <option value="VERDE">🟢 Localizadas / Conferidas (Todas)</option>
-              <option value="VERDE_DRIVE">🟢 Com Link no Drive</option>
-              <option value="VERDE_PLANILHA">🟢 Conferida na Planilha (Sem link)</option>
-              <option value="AMARELO">🟡 Achou E-mail / Pendente</option>
-              <option value="VERMELHO_NAO_LOC">🔴 Não Localizada / Consulta DANFE</option>
-              <option value="VERMELHO_DESC">🔴 Desconsiderada</option>
-              <option value="VERMELHO">🔴 Todos em Vermelho</option>
-              <option value="BRANCO">⚪ Não definido</option>
-              </select>
-            </div>
-          </div>
+        <div class="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white">
+          <span id="contadorResultadosNotas" class="text-xs font-semibold text-slate-700">
+            Exibindo 0 notas de entrada
+          </span>
           <span class="text-xs text-slate-500">
-            Exibindo somente notas de ENTRADA onde a empresa da aba é destinatária (inclui notas entre empresas do grupo)
+            Somente notas de ENTRADA onde a empresa da aba é destinatária • Clique nos títulos da tabela para ordenar
           </span>
         </div>
         <div class="table-wrap">
           <table class="min-w-full text-sm">
             <thead class="text-xs uppercase text-slate-700 font-bold">
               <tr>
-                <th class="px-3 py-3 text-left">Destinatário (Aba)</th>
-                <th class="px-3 py-3 text-left">CFOP</th>
-                <th class="px-3 py-3 text-left">Nº Nota</th>
+                <th onclick="alternarOrdenacaoTabela('notas', 'empresa')" class="th-sortable px-3 py-3 text-left">Destinatário <span data-sort-ind="notas:empresa" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('notas', 'cfop')" class="th-sortable px-3 py-3 text-left">CFOP <span data-sort-ind="notas:cfop" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('notas', 'numero')" class="th-sortable px-3 py-3 text-left">Nº Nota <span data-sort-ind="notas:numero" class="text-slate-400">↕</span></th>
                 <th class="px-3 py-3 text-left">Chave de Acesso</th>
-                <th class="px-3 py-3 text-left">Data</th>
-                <th class="px-3 py-3 text-left">Emitente / Remetente</th>
-                <th class="px-3 py-3 text-right">Valor</th>
-                <th class="px-3 py-3 text-left">Status Fiscal</th>
+                <th onclick="alternarOrdenacaoTabela('notas', 'data')" class="th-sortable px-3 py-3 text-left">Data <span data-sort-ind="notas:data" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('notas', 'parceiro')" class="th-sortable px-3 py-3 text-left">Emitente / Remetente <span data-sort-ind="notas:parceiro" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('notas', 'valor')" class="th-sortable px-3 py-3 text-right">Valor <span data-sort-ind="notas:valor" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('notas', 'statusFiscal')" class="th-sortable px-3 py-3 text-left">Status Fiscal <span data-sort-ind="notas:statusFiscal" class="text-slate-400">↕</span></th>
                 <th class="px-3 py-3 text-center">Drive</th>
               </tr>
             </thead>
@@ -735,25 +738,33 @@
             <label class="text-xs font-bold uppercase tracking-wider text-slate-700">
               3. Livro Fiscal (PDF, CSV, TXT ou Texto Colado)
             </label>
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
-                Importar PDF / CSV / TXT
-                <input
-                  id="inputArquivoLivro"
-                  type="file"
-                  accept=".pdf,.csv,.tsv,.txt,.json"
-                  class="hidden"
-                />
-              </label>
-              <button
-                id="btnCarregarExemploLivro"
-                type="button"
-                class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
-              >
-                Carregar Exemplo de Livro
-              </button>
-            </div>
+            <button
+              id="btnCarregarExemploLivro"
+              type="button"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+            >
+              Carregar Exemplo de Livro
+            </button>
           </div>
+
+          <!-- Zona Drag & Drop do Livro Fiscal -->
+          <label
+            id="dropzoneLivroFiscal"
+            class="dropzone-upload flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl bg-slate-50/80 hover:bg-slate-50 px-4 py-3 cursor-pointer"
+          >
+            <div class="text-xs text-slate-600">
+              <strong class="text-slate-800">Arraste e solte o arquivo do Livro Fiscal aqui</strong> (.pdf, .csv, .txt) ou clique para selecionar no computador
+            </div>
+            <span class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 shrink-0 shadow-2xs">
+              Escolher Arquivo
+            </span>
+            <input
+              id="inputArquivoLivro"
+              type="file"
+              accept=".pdf,.csv,.tsv,.txt,.json"
+              class="hidden"
+            />
+          </label>
 
           <div id="progressoArquivoLivro" class="hidden rounded-lg bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-800">
             Processando arquivo...
@@ -761,8 +772,8 @@
 
           <textarea
             id="textoLivroFiscal"
-            rows="6"
-            placeholder="Cole aqui o conteúdo do livro fiscal (linhas com chave de 44 dígitos, número da nota, empresa, data, valor, CSV/TSV ou texto extraído de PDF)..."
+            rows="5"
+            placeholder="Ou cole aqui o conteúdo do livro fiscal (linhas com chave de 44 dígitos, número da nota, empresa, data, valor, CSV/TSV ou texto extraído de PDF)..."
             class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-600"
           ></textarea>
 
@@ -790,45 +801,56 @@
         </div>
       </div>
 
+      <!-- Cards Clicáveis da Aba 2 -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="surface-card rounded-xl border-l-4 border-l-[#0d7369] p-4">
+        <div id="cardConfTotal" onclick="filtrarPorCardConferencia('TODOS')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Conferido</div>
-          <div id="confMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          <div id="confMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-emerald-500 p-4">
+        <div id="cardConfEmAmbos" onclick="filtrarPorCardConferencia('EM_AMBOS')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-emerald-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Em Ambos (Livro + Planilha)</div>
-          <div id="confMetricNoDrive" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+          <div id="confMetricNoDrive" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-rose-500 p-4">
+        <div id="cardConfFaltando" onclick="filtrarPorCardConferencia('FALTANDO_PLANILHA')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-rose-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Só no Livro (Faltando na Planilha)</div>
-          <div id="confMetricFaltando" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
+          <div id="confMetricFaltando" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-amber-500 p-4">
+        <div id="cardConfApenasPlanilha" onclick="filtrarPorCardConferencia('APENAS_PLANILHA')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-amber-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Só na Planilha (Não no Livro)</div>
-          <div id="confMetricApenasPlanilha" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+          <div id="confMetricApenasPlanilha" class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">0</div>
         </div>
       </div>
 
-      <!-- Barra Comparativa na Aba 2: Resumo Valor das Notas × Resumo Livro Fiscal (Empresa e Meses Selecionados) -->
-      <div id="barraResumoComparativoConferencia" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div class="rounded-xl border border-teal-300 bg-gradient-to-r from-teal-50 via-emerald-50/70 to-teal-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-[#0d7369] text-white">Resumo Valor das Notas</span>
-            <span id="escopoTotalSomadoConferencia" class="text-xs font-semibold text-slate-700">Selecione empresa e mês</span>
+      <!-- Barra Comparativa na Aba 2 com 3º Bloco de Diferença (Δ R$) -->
+      <div id="barraResumoComparativoConferencia" class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div class="rounded-xl border border-teal-300 bg-gradient-to-r from-teal-50 via-emerald-50/70 to-teal-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#0d7369] text-white">Resumo Valor das Notas</span>
+            <span id="escopoTotalSomadoConferencia" class="block text-xs font-semibold text-slate-700 mt-1">Selecione empresa e mês</span>
           </div>
-          <div class="flex items-center gap-4">
-            <span id="qtdNotasTotalSomadoConferencia" class="text-xs font-bold text-slate-600">0 nota(s)</span>
-            <span id="valorTotalSomadoConferencia" class="text-lg font-extrabold text-[#063f3a] font-mono">R$ 0,00</span>
+          <div class="text-right">
+            <span id="qtdNotasTotalSomadoConferencia" class="block text-xs font-bold text-slate-600 tabular-nums">0 nota(s)</span>
+            <span id="valorTotalSomadoConferencia" class="text-lg font-extrabold text-[#063f3a] font-mono tabular-nums">R$ 0,00</span>
           </div>
         </div>
 
-        <div class="rounded-xl border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50/60 to-orange-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-[#c9381c] text-white">Resumo Livro Fiscal</span>
-            <span id="escopoResumoLivroConferencia" class="text-xs font-semibold text-slate-700">Selecione empresa e mês</span>
+        <div class="rounded-xl border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50/60 to-orange-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#c9381c] text-white">Resumo Livro Fiscal</span>
+            <span id="escopoResumoLivroConferencia" class="block text-xs font-semibold text-slate-700 mt-1">Selecione empresa e mês</span>
           </div>
-          <div id="conteudoResumoLivroConferencia" class="flex items-center gap-4">
-            <span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>
+          <div id="conteudoResumoLivroConferencia" class="text-right flex flex-col items-end">
+            <span class="text-sm font-bold text-slate-500">Livro Indisponível</span>
+          </div>
+        </div>
+
+        <div id="boxDiferencaConferencia" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-slate-700 text-white">Diferença (Notas − Livro)</span>
+            <span class="block text-xs font-semibold text-slate-500 mt-1">Comparativo automático</span>
+          </div>
+          <div id="conteudoDiferencaConferencia" class="text-right">
+            <span class="text-xs font-bold text-slate-400">Aguardando livro</span>
           </div>
         </div>
       </div>
@@ -840,16 +862,15 @@
               Status Conferência:
             </label>
             <select
-              <select
               id="filtroStatusConferencia"
               class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
               <option value="TODOS">Todos os itens</option>
-              <option value="EM_AMBOS">🟢 Em Ambos (Livro + Planilha — Todos)</option>
-              <option value="NO_DRIVE">🟢 Em Ambos (Com Link no Drive)</option>
-              <option value="SEM_LINK_DRIVE">🟢 Em Ambos (Sem Link no Drive)</option>
-              <option value="FALTANDO_PLANILHA">🔴 Só no Livro / Não Localizada na Planilha</option>
-              <option value="APENAS_PLANILHA">🟠 Só na Planilha / Ausente no Livro Fiscal</option>
+              <option value="EM_AMBOS">Em Ambos (Livro + Planilha — Todos)</option>
+              <option value="NO_DRIVE">Em Ambos (Com Link no Drive)</option>
+              <option value="SEM_LINK_DRIVE">Em Ambos (Sem Link no Drive)</option>
+              <option value="FALTANDO_PLANILHA">Só no Livro / Não Localizada na Planilha</option>
+              <option value="APENAS_PLANILHA">Só na Planilha / Ausente no Livro Fiscal</option>
             </select>
             <label for="filtroStatusFiscalConferencia" class="text-xs font-semibold text-slate-600 ml-1">
               Status Fiscal:
@@ -859,14 +880,14 @@
               class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
               <option value="TODOS">Todos os status</option>
-              <option value="VERDE">🟢 Localizadas / Conferidas (Todas)</option>
-              <option value="VERDE_DRIVE">🟢 Com Link no Drive</option>
-              <option value="VERDE_PLANILHA">🟢 Conferida na Planilha (Sem link)</option>
-              <option value="AMARELO">🟡 Achou E-mail / Pendente</option>
-              <option value="VERMELHO_NAO_LOC">🔴 Não Localizada / Consulta DANFE</option>
-              <option value="VERMELHO_DESC">🔴 Desconsiderada</option>
-              <option value="VERMELHO">🔴 Todos em Vermelho</option>
-              <option value="BRANCO">⚪ Não definido</option>
+              <option value="VERDE">Localizadas / Conferidas (Todas)</option>
+              <option value="VERDE_DRIVE">Com Link no Drive</option>
+              <option value="VERDE_PLANILHA">Conferida na Planilha (Sem link)</option>
+              <option value="AMARELO">Achou E-mail / Pendente</option>
+              <option value="VERMELHO_NAO_LOC">Não Localizada / Consulta DANFE</option>
+              <option value="VERMELHO_DESC">Desconsiderada</option>
+              <option value="VERMELHO">Todos em Vermelho</option>
+              <option value="BRANCO">Não definido</option>
             </select>
             <input
               id="filtroBuscaConferencia"
@@ -899,14 +920,14 @@
           <table class="min-w-full text-sm">
             <thead class="text-xs uppercase text-slate-700 font-bold">
               <tr>
-                <th class="px-3 py-3 text-left">Status Conferência</th>
-                <th class="px-3 py-3 text-left">Status Fiscal</th>
-                <th class="px-3 py-3 text-left">Destinatário</th>
-                <th class="px-3 py-3 text-left">CFOP</th>
-                <th class="px-3 py-3 text-left">Nº Nota</th>
+                <th onclick="alternarOrdenacaoTabela('conferencia', 'statusLabel')" class="th-sortable px-3 py-3 text-left">Status Conferência <span data-sort-ind="conferencia:statusLabel" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('conferencia', 'statusFiscal')" class="th-sortable px-3 py-3 text-left">Status Fiscal <span data-sort-ind="conferencia:statusFiscal" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('conferencia', 'empresa')" class="th-sortable px-3 py-3 text-left">Destinatário <span data-sort-ind="conferencia:empresa" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('conferencia', 'cfop')" class="th-sortable px-3 py-3 text-left">CFOP <span data-sort-ind="conferencia:cfop" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('conferencia', 'numero')" class="th-sortable px-3 py-3 text-left">Nº Nota <span data-sort-ind="conferencia:numero" class="text-slate-400">↕</span></th>
                 <th class="px-3 py-3 text-left">Chave de Acesso</th>
-                <th class="px-3 py-3 text-left">Data</th>
-                <th class="px-3 py-3 text-right">Valor</th>
+                <th onclick="alternarOrdenacaoTabela('conferencia', 'data')" class="th-sortable px-3 py-3 text-left">Data <span data-sort-ind="conferencia:data" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('conferencia', 'valor')" class="th-sortable px-3 py-3 text-right">Valor <span data-sort-ind="conferencia:valor" class="text-slate-400">↕</span></th>
                 <th class="px-3 py-3 text-center">Link Drive</th>
               </tr>
             </thead>
@@ -924,23 +945,23 @@
 
     <!-- ABA: NOTAS VERIFICADAS -->
     <section id="abaVerificadas" class="hidden space-y-5">
-      <!-- Cards de Resumo da Verificação -->
+      <!-- Cards de Resumo Clicáveis da Verificação -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="surface-card rounded-xl border-l-4 border-l-[#0d7369] p-4">
+        <div id="cardVerifTotal" onclick="filtrarPorCardVerificadas('TODAS')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total de Notas</div>
-          <div id="verifMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          <div id="verifMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-emerald-500 p-4">
+        <div id="cardVerifOk" onclick="filtrarPorCardVerificadas('V')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-emerald-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Marcadas Certas (✓ / V)</div>
-          <div id="verifMetricOk" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+          <div id="verifMetricOk" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-rose-500 p-4">
+        <div id="cardVerifErrado" onclick="filtrarPorCardVerificadas('X')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-rose-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Marcadas Erradas (✕ / X)</div>
-          <div id="verifMetricErrado" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
+          <div id="verifMetricErrado" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-slate-400 p-4">
+        <div id="cardVerifSem" onclick="filtrarPorCardVerificadas('SEM')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-slate-400 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sem Marcação</div>
-          <div id="verifMetricPendente" class="text-2xl font-extrabold text-slate-700 mt-1">0</div>
+          <div id="verifMetricPendente" class="text-2xl font-extrabold text-slate-700 mt-1 tabular-nums">0</div>
         </div>
       </div>
 
@@ -1001,14 +1022,14 @@
               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
               <option value="TODOS">Todos os status</option>
-              <option value="VERDE">🟢 Localizadas / Conferidas (Todas)</option>
-              <option value="VERDE_DRIVE">🟢 Com Link no Drive</option>
-              <option value="VERDE_PLANILHA">🟢 Conferida na Planilha (Sem link)</option>
-              <option value="AMARELO">🟡 Achou E-mail / Pendente</option>
-              <option value="VERMELHO_NAO_LOC">🔴 Não Localizada / Consulta DANFE</option>
-              <option value="VERMELHO_DESC">🔴 Desconsiderada</option>
-              <option value="VERMELHO">🔴 Todos em Vermelho</option>
-              <option value="BRANCO">⚪ Não definido</option>
+              <option value="VERDE">Localizadas / Conferidas (Todas)</option>
+              <option value="VERDE_DRIVE">Com Link no Drive</option>
+              <option value="VERDE_PLANILHA">Conferida na Planilha (Sem link)</option>
+              <option value="AMARELO">Achou E-mail / Pendente</option>
+              <option value="VERMELHO_NAO_LOC">Não Localizada / Consulta DANFE</option>
+              <option value="VERMELHO_DESC">Desconsiderada</option>
+              <option value="VERMELHO">Todos em Vermelho</option>
+              <option value="BRANCO">Não definido</option>
             </select>
           </div>
           <div>
@@ -1027,42 +1048,49 @@
           </div>
         </div>
 
-        <div id="barraResumoComparativoVerificadas" class="sticky top-[112px] z-20 grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
-          <div id="barraTotalSomadoFiltro" class="rounded-xl border border-teal-300 bg-gradient-to-r from-teal-50 via-emerald-50/70 to-teal-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-[#0d7369] text-white">Resumo Valor das Notas</span>
-              <span id="escopoTotalSomadoFiltro" class="text-xs font-semibold text-slate-700">Todas as empresas • Todos os meses</span>
+        <!-- Barra Comparativa sem sticky conflitante + 3º Bloco de Diferença (Δ R$) -->
+        <div id="barraResumoComparativoVerificadas" class="grid grid-cols-1 lg:grid-cols-3 gap-3 pt-1">
+          <div id="barraTotalSomadoFiltro" class="rounded-xl border border-teal-300 bg-gradient-to-r from-teal-50 via-emerald-50/70 to-teal-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#0d7369] text-white">Resumo Valor das Notas</span>
+              <span id="escopoTotalSomadoFiltro" class="block text-xs font-semibold text-slate-700 mt-1">Todas as empresas • Todos os meses</span>
             </div>
-            <div class="flex items-center gap-4">
-              <span id="qtdNotasTotalSomadoFiltro" class="text-xs font-bold text-slate-600">0 nota(s)</span>
-              <span id="valorTotalSomadoFiltro" class="text-lg font-extrabold text-[#063f3a] font-mono">R$ 0,00</span>
+            <div class="text-right">
+              <span id="qtdNotasTotalSomadoFiltro" class="block text-xs font-bold text-slate-600 tabular-nums">0 nota(s)</span>
+              <span id="valorTotalSomadoFiltro" class="text-lg font-extrabold text-[#063f3a] font-mono tabular-nums">R$ 0,00</span>
             </div>
           </div>
 
-          <div id="barraResumoLivroSalvo" class="rounded-xl border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50/60 to-orange-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider bg-[#c9381c] text-white">Resumo Livro Fiscal</span>
-              <span id="escopoResumoLivroSalvo" class="text-xs font-semibold text-slate-700">Selecione empresa e mês</span>
+          <div id="barraResumoLivroSalvo" class="rounded-xl border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50/60 to-orange-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#c9381c] text-white">Resumo Livro Fiscal</span>
+              <span id="escopoResumoLivroSalvo" class="block text-xs font-semibold text-slate-700 mt-1">Selecione empresa e mês</span>
             </div>
-            <div id="conteudoResumoLivroSalvo" class="flex items-center gap-4">
-              <span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>
+            <div id="conteudoResumoLivroSalvo" class="text-right flex flex-col items-end">
+              <span class="text-sm font-bold text-slate-500">Livro Indisponível</span>
+            </div>
+          </div>
+
+          <div id="boxDiferencaVerificadas" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-slate-700 text-white">Diferença (Notas − Livro)</span>
+              <span class="block text-xs font-semibold text-slate-500 mt-1">Comparativo em tempo real</span>
+            </div>
+            <div id="conteudoDiferencaVerificadas" class="text-right">
+              <span class="text-xs font-bold text-slate-400">Selecione empresa e mês</span>
             </div>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
           <div class="flex flex-wrap items-center gap-2">
-            <label for="dataMinimaMarcacaoVerificadas" class="text-xs font-semibold text-slate-700">
-              De:
-            </label>
+            <label for="dataMinimaMarcacaoVerificadas" class="text-xs font-semibold text-slate-700">De:</label>
             <input
               id="dataMinimaMarcacaoVerificadas"
               type="date"
               class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
             />
-            <label for="dataLimiteMarcacaoVerificadas" class="text-xs font-semibold text-slate-700">
-              Até:
-            </label>
+            <label for="dataLimiteMarcacaoVerificadas" class="text-xs font-semibold text-slate-700">Até:</label>
             <input
               id="dataLimiteMarcacaoVerificadas"
               type="date"
@@ -1094,6 +1122,9 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
+            <span class="hidden xl:inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-[11px] font-medium text-slate-600 border border-slate-200">
+              Atalhos: ↑/↓ navega • V / X marca • Shift+Clique marca intervalo
+            </span>
             <span id="contadorResultadosVerificadas" class="text-xs font-semibold text-slate-700">
               Exibindo 0 notas
             </span>
@@ -1125,14 +1156,14 @@
             <thead class="text-xs uppercase text-slate-700 font-bold">
               <tr>
                 <th class="px-3 py-3 text-center">Verificação (✓ / ✕)</th>
-                <th class="px-3 py-3 text-left">Destinatário</th>
-                <th class="px-3 py-3 text-left">CFOP</th>
-                <th class="px-3 py-3 text-left">Nº Nota</th>
+                <th onclick="alternarOrdenacaoTabela('verificadas', 'empresa')" class="th-sortable px-3 py-3 text-left">Destinatário <span data-sort-ind="verificadas:empresa" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('verificadas', 'cfop')" class="th-sortable px-3 py-3 text-left">CFOP <span data-sort-ind="verificadas:cfop" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('verificadas', 'numero')" class="th-sortable px-3 py-3 text-left">Nº Nota <span data-sort-ind="verificadas:numero" class="text-slate-400">↕</span></th>
                 <th class="px-3 py-3 text-left">Chave de Acesso</th>
-                <th class="px-3 py-3 text-left">Data</th>
-                <th class="px-3 py-3 text-left">Emitente / Remetente</th>
-                <th class="px-3 py-3 text-right">Valor</th>
-                <th class="px-3 py-3 text-left">Status Fiscal</th>
+                <th onclick="alternarOrdenacaoTabela('verificadas', 'data')" class="th-sortable px-3 py-3 text-left">Data <span data-sort-ind="verificadas:data" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('verificadas', 'parceiro')" class="th-sortable px-3 py-3 text-left">Emitente / Remetente <span data-sort-ind="verificadas:parceiro" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('verificadas', 'valor')" class="th-sortable px-3 py-3 text-right">Valor <span data-sort-ind="verificadas:valor" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('verificadas', 'statusFiscal')" class="th-sortable px-3 py-3 text-left">Status Fiscal <span data-sort-ind="verificadas:statusFiscal" class="text-slate-400">↕</span></th>
                 <th class="px-3 py-3 text-center">Drive</th>
               </tr>
             </thead>
@@ -1146,21 +1177,21 @@
     <section id="abaContabilViman" class="hidden space-y-5">
       <!-- Cards de Métricas do Contábil -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="surface-card rounded-xl border-l-4 border-l-[#0d7369] p-4">
+        <div id="cardContTotal" onclick="filtrarPorCardContabil('TODOS')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Blocos Conferidos (Banco × Dia)</div>
-          <div id="contMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          <div id="contMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-emerald-500 p-4">
+        <div id="cardContOk" onclick="filtrarPorCardContabil('OK')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-emerald-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Dias em OK (CP / CR / CONC)</div>
-          <div id="contMetricOk" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+          <div id="contMetricOk" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-amber-500 p-4">
+        <div id="cardContExec" onclick="filtrarPorCardContabil('EXEC')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-amber-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Dias em EXEC (Com Comentário)</div>
-          <div id="contMetricExec" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+          <div id="contMetricExec" class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">0</div>
         </div>
-        <div class="surface-card rounded-xl border-l-4 border-l-[#c9381c] p-4">
+        <div id="cardContSemVinculo" onclick="filtrarPorCardContabil('SEM_VINCULO')" title="Clique para filtrar contas sem linha correspondente na aba" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#c9381c] p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Linhas Marcadas na Planilha</div>
-          <div id="contMetricContasPlanilha" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          <div id="contMetricContasPlanilha" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
         </div>
       </div>
 
@@ -1172,7 +1203,7 @@
           </span>
         </div>
 
-        <!-- Upload de Extratos Viman (Todos os Bancos) -->
+        <!-- Upload de Extratos Viman (Todos os Bancos) com Drag & Drop -->
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1183,30 +1214,36 @@
                 Envie a planilha do Viman contendo os lançamentos de todos os bancos/caixas da empresa.
               </span>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition cursor-pointer">
-                + Selecionar Extrato(s) do Viman
-                <input
-                  id="inputArquivosViman"
-                  type="file"
-                  multiple
-                  accept=".ods,.xlsx,.xls,.csv"
-                  class="hidden"
-                />
-              </label>
-              <button
-                type="button"
-                onclick="limparExtratosViman()"
-                class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
-              >
-                Limpar Extratos
-              </button>
-            </div>
+            <button
+              type="button"
+              onclick="limparExtratosViman()"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+            >
+              Limpar Extratos
+            </button>
           </div>
+          <label
+            id="dropzoneArquivosViman"
+            class="dropzone-upload flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl bg-slate-50/80 hover:bg-slate-50 px-4 py-3.5 cursor-pointer"
+          >
+            <div class="text-xs text-slate-600">
+              <strong class="text-slate-900">Arraste e solte o(s) extrato(s) do Viman aqui</strong> (.ods, .xlsx, .xls, .csv) ou clique para selecionar
+            </div>
+            <span class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shrink-0 shadow-xs">
+              + Selecionar Extrato(s) Viman
+            </span>
+            <input
+              id="inputArquivosViman"
+              type="file"
+              multiple
+              accept=".ods,.xlsx,.xls,.csv"
+              class="hidden"
+            />
+          </label>
           <div id="listaArquivosViman" class="hidden space-y-2"></div>
         </div>
 
-        <!-- Extratos de Cada Banco (Pasta MANHÃ / Planilhas Extras / Upload Local) -->
+        <!-- Extratos de Cada Banco com Drag & Drop -->
         <div class="border-t border-slate-200 pt-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1217,26 +1254,32 @@
                 A conferência cruza os lançamentos de cada extrato bancário contra o extrato do Viman correspondente.
               </span>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="px-3.5 py-2 rounded-lg text-xs font-bold border border-teal-700 bg-teal-50 hover:bg-teal-100 text-teal-950 transition cursor-pointer">
-                + Anexar Extrato(s) de Banco (PDF/CSV/XLSX)
-                <input
-                  id="inputExtratosBancosLocais"
-                  type="file"
-                  multiple
-                  accept=".pdf,.csv,.tsv,.txt,.xlsx,.xls,.ods"
-                  class="hidden"
-                />
-              </label>
-              <button
-                type="button"
-                onclick="limparExtratosBancosLocais()"
-                class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
-              >
-                Limpar Bancos Anexados
-              </button>
-            </div>
+            <button
+              type="button"
+              onclick="limparExtratosBancosLocais()"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+            >
+              Limpar Bancos Anexados
+            </button>
           </div>
+          <label
+            id="dropzoneExtratosBancos"
+            class="dropzone-upload flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl bg-teal-50/40 hover:bg-teal-50/80 px-4 py-3.5 cursor-pointer"
+          >
+            <div class="text-xs text-slate-700">
+              <strong class="text-teal-950">Arraste e solte os PDFs / planilhas dos bancos aqui</strong> (.pdf, .csv, .txt, .xlsx, .ods) ou clique para anexar
+            </div>
+            <span class="px-3.5 py-2 rounded-lg text-xs font-bold border border-teal-700 bg-white text-teal-950 shrink-0 shadow-2xs">
+              + Anexar Extrato(s) de Banco
+            </span>
+            <input
+              id="inputExtratosBancosLocais"
+              type="file"
+              multiple
+              accept=".pdf,.csv,.tsv,.txt,.xlsx,.xls,.ods"
+              class="hidden"
+            />
+          </label>
           <div id="resumoFontesDriveContabil" class="hidden rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-700 space-y-1"></div>
           <div id="listaExtratosBancosLocais" class="hidden space-y-2"></div>
         </div>
@@ -1391,9 +1434,9 @@
                 class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
               >
                 <option value="TODOS">Todos os resultados</option>
-                <option value="EXEC">🟠 Somente EXEC (Com Diferença)</option>
-                <option value="OK">🟢 Somente OK</option>
-                <option value="SEM_VINCULO">⚪ Sem linha correspondente na planilha</option>
+                <option value="EXEC"> Somente EXEC (Com Diferença)</option>
+                <option value="OK"> Somente OK</option>
+                <option value="SEM_VINCULO"> Sem linha correspondente na planilha</option>
               </select>
             </div>
             <div>
@@ -1401,7 +1444,7 @@
               <input
                 id="filtroBuscaContabil"
                 type="text"
-                oninput="renderizarTabelaConferenciaViman()"
+                oninput="aoDigitalBuscaContabil()"
                 placeholder="Ex.: RECEBIMENTO, ADTO, 63.734..."
                 class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
@@ -1440,12 +1483,12 @@
           <table class="min-w-full text-sm">
             <thead class="text-xs uppercase text-slate-700 font-bold">
               <tr>
-                <th class="px-3 py-3 text-left">Empresa</th>
-                <th class="px-3 py-3 text-left">Tipo / Linha</th>
-                <th class="px-3 py-3 text-left">Banco (Cód. Viman)</th>
-                <th class="px-3 py-3 text-left">Dia</th>
-                <th class="px-3 py-3 text-center">Movs.</th>
-                <th class="px-3 py-3 text-center">3 Status (CP / CR / CONC)</th>
+                <th onclick="alternarOrdenacaoTabela('contabil', 'empresa')" class="th-sortable px-3 py-3 text-left">Empresa <span data-sort-ind="contabil:empresa" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('contabil', 'linhaPlanilha')" class="th-sortable px-3 py-3 text-left">Tipo / Linha <span data-sort-ind="contabil:linhaPlanilha" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('contabil', 'codigoViman')" class="th-sortable px-3 py-3 text-left">Banco (Cód. Viman) <span data-sort-ind="contabil:codigoViman" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('contabil', 'ordemData')" class="th-sortable px-3 py-3 text-left">Dia <span data-sort-ind="contabil:ordemData" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('contabil', 'qtdMovs')" class="th-sortable px-3 py-3 text-center">Movs. <span data-sort-ind="contabil:qtdMovs" class="text-slate-400">↕</span></th>
+                <th onclick="alternarOrdenacaoTabela('contabil', 'status')" class="th-sortable px-3 py-3 text-center">3 Status (CP / CR / CONC) <span data-sort-ind="contabil:status" class="text-slate-400">↕</span></th>
                 <th class="px-3 py-3 text-left">Comentário no Último Bloco (CONC)</th>
                 <th class="px-3 py-3 text-center">Detalhes</th>
               </tr>
@@ -1589,7 +1632,38 @@
       </div>
     </div>
   </div>
-
+<!-- Modal Próprio para Confirmações e Edição de Nome (Substitui prompt/confirm nativos) -->
+  <div id="modalDialogoSistema" class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="space-y-1">
+        <h3 id="modalDialogoTitulo" class="text-base font-extrabold text-slate-900">Confirmação</h3>
+        <p id="modalDialogoDescricao" class="text-xs text-slate-600 leading-relaxed"></p>
+      </div>
+      <div id="modalDialogoWrapInput" class="hidden">
+        <input
+          id="modalDialogoInput"
+          type="text"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+        />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button
+          id="btnModalDialogoCancelar"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
+        >
+          Cancelar
+        </button>
+        <button
+          id="btnModalDialogoConfirmar"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0d7369] hover:bg-[#095951] text-white shadow-xs cursor-pointer"
+        >
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
   <script>
     var CNPJS_PROPRIOS_ABA = {
       "ALPINE": ["42168779000107"],
@@ -5930,22 +6004,47 @@
       return "";
     }
 
+    var _timerToastAlerta = null;
     function mostrarAlerta(msg, tipo) {
-      var tipoFinal = tipo || "info";
       var el = document.getElementById("bannerAlerta");
+      if (!el) return;
+      if (_timerToastAlerta) {
+        clearTimeout(_timerToastAlerta);
+        _timerToastAlerta = null;
+      }
       if (!msg) {
         el.className = "hidden";
-        el.textContent = "";
+        el.innerHTML = "";
         return;
       }
+      var tipoFinal = tipo || "info";
       var estilos = {
-        info: "bg-teal-50 border-teal-200 text-teal-900",
-        success: "bg-emerald-50 border-emerald-200 text-emerald-800",
-        warn: "bg-amber-50 border-amber-200 text-amber-800",
-        error: "bg-rose-50 border-rose-200 text-rose-800"
+        info: "bg-slate-900 text-white border-teal-400/40",
+        success: "bg-[#064e46] text-white border-emerald-400/40",
+        warn: "bg-amber-50 text-amber-950 border-amber-300",
+        error: "bg-rose-50 text-rose-900 border-rose-300"
       };
-      el.className = "rounded-xl border px-4 py-3 text-sm " + (estilos[tipoFinal] || estilos.info);
-      el.textContent = msg;
+      var pontoCor = {
+        info: "bg-teal-400",
+        success: "bg-emerald-400",
+        warn: "bg-amber-500",
+        error: "bg-rose-600"
+      };
+      el.className =
+        "fixed bottom-5 right-5 z-[90] max-w-md w-[calc(100vw-2.5rem)] sm:w-auto rounded-xl border px-4 py-3 text-xs sm:text-sm shadow-2xl flex items-start justify-between gap-3 transition-all " +
+        (estilos[tipoFinal] || estilos.info);
+      el.innerHTML =
+        '<div class="flex items-start gap-2.5">' +
+          '<span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ' + (pontoCor[tipoFinal] || pontoCor.info) + '"></span>' +
+          '<span class="font-medium leading-snug">' + escapeHtml(msg) + '</span>' +
+        '</div>' +
+        '<button type="button" onclick="mostrarAlerta(\'\')" class="opacity-70 hover:opacity-100 font-bold px-1 cursor-pointer shrink-0" title="Fechar">✕</button>';
+
+      if (tipoFinal === "success" || tipoFinal === "info") {
+        _timerToastAlerta = setTimeout(function () {
+          mostrarAlerta("");
+        }, 5000);
+      }
     }
 
     function trocarAba(aba) {
@@ -6050,6 +6149,8 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     statusEl.textContent = "Exibindo dados salvos às " + hhmm + " • atualizando com a planilha...";
   } else {
     statusEl.textContent = forcar ? "Relendo a planilha inteira via Apps Script..." : "Conectando à planilha via Apps Script...";
+    renderizarNotasPlanilha();
+    renderizarNotasVerificadas();
   }
   mostrarAlerta("", "info");
 
@@ -6198,20 +6299,172 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
       atualizarResumoComparativoConferencia();
     }
 
-    function renderizarBadgeStatus(nota) {
-      var txt = String(nota.statusFiscal || "⚪ Não definido");
-      if (nota.statusCor === "VERDE") {
-        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">' + escapeHtml(txt) + '</span>';
-      }
-      if (nota.statusCor === "AMARELO") {
-        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">' + escapeHtml(txt) + '</span>';
-      }
-      if (nota.statusCor === "BRANCO") {
-        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 shadow-2xs">' + escapeHtml(txt) + '</span>';
-      }
-      return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">' + escapeHtml(txt) + '</span>';
+    // --- Utilitários Visuais: Copiar Chave, Diferença (Δ R$), Skeleton, Ordenação e Paginação ---
+    var _limitesRender = { notas: 200, conferencia: 200, verificadas: 200, contabil: 200 };
+    var _estadoOrdenacao = {
+      notas: { col: null, dir: "asc" },
+      conferencia: { col: null, dir: "asc" },
+      verificadas: { col: null, dir: "asc" },
+      contabil: { col: null, dir: "asc" }
+    };
+
+    function criarDebounce(fn, atraso) {
+      var t = null;
+      return function () {
+        var args = arguments;
+        if (t) clearTimeout(t);
+        t = setTimeout(function () { fn.apply(null, args); }, atraso || 150);
+      };
     }
 
+    function mostrarMaisLinhasTabela(abaKey) {
+      _limitesRender[abaKey] = (_limitesRender[abaKey] || 200) + 200;
+      if (abaKey === "notas") renderizarNotasPlanilha();
+      else if (abaKey === "conferencia") renderizarResultadoConferencia();
+      else if (abaKey === "verificadas") renderizarNotasVerificadas();
+      else if (abaKey === "contabil") renderizarTabelaConferenciaViman();
+    }
+
+    function gerarHtmlSkeletonTabela(colunas, qtdLinhas) {
+      var linhas = [];
+      for (var i = 0; i < (qtdLinhas || 5); i++) {
+        var cels = [];
+        for (var c = 0; c < colunas; c++) {
+          cels.push('<td class="px-3 py-3"><div class="h-4 rounded bg-slate-200/90 animate-pulse ' + (c === 5 ? "w-44" : "w-20") + '"></div></td>');
+        }
+        linhas.push('<tr class="border-b border-slate-100">' + cels.join("") + '</tr>');
+      }
+      return linhas.join("");
+    }
+
+    function renderizarCelulaChaveCopiavel(chaveRaw) {
+      var ch = String(chaveRaw || "").trim();
+      if (!ch) return '<span class="text-slate-400">-</span>';
+      var chaveCurta = ch.length > 20 ? (ch.slice(0, 10) + "..." + ch.slice(-6)) : ch;
+      var chLimpa = ch.replace(/\D/g, "") || ch;
+      return (
+        '<button type="button" onclick="copiarChaveAcesso(this, \'' + escapeHtml(chLimpa) + '\')" ' +
+          'title="Clique para copiar os 44 dígitos: ' + escapeHtml(chLimpa) + '" ' +
+          'class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-mono tabular-nums text-xs text-slate-700 hover:text-[#064e46] bg-slate-100 hover:bg-teal-50 border border-slate-200/80 hover:border-teal-300 transition cursor-pointer">' +
+          '<span>' + escapeHtml(chaveCurta) + '</span>' +
+          '<span class="text-[10px] text-slate-400">⧉</span>' +
+        '</button>'
+      );
+    }
+
+    async function copiarChaveAcesso(btnEl, chave) {
+      if (!chave) return;
+      try {
+        await navigator.clipboard.writeText(chave);
+      } catch (e) {
+        var ta = document.createElement("textarea");
+        ta.value = chave;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      if (!btnEl || btnEl.dataset.copiando === "1") return;
+      var htmlOriginal = btnEl.innerHTML;
+      btnEl.dataset.copiando = "1";
+      btnEl.innerHTML = '<span class="font-sans font-bold text-emerald-700">✓ Chave copiada!</span>';
+      setTimeout(function () {
+        btnEl.innerHTML = htmlOriginal;
+        delete btnEl.dataset.copiando;
+      }, 1500);
+    }
+
+    function atualizarBlocoDiferencaValores(boxId, conteudoId, valorNotas, valorLivro, temLivro) {
+      var box = document.getElementById(boxId);
+      var cont = document.getElementById(conteudoId);
+      if (!box || !cont) return;
+      if (!temLivro) {
+        box.className = "rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2";
+        cont.innerHTML = '<span class="text-xs font-bold text-slate-400">Aguardando livro</span>';
+        return;
+      }
+      var diff = Math.round((Number(valorNotas || 0) - Number(valorLivro || 0)) * 100) / 100;
+      if (Math.abs(diff) < 0.01) {
+        box.className = "rounded-xl border border-emerald-300 bg-emerald-50/90 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2";
+        cont.innerHTML =
+          '<span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">✓ Valores batem</span>' +
+          '<span class="block text-lg font-extrabold text-emerald-700 font-mono tabular-nums">R$ 0,00</span>';
+      } else {
+        box.className = "rounded-xl border border-rose-300 bg-rose-50/90 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2";
+        var sinal = diff > 0 ? "+" : "-";
+        cont.innerHTML =
+          '<span class="block text-xs font-bold text-rose-700">Diferença apurada</span>' +
+          '<span class="text-lg font-extrabold text-rose-700 font-mono tabular-nums">' + sinal + formatarMoeda(Math.abs(diff)) + '</span>';
+      }
+    }
+
+    function _valorComparacaoOrdenacao(item, col) {
+      if (!item) return "";
+      if (col === "valor" || col === "linhaPlanilha") return Number(item[col] || 0);
+      if (col === "qtdMovs") return Array.isArray(item.movimentos) ? item.movimentos.length : 0;
+      if (col === "numero" || col === "cfop" || col === "codigoViman") {
+        var n = parseInt(String(item[col] || "").replace(/\D/g, ""), 10);
+        return isNaN(n) ? -1 : n;
+      }
+      if (col === "data") return parseDataParaIso(item.data) || String(item.data || "");
+      if (col === "ordemData") return Number(item.ordemData || 0);
+      return String(item[col] || "").toLowerCase();
+    }
+
+    function aplicarOrdenacaoLista(lista, abaKey) {
+      var cfg = _estadoOrdenacao[abaKey];
+      if (!cfg || !cfg.col) return lista;
+      var mult = cfg.dir === "desc" ? -1 : 1;
+      return lista.slice().sort(function (a, b) {
+        var va = _valorComparacaoOrdenacao(a, cfg.col);
+        var vb = _valorComparacaoOrdenacao(b, cfg.col);
+        if (typeof va === "number" && typeof vb === "number") return (va - vb) * mult;
+        return String(va).localeCompare(String(vb), "pt-BR") * mult;
+      });
+    }
+
+    function alternarOrdenacaoTabela(abaKey, col) {
+      var cfg = _estadoOrdenacao[abaKey];
+      if (!cfg) return;
+      if (cfg.col === col) {
+        cfg.dir = cfg.dir === "asc" ? "desc" : "asc";
+      } else {
+        cfg.col = col;
+        cfg.dir = (col === "valor" || col === "qtdMovs") ? "desc" : "asc";
+      }
+      document.querySelectorAll('[data-sort-ind^="' + abaKey + ':"]').forEach(function (sp) {
+        var ativa = sp.getAttribute("data-sort-ind") === (abaKey + ":" + cfg.col);
+        sp.textContent = ativa ? (cfg.dir === "asc" ? "↑" : "↓") : "↕";
+        sp.className = ativa ? "text-[#064e46] font-extrabold" : "text-slate-400";
+      });
+      if (abaKey === "notas") renderizarNotasPlanilha();
+      else if (abaKey === "conferencia") renderizarResultadoConferencia();
+      else if (abaKey === "verificadas") renderizarNotasVerificadas();
+      else if (abaKey === "contabil") renderizarTabelaConferenciaViman();
+    }
+
+    function limparEmojisStatusVisual(txt) {
+      return String(txt || "")
+        .replace(/[🔴🟠🟡🟢🤖⚠️⚪]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function renderizarBadgeStatus(nota) {
+      var txtLimpo = limparEmojisStatusVisual(nota.statusFiscal) || "Não definido";
+      if (nota.statusCor === "VERDE") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5 shrink-0"></span>' + escapeHtml(txtLimpo) + '</span>';
+      }
+      if (nota.statusCor === "AMARELO") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>' + escapeHtml(txtLimpo) + '</span>';
+      }
+      if (nota.statusCor === "BRANCO") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 shadow-2xs"><span class="w-1.5 h-1.5 rounded-full bg-slate-400 mr-1.5 shrink-0"></span>' + escapeHtml(txtLimpo) + '</span>';
+      }
+      return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-600 mr-1.5 shrink-0"></span>' + escapeHtml(txtLimpo) + '</span>';
+    }
+
+    // --- FUNÇÃO ORIGINAL RESTAURADA AQUI ---
     function renderizarBotoesDrive(nota) {
       var driveArq = extrairUrlValida(nota.urlDriveArq) || (ehLinkDrive(nota.urlArquivo) ? extrairUrlValida(nota.urlArquivo) : "");
       var drivePasta = extrairUrlValida(nota.urlDrivePasta) || (ehLinkDrive(nota.urlPasta) ? extrairUrlValida(nota.urlPasta) : "");
@@ -6257,6 +6510,8 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
       var statusCombo = (String(nota.statusFiscal || "") + " " + String(nota.statusOriginal || "")).toLowerCase();
       var ehDesc = statusCombo.includes("desconsider") || String(nota.corPlanilha || "").toUpperCase() === "VERMELHO";
 
+      if (val === "COM_LINK") return temDrive;
+      if (val === "SEM_LINK") return !temDrive;
       if (val === "VERDE") return cor === "VERDE";
       if (val === "VERDE_DRIVE") return cor === "VERDE" && temDrive;
       if (val === "VERDE_PLANILHA") return cor === "VERDE" && !temDrive;
@@ -6268,32 +6523,45 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
       return true;
     }
 
+    function filtrarPorCardNotas(valorStatus) {
+      var sel = document.getElementById("filtroStatusFiscalNotas");
+      if (sel) sel.value = (sel.value === valorStatus && valorStatus !== "TODOS") ? "TODOS" : valorStatus;
+      _limitesRender.notas = 200;
+      renderizarNotasPlanilha();
+    }
+
     function renderizarNotasPlanilha() {
       var busca = (document.getElementById("filtroBuscaNotas").value || "").trim().toLowerCase();
       var empresa = document.getElementById("filtroEmpresaNotas").value;
       var statusFiscalFilter = document.getElementById("filtroStatusFiscalNotas") ? document.getElementById("filtroStatusFiscalNotas").value : "TODOS";
-      var driveFilter = document.getElementById("filtroDriveNotas").value;
+      var elDriveLegado = document.getElementById("filtroDriveNotas");
+      var driveFilter = elDriveLegado ? elDriveLegado.value : "TODAS";
       var mesFilter = document.getElementById("filtroMesNotas").value;
       var ocultarDesc = document.getElementById("ocultarDesconsideradasNotas").checked;
       var incluirPropria = document.getElementById("incluirEmissaoPropriaNotas").checked;
+
+      // Destaca o card ativo na Aba 1
+      ["cardNotasTotal", "cardNotasComDrive", "cardNotasSemDrive"].forEach(function (idC) {
+        var elC = document.getElementById(idC);
+        if (elC) elC.classList.remove("ring-2", "ring-[#0d7369]");
+      });
+      var idAtivoNotas = statusFiscalFilter === "COM_LINK" ? "cardNotasComDrive" : (statusFiscalFilter === "SEM_LINK" ? "cardNotasSemDrive" : "cardNotasTotal");
+      var cardAtivoEl = document.getElementById(idAtivoNotas);
+      if (cardAtivoEl) cardAtivoEl.classList.add("ring-2", "ring-[#0d7369]");
 
       var baseEntrada = estado.notas.filter(function (n) {
         return incluirPropria ? true : Boolean(n.ehEntradaDestinatario);
       });
 
-      var filtradas = baseEntrada.filter(function (n) {
+      // Base sem filtro de status/card para os 4 cards sempre mostrarem os totais reais do contexto
+      var baseCards = baseEntrada.filter(function (n) {
         var statusStr = String(n.statusFiscal || "") + " " + String(n.statusOriginal || "");
         if (ocultarDesc && statusStr.toLowerCase().includes("desconsider")) return false;
         if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return false;
-        if (!correspondeFiltroStatusFiscal(n, statusFiscalFilter)) return false;
         if (mesFilter) {
           var mNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
           if (mNota !== mesFilter) return false;
         }
-        var temLink = Boolean(extrairUrlValida(n.urlDriveArq) || extrairUrlValida(n.urlDrivePasta));
-        if (driveFilter === "COM_LINK" && !temLink) return false;
-        if (driveFilter === "SEM_LINK" && temLink) return false;
-
         if (busca) {
           var alvo = [
             n.empresa, n.numero, formatarNumeroNota(n.numero),
@@ -6305,33 +6573,43 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
         return true;
       });
 
-      var comDrive = filtradas.filter(function (n) {
+      var filtradas = baseCards.filter(function (n) {
+        if (!correspondeFiltroStatusFiscal(n, statusFiscalFilter)) return false;
+        var temLink = Boolean(extrairUrlValida(n.urlDriveArq) || extrairUrlValida(n.urlDrivePasta));
+        if (driveFilter === "COM_LINK" && !temLink) return false;
+        if (driveFilter === "SEM_LINK" && temLink) return false;
+        return true;
+      });
+
+      var comDriveTotal = baseCards.filter(function (n) {
         return Boolean(extrairUrlValida(n.urlDriveArq) || extrairUrlValida(n.urlDrivePasta));
       }).length;
       var somaValor = filtradas.reduce(function (acc, n) {
         return acc + Number(n.valor || 0);
       }, 0);
 
-      document.getElementById("metricTotalNotas").textContent =
-        filtradas.length === baseEntrada.length
-          ? String(baseEntrada.length)
-          : (filtradas.length + " / " + baseEntrada.length);
-      document.getElementById("metricComDrive").textContent = comDrive;
-      document.getElementById("metricSemDrive").textContent = filtradas.length - comDrive;
+      document.getElementById("metricTotalNotas").textContent = String(baseCards.length);
+      document.getElementById("metricComDrive").textContent = String(comDriveTotal);
+      document.getElementById("metricSemDrive").textContent = String(baseCards.length - comDriveTotal);
       document.getElementById("metricValorNotas").textContent = formatarMoeda(somaValor);
       document.getElementById("contadorResultadosNotas").textContent =
         "Exibindo " + filtradas.length + " de " + baseEntrada.length + " notas de entrada";
 
       var tbody = document.getElementById("tbodyNotasPlanilha");
+      if (_cargaPlanilhaEmAndamento && estado.notas.length === 0) {
+        tbody.innerHTML = gerarHtmlSkeletonTabela(9, 5);
+        return;
+      }
       if (filtradas.length === 0) {
         tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhuma nota de entrada encontrada com os filtros atuais.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = filtradas.map(function (n) {
-        var chaveCurta = n.chave
-          ? (n.chave.length > 20 ? (n.chave.slice(0, 10) + "..." + n.chave.slice(-6)) : n.chave)
-          : "-";
+      var ordenadas = aplicarOrdenacaoLista(filtradas, "notas");
+      var limite = _limitesRender.notas || 200;
+      var loteVisivel = ordenadas.slice(0, limite);
+
+      var htmlLinhas = loteVisivel.map(function (n) {
         var tituloStatus = n.statusOriginal && n.statusOriginal !== n.statusFiscal
           ? "Origem: " + n.statusOriginal
           : (n.statusFiscal || "");
@@ -6339,17 +6617,27 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
         return (
           '<tr class="even:bg-slate-50/70 hover:bg-teal-50/65 transition-colors">' +
             '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(n.empresa || "-") + '</td>' +
-            '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeCfop(n.cfop) + '</td>' +
-            '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap">' + escapeHtml(formatarNumeroNota(n.numero)) + '</td>' +
-            '<td class="px-3 py-2.5 font-mono text-xs text-slate-600 whitespace-nowrap" title="' + escapeHtml(n.chave || "") + '">' + escapeHtml(chaveCurta) + '</td>' +
-            '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600">' + escapeHtml(n.data || "-") + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap tabular-nums">' + renderizarBadgeCfop(n.cfop) + '</td>' +
+            '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap tabular-nums">' + escapeHtml(formatarNumeroNota(n.numero)) + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarCelulaChaveCopiavel(n.chave) + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600 tabular-nums">' + escapeHtml(n.data || "-") + '</td>' +
             '<td class="px-3 py-2.5 text-slate-700 max-w-[230px] xl:max-w-md truncate" title="' + escapeHtml(n.parceiro || "") + '">' + escapeHtml(n.parceiro || "-") + '</td>' +
-            '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap">' + formatarMoeda(n.valor) + '</td>' +
+            '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">' + formatarMoeda(n.valor) + '</td>' +
             '<td class="px-3 py-2.5 text-xs whitespace-nowrap" title="' + escapeHtml(tituloStatus) + '">' + renderizarBadgeStatus(n) + '</td>' +
             '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + renderizarBotoesDrive(n) + '</td>' +
           '</tr>'
         );
       }).join("");
+
+      if (ordenadas.length > limite) {
+        htmlLinhas +=
+          '<tr><td colspan="9" class="px-4 py-3 text-center bg-slate-50">' +
+            '<button type="button" onclick="mostrarMaisLinhasTabela(\'notas\')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-teal-50 text-[#064e46] border border-teal-300 shadow-2xs cursor-pointer">' +
+              'Mostrar mais 200 linhas (restam ' + (ordenadas.length - limite) + ')' +
+            '</button>' +
+          '</td></tr>';
+      }
+      tbody.innerHTML = htmlLinhas;
     }
 
     async function extrairTextoPdf(file) {
@@ -6848,153 +7136,184 @@ function executarConferencia() {
 }
 
 function renderizarBadgeStatusConferencia(r) {
-  var txt = escapeHtml(r.statusLabel || "-");
-  if (r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE") {
-    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">' + txt + '</span>';
-  }
-  if (r.statusCode === "APENAS_PLANILHA") {
-    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">' + txt + '</span>';
-  }
-  return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">' + txt + '</span>';
-}
-
-function renderizarResultadoConferencia() {
-  var todos = Array.isArray(estado.resultadosConferencia) ? estado.resultadosConferencia : [];
-
-  var filtroStatus = document.getElementById("filtroStatusConferencia").value;
-  var filtroStatusFiscal = document.getElementById("filtroStatusFiscalConferencia")
-    ? document.getElementById("filtroStatusFiscalConferencia").value
-    : "TODOS";
-  var busca = (document.getElementById("filtroBuscaConferencia").value || "").trim().toLowerCase();
-
-  var visiveis = todos.filter(function (r) {
-    if (filtroStatus === "EM_AMBOS") {
-      if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE") return false;
-    } else if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) {
-      return false;
-    }
-    if (!correspondeFiltroStatusFiscal(r, filtroStatusFiscal)) return false;
-    if (busca) {
-      var alvo = [
-        r.statusLabel, r.statusFiscal, r.empresa,
-        r.cfop, formatarCfop(r.cfop),
-        r.numero, formatarNumeroNota(r.numero),
-        r.chave, r.data
-      ].join(" ").toLowerCase();
-      if (!alvo.includes(busca)) return false;
-    }
-    return true;
-  });
-
-  var baseContagem = visiveis;
-  var emAmbos = baseContagem.filter(function (r) {
-    return r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE";
-  }).length;
-  var faltandoPlanilha = baseContagem.filter(function (r) {
-    return r.statusCode === "FALTANDO_PLANILHA";
-  }).length;
-  var apenasPlanilha = baseContagem.filter(function (r) {
-    return r.statusCode === "APENAS_PLANILHA";
-  }).length;
-
-  document.getElementById("confMetricTotal").textContent = String(baseContagem.length);
-  document.getElementById("confMetricNoDrive").textContent = String(emAmbos);
-  document.getElementById("confMetricFaltando").textContent = String(faltandoPlanilha);
-  document.getElementById("confMetricApenasPlanilha").textContent = String(apenasPlanilha);
-
-  var contadorConfEl = document.getElementById("contadorResultadosConferencia");
-  if (contadorConfEl) {
-    contadorConfEl.textContent = todos.length > 0 ? ("Exibindo " + visiveis.length + " de " + todos.length) : "";
-  }
-
-  var tbody = document.getElementById("tbodyResultadoConferencia");
-  if (visiveis.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhum item corresponde ao filtro selecionado.</td></tr>';
-    return;
-  }
-
-  tbody.innerHTML = visiveis.map(function (r) {
-    var chaveCurta = r.chave
-      ? (r.chave.length > 20 ? (r.chave.slice(0, 10) + "..." + r.chave.slice(-6)) : r.chave)
-      : "-";
-    return (
-      '<tr class="even:bg-slate-50/70 hover:bg-teal-50/65 transition-colors">' +
-        '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeStatusConferencia(r) + '</td>' +
-        '<td class="px-3 py-2.5 text-xs whitespace-nowrap">' + renderizarBadgeStatus(r) + '</td>' +
-        '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(r.empresa) + '</td>' +
-        '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeCfop(r.cfop) + '</td>' +
-        '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap">' + escapeHtml(formatarNumeroNota(r.numero)) + '</td>' +
-        '<td class="px-3 py-2.5 font-mono text-xs text-slate-600 whitespace-nowrap" title="' + escapeHtml(r.chave) + '">' + escapeHtml(chaveCurta) + '</td>' +
-        '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600">' + escapeHtml(r.data) + '</td>' +
-        '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap">' + formatarMoeda(r.valor) + '</td>' +
-        '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + renderizarBotoesDrive(r) + '</td>' +
-      '</tr>'
-    );
-  }).join("");
-}
-    function chaveLivroEmpresaMes(empresa, mesCode) {
-  var empUpper = String(empresa || "").trim().toUpperCase();
-  var mCode = String(mesCode || "").trim().padStart(2, "0");
-  if (!empUpper || !mCode || mCode === "00") return "";
-  return empUpper + "::" + mCode;
-}
-
-function atualizarResumoComparativoConferencia(notasBaseParam) {
-  var escopoNotasEl = document.getElementById("escopoTotalSomadoConferencia");
-  var qtdNotasEl = document.getElementById("qtdNotasTotalSomadoConferencia");
-  var valNotasEl = document.getElementById("valorTotalSomadoConferencia");
-  var escopoLivroEl = document.getElementById("escopoResumoLivroConferencia");
-  var conteudoLivroEl = document.getElementById("conteudoResumoLivroConferencia");
-  if (!escopoNotasEl || !qtdNotasEl || !valNotasEl || !escopoLivroEl || !conteudoLivroEl) return;
-
-  var arrEmp = Array.from(estado.empresasSelecionadas || []);
-  var arrMes = Array.from(estado.mesesSelecionados || []);
-
-  var notasAlvo = Array.isArray(notasBaseParam) ? notasBaseParam : estado.notas.filter(function (n) {
-    if (!n.ehEntradaDestinatario) return false;
-    var emp = String(n.empresa || "").trim().toUpperCase();
-    if (arrEmp.length > 0 && arrEmp.indexOf(emp) === -1) return false;
-    if (arrMes.length > 0) {
-      var mNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
-      if (mNota && arrMes.indexOf(mNota) === -1) return false;
-    }
-    return true;
-  });
-
-  var somaNotas = notasAlvo.reduce(function (acc, n) { return acc + Number(n.valor || 0); }, 0);
-  var rotEmp = arrEmp.length === 1 ? arrEmp[0] : (arrEmp.length > 1 ? (arrEmp.length + " empresas") : "Nenhuma empresa");
-  var rotMes = arrMes.length > 0 ? arrMes.join(", ") : "Todos os meses";
-  escopoNotasEl.textContent = rotEmp + " • Mês(es): " + rotMes;
-  qtdNotasEl.textContent = notasAlvo.length + " nota(s)";
-  valNotasEl.textContent = formatarMoeda(somaNotas);
-
-  if (arrEmp.length === 1 && arrMes.length >= 1) {
-    var empUnica = arrEmp[0];
-    var qtdLivro = 0;
-    var valorLivro = 0;
-    var achouAlgum = false;
-    arrMes.forEach(function (mc) {
-      var chave = chaveLivroEmpresaMes(empUnica, mc);
-      var liv = chave ? estado.livrosSalvos[chave] : null;
-      if (liv) {
-        achouAlgum = true;
-        qtdLivro += Number(liv.quantidade || 0);
-        valorLivro += Number(liv.valorTotal || 0);
+      var txt = escapeHtml(limparEmojisStatusVisual(r.statusLabel) || "-");
+      if (r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5 shrink-0"></span>' + txt + '</span>';
       }
-    });
-    escopoLivroEl.textContent = empUnica + " • Mês(es): " + arrMes.join(", ");
-    if (achouAlgum) {
-      conteudoLivroEl.innerHTML =
-        '<span class="text-xs font-bold text-[#9a2b15]">' + escapeHtml(String(qtdLivro)) + ' nota(s) no livro</span>' +
-        '<span class="text-lg font-extrabold text-[#6e1c0c] font-mono">' + escapeHtml(formatarMoeda(valorLivro)) + '</span>';
-    } else {
-      conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponivel</span>';
+      if (r.statusCode === "APENAS_PLANILHA") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>' + txt + '</span>';
+      }
+      return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-600 mr-1.5 shrink-0"></span>' + txt + '</span>';
     }
-  } else {
-    escopoLivroEl.textContent = arrEmp.length === 1 ? (arrEmp[0] + " • Selecione o mês") : "Selecione 1 empresa para ver o livro";
-    conteudoLivroEl.innerHTML = '<span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>';
-  }
-}
+
+    function filtrarPorCardConferencia(valorStatus) {
+      var sel = document.getElementById("filtroStatusConferencia");
+      if (sel) sel.value = (sel.value === valorStatus && valorStatus !== "TODOS") ? "TODOS" : valorStatus;
+      _limitesRender.conferencia = 200;
+      renderizarResultadoConferencia();
+    }
+
+    function renderizarResultadoConferencia() {
+      var todos = Array.isArray(estado.resultadosConferencia) ? estado.resultadosConferencia : [];
+      var filtroStatus = document.getElementById("filtroStatusConferencia").value;
+      var filtroStatusFiscal = document.getElementById("filtroStatusFiscalConferencia")
+        ? document.getElementById("filtroStatusFiscalConferencia").value
+        : "TODOS";
+      var busca = (document.getElementById("filtroBuscaConferencia").value || "").trim().toLowerCase();
+
+      // Destaca card ativo na Aba 2
+      var mapaCardConf = { TODOS: "cardConfTotal", EM_AMBOS: "cardConfEmAmbos", FALTANDO_PLANILHA: "cardConfFaltando", APENAS_PLANILHA: "cardConfApenasPlanilha" };
+      Object.keys(mapaCardConf).forEach(function (k) {
+        var el = document.getElementById(mapaCardConf[k]);
+        if (el) el.classList.toggle("ring-2", filtroStatus === k);
+        if (el) el.classList.toggle("ring-[#0d7369]", filtroStatus === k);
+      });
+
+      var visiveis = todos.filter(function (r) {
+        if (filtroStatus === "EM_AMBOS") {
+          if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE") return false;
+        } else if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) {
+          return false;
+        }
+        if (!correspondeFiltroStatusFiscal(r, filtroStatusFiscal)) return false;
+        if (busca) {
+          var alvo = [
+            r.statusLabel, r.statusFiscal, r.empresa,
+            r.cfop, formatarCfop(r.cfop),
+            r.numero, formatarNumeroNota(r.numero),
+            r.chave, r.data
+          ].join(" ").toLowerCase();
+          if (!alvo.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      // Sempre calcula sobre TODOS para os cards nunca zerarem ao filtrar
+      var baseContagem = todos;
+      var emAmbos = baseContagem.filter(function (r) {
+        return r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE";
+      }).length;
+      var faltandoPlanilha = baseContagem.filter(function (r) {
+        return r.statusCode === "FALTANDO_PLANILHA";
+      }).length;
+      var apenasPlanilha = baseContagem.filter(function (r) {
+        return r.statusCode === "APENAS_PLANILHA";
+      }).length;
+
+      document.getElementById("confMetricTotal").textContent = String(baseContagem.length);
+      document.getElementById("confMetricNoDrive").textContent = String(emAmbos);
+      document.getElementById("confMetricFaltando").textContent = String(faltandoPlanilha);
+      document.getElementById("confMetricApenasPlanilha").textContent = String(apenasPlanilha);
+
+      var contadorConfEl = document.getElementById("contadorResultadosConferencia");
+      if (contadorConfEl) {
+        contadorConfEl.textContent = todos.length > 0 ? ("Exibindo " + visiveis.length + " de " + todos.length) : "";
+      }
+
+      var tbody = document.getElementById("tbodyResultadoConferencia");
+      if (visiveis.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhum item corresponde ao filtro selecionado.</td></tr>';
+        return;
+      }
+
+      var ordenadas = aplicarOrdenacaoLista(visiveis, "conferencia");
+      var limite = _limitesRender.conferencia || 200;
+      var lote = ordenadas.slice(0, limite);
+
+      var html = lote.map(function (r) {
+        return (
+          '<tr class="even:bg-slate-50/70 hover:bg-teal-50/65 transition-colors">' +
+            '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeStatusConferencia(r) + '</td>' +
+            '<td class="px-3 py-2.5 text-xs whitespace-nowrap">' + renderizarBadgeStatus(r) + '</td>' +
+            '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(r.empresa) + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap tabular-nums">' + renderizarBadgeCfop(r.cfop) + '</td>' +
+            '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap tabular-nums">' + escapeHtml(formatarNumeroNota(r.numero)) + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarCelulaChaveCopiavel(r.chave) + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600 tabular-nums">' + escapeHtml(r.data) + '</td>' +
+            '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">' + formatarMoeda(r.valor) + '</td>' +
+            '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + renderizarBotoesDrive(r) + '</td>' +
+          '</tr>'
+        );
+      }).join("");
+
+      if (ordenadas.length > limite) {
+        html +=
+          '<tr><td colspan="9" class="px-4 py-3 text-center bg-slate-50">' +
+            '<button type="button" onclick="mostrarMaisLinhasTabela(\'conferencia\')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-teal-50 text-[#064e46] border border-teal-300 shadow-2xs cursor-pointer">' +
+              'Mostrar mais 200 linhas (restam ' + (ordenadas.length - limite) + ')' +
+            '</button>' +
+          '</td></tr>';
+      }
+      tbody.innerHTML = html;
+    }
+
+    // MANTIDA INTACTA!
+    function chaveLivroEmpresaMes(empresa, mesCode) {
+      var empUpper = String(empresa || "").trim().toUpperCase();
+      var mCode = String(mesCode || "").trim().padStart(2, "0");
+      if (!empUpper || !mCode || mCode === "00") return "";
+      return empUpper + "::" + mCode;
+    }
+
+    function atualizarResumoComparativoConferencia(notasBaseParam) {
+      var escopoNotasEl = document.getElementById("escopoTotalSomadoConferencia");
+      var qtdNotasEl = document.getElementById("qtdNotasTotalSomadoConferencia");
+      var valNotasEl = document.getElementById("valorTotalSomadoConferencia");
+      var escopoLivroEl = document.getElementById("escopoResumoLivroConferencia");
+      var conteudoLivroEl = document.getElementById("conteudoResumoLivroConferencia");
+      if (!escopoNotasEl || !qtdNotasEl || !valNotasEl || !escopoLivroEl || !conteudoLivroEl) return;
+
+      var arrEmp = Array.from(estado.empresasSelecionadas || []);
+      var arrMes = Array.from(estado.mesesSelecionados || []);
+
+      var notasAlvo = Array.isArray(notasBaseParam) ? notasBaseParam : estado.notas.filter(function (n) {
+        if (!n.ehEntradaDestinatario) return false;
+        var emp = String(n.empresa || "").trim().toUpperCase();
+        if (arrEmp.length > 0 && arrEmp.indexOf(emp) === -1) return false;
+        if (arrMes.length > 0) {
+          var mNota = extrairMesDaData(n.data) || (n.mes ? String(n.mes).padStart(2, "0") : "");
+          if (mNota && arrMes.indexOf(mNota) === -1) return false;
+        }
+        return true;
+      });
+
+      var somaNotas = notasAlvo.reduce(function (acc, n) { return acc + Number(n.valor || 0); }, 0);
+      var rotEmp = arrEmp.length === 1 ? arrEmp[0] : (arrEmp.length > 1 ? (arrEmp.length + " empresas") : "Nenhuma empresa");
+      var rotMes = arrMes.length > 0 ? arrMes.join(", ") : "Todos os meses";
+      escopoNotasEl.textContent = rotEmp + " • Mês(es): " + rotMes;
+      qtdNotasEl.textContent = notasAlvo.length + " nota(s)";
+      valNotasEl.textContent = formatarMoeda(somaNotas);
+
+      if (arrEmp.length === 1 && arrMes.length >= 1) {
+        var empUnica = arrEmp[0];
+        var qtdLivro = 0;
+        var valorLivro = 0;
+        var achouAlgum = false;
+        arrMes.forEach(function (mc) {
+          var chave = chaveLivroEmpresaMes(empUnica, mc);
+          var liv = chave ? estado.livrosSalvos[chave] : null;
+          if (liv) {
+            achouAlgum = true;
+            qtdLivro += Number(liv.quantidade || 0);
+            valorLivro += Number(liv.valorTotal || 0);
+          }
+        });
+        escopoLivroEl.textContent = empUnica + " • Mês(es): " + arrMes.join(", ");
+        if (achouAlgum) {
+          conteudoLivroEl.innerHTML =
+            '<span class="text-xs font-bold text-[#9a2b15] tabular-nums">' + escapeHtml(String(qtdLivro)) + ' nota(s) no livro</span>' +
+            '<span class="text-lg font-extrabold text-[#6e1c0c] font-mono tabular-nums">' + escapeHtml(formatarMoeda(valorLivro)) + '</span>';
+          atualizarBlocoDiferencaValores("boxDiferencaConferencia", "conteudoDiferencaConferencia", somaNotas, valorLivro, true);
+        } else {
+          conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponível</span>';
+          atualizarBlocoDiferencaValores("boxDiferencaConferencia", "conteudoDiferencaConferencia", somaNotas, 0, false);
+        }
+      } else {
+        escopoLivroEl.textContent = arrEmp.length === 1 ? (arrEmp[0] + " • Selecione o mês") : "Selecione 1 empresa para ver o livro";
+        conteudoLivroEl.innerHTML = '<span class="text-sm font-bold text-slate-500">Livro Indisponível</span>';
+        atualizarBlocoDiferencaValores("boxDiferencaConferencia", "conteudoDiferencaConferencia", somaNotas, 0, false);
+      }
+    }
 
     function exportarCsvConferencia() {
       var lista = estado.resultadosConferencia;
@@ -7047,20 +7366,19 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
         registrarExecucaoArea("fiscal", "Atualizou planilha de notas fiscais");
       }
     });
-    document.getElementById("filtroBuscaNotas").addEventListener("input", renderizarNotasPlanilha);
-    document.getElementById("filtroEmpresaNotas").addEventListener("change", renderizarNotasPlanilha);
-    document.getElementById("filtroStatusFiscalNotas").addEventListener("change", function (e) {
-      var rapido = document.getElementById("filtroRapidoStatusNotas");
-      if (rapido) rapido.value = e.target.value;
+    var renderNotasDebounced = criarDebounce(function () {
+      _limitesRender.notas = 200;
       renderizarNotasPlanilha();
-    });
-    document.getElementById("filtroRapidoStatusNotas").addEventListener("change", function (e) {
-      var principal = document.getElementById("filtroStatusFiscalNotas");
-      if (principal) principal.value = e.target.value;
-      renderizarNotasPlanilha();
-    });
-    document.getElementById("filtroDriveNotas").addEventListener("change", renderizarNotasPlanilha);
-    document.getElementById("filtroMesNotas").addEventListener("change", renderizarNotasPlanilha);
+    }, 150);
+    var renderConferenciaDebounced = criarDebounce(function () {
+      _limitesRender.conferencia = 200;
+      renderizarResultadoConferencia();
+    }, 150);
+
+    document.getElementById("filtroBuscaNotas").addEventListener("input", renderNotasDebounced);
+    document.getElementById("filtroEmpresaNotas").addEventListener("change", function () { _limitesRender.notas = 200; renderizarNotasPlanilha(); });
+    document.getElementById("filtroStatusFiscalNotas").addEventListener("change", function () { _limitesRender.notas = 200; renderizarNotasPlanilha(); });
+    document.getElementById("filtroMesNotas").addEventListener("change", function () { _limitesRender.notas = 200; renderizarNotasPlanilha(); });
     document.getElementById("ocultarDesconsideradasNotas").addEventListener("change", renderizarNotasPlanilha);
     document.getElementById("incluirEmissaoPropriaNotas").addEventListener("change", renderizarNotasPlanilha);
 
@@ -7068,11 +7386,10 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       document.getElementById("filtroBuscaNotas").value = "";
       document.getElementById("filtroEmpresaNotas").value = "";
       document.getElementById("filtroStatusFiscalNotas").value = "TODOS";
-      document.getElementById("filtroRapidoStatusNotas").value = "TODOS";
-      document.getElementById("filtroDriveNotas").value = "TODAS";
       document.getElementById("filtroMesNotas").value = "";
       document.getElementById("ocultarDesconsideradasNotas").checked = false;
       document.getElementById("incluirEmissaoPropriaNotas").checked = false;
+      _limitesRender.notas = 200;
       renderizarNotasPlanilha();
     });
 
@@ -7116,7 +7433,7 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
     document.getElementById("btnExecutarConferencia").addEventListener("click", executarConferencia);
     document.getElementById("filtroStatusConferencia").addEventListener("change", renderizarResultadoConferencia);
     document.getElementById("filtroStatusFiscalConferencia").addEventListener("change", renderizarResultadoConferencia);
-    document.getElementById("filtroBuscaConferencia").addEventListener("input", renderizarResultadoConferencia);
+    document.getElementById("filtroBuscaConferencia").addEventListener("input", renderConferenciaDebounced);
     document.getElementById("btnLimparFiltrosConferencia").addEventListener("click", function () {
       document.getElementById("filtroStatusConferencia").value = "TODOS";
       document.getElementById("filtroStatusFiscalConferencia").value = "TODOS";
@@ -7353,11 +7670,64 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       boxArea.classList.remove("hidden");
     }
 
-    function editarMeuNomeExibicao() {
+    function abrirModalDialogoSistema(opcoes) {
+      return new Promise(function (resolve) {
+        var modalEl = document.getElementById("modalDialogoSistema");
+        var titEl = document.getElementById("modalDialogoTitulo");
+        var descEl = document.getElementById("modalDialogoDescricao");
+        var wrapInp = document.getElementById("modalDialogoWrapInput");
+        var inpEl = document.getElementById("modalDialogoInput");
+        var btnCanc = document.getElementById("btnModalDialogoCancelar");
+        var btnConf = document.getElementById("btnModalDialogoConfirmar");
+
+        titEl.textContent = opcoes.titulo || "Confirmação";
+        descEl.textContent = opcoes.descricao || "";
+        btnConf.textContent = opcoes.textoConfirmar || "Confirmar";
+        btnConf.className = opcoes.perigo
+          ? "px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs cursor-pointer"
+          : "px-4 py-2 rounded-xl text-xs font-bold bg-[#0d7369] hover:bg-[#095951] text-white shadow-xs cursor-pointer";
+
+        if (opcoes.modoPrompt) {
+          wrapInp.classList.remove("hidden");
+          inpEl.value = opcoes.valorInicial || "";
+          inpEl.placeholder = opcoes.placeholder || "";
+        } else {
+          wrapInp.classList.add("hidden");
+        }
+
+        function fechar(resultado) {
+          modalEl.classList.add("hidden");
+          btnCanc.onclick = null;
+          btnConf.onclick = null;
+          inpEl.onkeydown = null;
+          resolve(resultado);
+        }
+
+        btnCanc.onclick = function () { fechar(opcoes.modoPrompt ? null : false); };
+        btnConf.onclick = function () { fechar(opcoes.modoPrompt ? inpEl.value : true); };
+        inpEl.onkeydown = function (ev) {
+          if (ev.key === "Enter") { ev.preventDefault(); btnConf.click(); }
+          if (ev.key === "Escape") { ev.preventDefault(); btnCanc.click(); }
+        };
+
+        modalEl.classList.remove("hidden");
+        if (opcoes.modoPrompt) setTimeout(function () { inpEl.focus(); inpEl.select(); }, 30);
+        else setTimeout(function () { btnConf.focus(); }, 30);
+      });
+    }
+
+    async function editarMeuNomeExibicao() {
       var emailAtual = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
       if (!emailAtual) return;
       var nomeAtual = obterNomeExibicaoUsuario(emailAtual);
-      var digitado = window.prompt("Digite o seu nome para exibir no painel:", nomeAtual);
+      var digitado = await abrirModalDialogoSistema({
+        modoPrompt: true,
+        titulo: "Editar Nome de Exibição",
+        descricao: "Como você quer que seu nome apareça no cabeçalho e no registro de execuções?",
+        valorInicial: nomeAtual,
+        placeholder: "Ex.: Lucas, Mariana...",
+        textoConfirmar: "Salvar Nome"
+      });
       if (digitado === null) return;
       var limpo = String(digitado || "").trim();
       if (!limpo) return;
@@ -7922,7 +8292,18 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       }
     }
 
-    function renderizarCaixaVerificacao(nota) {
+    var _ultimasNotasVisiveisVerificadas = [];
+    var _indiceFocoVerificadas = -1;
+    var _ultimoIndiceShiftVerificadas = -1;
+
+    function filtrarPorCardVerificadas(valorMarc) {
+      var sel = document.getElementById("filtroMarcacaoVerificadas");
+      if (sel) sel.value = (sel.value === valorMarc && valorMarc !== "TODAS") ? "TODAS" : valorMarc;
+      _limitesRender.verificadas = 200;
+      renderizarNotasVerificadas();
+    }
+
+    function renderizarCaixaVerificacao(nota, idxVisivel) {
       var marca = estado.verificacoesNotas[chaveMarcacaoNota(nota)] || "";
       var okCls = marca === "V"
         ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
@@ -7934,13 +8315,48 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       var idxNota = estado.notas.indexOf(nota);
       return (
         '<div class="inline-flex items-center rounded-lg border border-slate-300 bg-slate-100 p-0.5 gap-1" data-verif-marca="' + escapeHtml(marca) + '">' +
-          '<button type="button" title="Certo (V)" onclick="marcarNotaPorIndice(' + idxNota + ', \'V\')" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + okCls + '">✓</button>' +
-          '<button type="button" title="Errado (X)" onclick="marcarNotaPorIndice(' + idxNota + ', \'X\')" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + errCls + '">✕</button>' +
+          '<button type="button" title="Certo (V) • Segure Shift para marcar intervalo" onclick="marcarNotaPorIndice(' + idxNota + ', \'V\', ' + idxVisivel + ', event)" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + okCls + '">✓</button>' +
+          '<button type="button" title="Errado (X) • Segure Shift para marcar intervalo" onclick="marcarNotaPorIndice(' + idxNota + ', \'X\', ' + idxVisivel + ', event)" class="w-7 h-7 rounded-md border text-xs font-extrabold transition cursor-pointer ' + errCls + '">✕</button>' +
         '</div>'
       );
     }
 
-    function marcarNotaPorIndice(idxNota, marca) {
+    function focarLinhaVerificadas(idxVisivel) {
+      _indiceFocoVerificadas = idxVisivel;
+      document.querySelectorAll("#tbodyNotasVerificadas tr[data-verif-row]").forEach(function (tr) {
+        var ativo = Number(tr.getAttribute("data-verif-row")) === idxVisivel;
+        tr.classList.toggle("linha-foco-teclado", ativo);
+        if (ativo) tr.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    function marcarNotaPorIndice(idxNota, marca, idxVisivel, ev) {
+      if (ev) ev.stopPropagation();
+      if (ev && ev.shiftKey && _ultimoIndiceShiftVerificadas !== -1 && typeof idxVisivel === "number") {
+        var ini = Math.min(_ultimoIndiceShiftVerificadas, idxVisivel);
+        var fim = Math.max(_ultimoIndiceShiftVerificadas, idxVisivel);
+        var delta = {};
+        for (var i = ini; i <= fim; i++) {
+          var nAlvo = _ultimasNotasVisiveisVerificadas[i];
+          if (!nAlvo) continue;
+          var k = chaveMarcacaoNota(nAlvo);
+          if (!k) continue;
+          estado.verificacoesNotas[k] = marca;
+          delta[k] = marca;
+        }
+        _ultimoIndiceShiftVerificadas = idxVisivel;
+        _indiceFocoVerificadas = idxVisivel;
+        persistirVerificacoesLocais();
+        renderizarNotasVerificadas();
+        sincronizarMarcacoesServidor(delta);
+        mostrarAlerta((fim - ini + 1) + " notas marcadas em lote com Shift+Clique.", "success");
+        return;
+      }
+
+      if (typeof idxVisivel === "number") {
+        _ultimoIndiceShiftVerificadas = idxVisivel;
+        _indiceFocoVerificadas = idxVisivel;
+      }
       var nota = estado.notas[idxNota];
       if (!nota) return;
       salvarMarcacaoNota(nota, marca);
@@ -7951,10 +8367,7 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       if (!tbody) return;
 
       var baseNotas = estado.notas;
-
-      var totalOk = 0;
-      var totalErr = 0;
-      var totalSem = 0;
+      var totalOk = 0, totalErr = 0, totalSem = 0;
       baseNotas.forEach(function (n) {
         var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
         if (m === "V") totalOk++;
@@ -7969,12 +8382,22 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
 
       var busca = (document.getElementById("filtroBuscaVerificadas").value || "").trim().toLowerCase();
       var empresa = document.getElementById("filtroEmpresaVerificadas").value;
-      var mesVerif = (document.getElementById("filtroMesVerificadas") ? document.getElementById("filtroMesVerificadas").value : "");
-      var filtroStatusFiscal = (document.getElementById("filtroStatusFiscalVerificadas") ? document.getElementById("filtroStatusFiscalVerificadas").value : "TODOS");
+      var mesVerif = document.getElementById("filtroMesVerificadas") ? document.getElementById("filtroMesVerificadas").value : "";
+      var filtroStatusFiscal = document.getElementById("filtroStatusFiscalVerificadas") ? document.getElementById("filtroStatusFiscalVerificadas").value : "TODOS";
       var filtroMarc = document.getElementById("filtroMarcacaoVerificadas").value;
-      var dataMinIso = (document.getElementById("dataMinimaMarcacaoVerificadas") ? String(document.getElementById("dataMinimaMarcacaoVerificadas").value || "").trim() : "");
-      var dataMaxIso = (document.getElementById("dataLimiteMarcacaoVerificadas") ? String(document.getElementById("dataLimiteMarcacaoVerificadas").value || "").trim() : "");
+      var dataMinIso = document.getElementById("dataMinimaMarcacaoVerificadas") ? String(document.getElementById("dataMinimaMarcacaoVerificadas").value || "").trim() : "";
+      var dataMaxIso = document.getElementById("dataLimiteMarcacaoVerificadas") ? String(document.getElementById("dataLimiteMarcacaoVerificadas").value || "").trim() : "";
       var temFiltroData = Boolean(dataMinIso || dataMaxIso);
+
+      // Destaca card ativo na Aba 3
+      var mapaCardsVerif = { TODAS: "cardVerifTotal", V: "cardVerifOk", X: "cardVerifErrado", SEM: "cardVerifSem" };
+      Object.keys(mapaCardsVerif).forEach(function (k) {
+        var el = document.getElementById(mapaCardsVerif[k]);
+        if (el) {
+          el.classList.toggle("ring-2", filtroMarc === k);
+          el.classList.toggle("ring-[#0d7369]", filtroMarc === k);
+        }
+      });
 
       var filtradas = baseNotas.filter(function (n) {
         if (empresa && String(n.empresa || "").toUpperCase() !== empresa) return false;
@@ -8021,13 +8444,9 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
         var nomeEmp = empresa || "Todas as empresas";
         var faixaResumo = "";
         if (temFiltroData) {
-          if (dataMinIso && dataMaxIso) {
-            faixaResumo = " • " + formatarIsoParaBr(dataMinIso) + " até " + formatarIsoParaBr(dataMaxIso) + " (Certas ✓)";
-          } else if (dataMinIso) {
-            faixaResumo = " • A partir de " + formatarIsoParaBr(dataMinIso) + " (Certas ✓)";
-          } else {
-            faixaResumo = " • Até " + formatarIsoParaBr(dataMaxIso) + " (Certas ✓)";
-          }
+          faixaResumo = dataMinIso && dataMaxIso
+            ? (" • " + formatarIsoParaBr(dataMinIso) + " até " + formatarIsoParaBr(dataMaxIso) + " (Certas ✓)")
+            : (dataMinIso ? (" • A partir de " + formatarIsoParaBr(dataMinIso) + " (Certas ✓)") : (" • Até " + formatarIsoParaBr(dataMaxIso) + " (Certas ✓)"));
         }
         escopoEl.textContent = nomeEmp + " • " + nomeMes + faixaResumo;
       }
@@ -8041,55 +8460,78 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
         var livroEncontrado = chaveLivro ? estado.livrosSalvos[chaveLivro] : null;
         if (!empresa || !mesVerif) {
           escopoLivroEl.textContent = (empresa || "Todas as empresas") + " • " + (mesVerif ? ("Mês " + mesVerif) : "Selecione o mês");
-          conteudoLivroEl.innerHTML = '<span class="text-sm font-bold text-slate-500">Livro Indisponivel</span>';
+          conteudoLivroEl.innerHTML = '<span class="text-sm font-bold text-slate-500">Livro Indisponível</span>';
+          atualizarBlocoDiferencaValores("boxDiferencaVerificadas", "conteudoDiferencaVerificadas", somaFiltrada, 0, false);
         } else if (livroEncontrado) {
+          var vLiv = Number(livroEncontrado.valorTotal || 0);
           escopoLivroEl.textContent = empresa + " • Mês " + mesVerif;
           conteudoLivroEl.innerHTML =
-            '<span class="text-xs font-bold text-[#9a2b15]">' + escapeHtml(String(livroEncontrado.quantidade || 0)) + ' nota(s) no livro</span>' +
-            '<span class="text-lg font-extrabold text-[#6e1c0c] font-mono">' + escapeHtml(formatarMoeda(livroEncontrado.valorTotal || 0)) + '</span>';
+            '<span class="text-xs font-bold text-[#9a2b15] tabular-nums">' + escapeHtml(String(livroEncontrado.quantidade || 0)) + ' nota(s) no livro</span>' +
+            '<span class="text-lg font-extrabold text-[#6e1c0c] font-mono tabular-nums">' + escapeHtml(formatarMoeda(vLiv)) + '</span>';
+          atualizarBlocoDiferencaValores("boxDiferencaVerificadas", "conteudoDiferencaVerificadas", somaFiltrada, vLiv, true);
         } else {
           escopoLivroEl.textContent = empresa + " • Mês " + mesVerif;
-          conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponivel</span>';
+          conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponível</span>';
+          atualizarBlocoDiferencaValores("boxDiferencaVerificadas", "conteudoDiferencaVerificadas", somaFiltrada, 0, false);
         }
       }
 
       document.getElementById("contadorResultadosVerificadas").textContent =
         "Exibindo " + filtradas.length + " de " + baseNotas.length + " notas";
 
+      if (_cargaPlanilhaEmAndamento && estado.notas.length === 0) {
+        tbody.innerHTML = gerarHtmlSkeletonTabela(10, 5);
+        return;
+      }
       if (filtradas.length === 0) {
+        _ultimasNotasVisiveisVerificadas = [];
         tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Nenhuma nota encontrada com os filtros atuais.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = filtradas.map(function (n) {
-        var chaveCurta = n.chave
-          ? (n.chave.length > 20 ? (n.chave.slice(0, 10) + "..." + n.chave.slice(-6)) : n.chave)
-          : "-";
+      var ordenadas = aplicarOrdenacaoLista(filtradas, "verificadas");
+      _ultimasNotasVisiveisVerificadas = ordenadas;
+      var limite = _limitesRender.verificadas || 200;
+      var lote = ordenadas.slice(0, limite);
+
+      var html = lote.map(function (n, idxVis) {
         var m = estado.verificacoesNotas[chaveMarcacaoNota(n)] || "";
         var rowBg = m === "V"
           ? "bg-emerald-50/45 hover:bg-emerald-50/80"
           : (m === "X" ? "bg-rose-50/45 hover:bg-rose-50/80" : "even:bg-slate-50/70 hover:bg-teal-50/65");
+        var focoCls = idxVis === _indiceFocoVerificadas ? " linha-foco-teclado" : "";
         var tituloStatus = n.statusOriginal && n.statusOriginal !== n.statusFiscal
           ? "Origem: " + n.statusOriginal
           : (n.statusFiscal || "");
 
         return (
-          '<tr class="' + rowBg + ' transition-colors">' +
-            '<td class="px-3 py-2 text-center whitespace-nowrap">' + renderizarCaixaVerificacao(n) + '</td>' +
+          '<tr data-verif-row="' + idxVis + '" onclick="focarLinhaVerificadas(' + idxVis + ')" class="' + rowBg + focoCls + ' transition-colors">' +
+            '<td class="px-3 py-2 text-center whitespace-nowrap">' + renderizarCaixaVerificacao(n, idxVis) + '</td>' +
             '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(n.empresa || "-") + '</td>' +
-            '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeCfop(n.cfop) + '</td>' +
-            '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap">' + escapeHtml(formatarNumeroNota(n.numero)) + '</td>' +
-            '<td class="px-3 py-2.5 font-mono text-xs text-slate-600 whitespace-nowrap" title="' + escapeHtml(n.chave || "") + '">' + escapeHtml(chaveCurta) + '</td>' +
-            '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600">' + escapeHtml(n.data || "-") + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap tabular-nums">' + renderizarBadgeCfop(n.cfop) + '</td>' +
+            '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap tabular-nums">' + escapeHtml(formatarNumeroNota(n.numero)) + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarCelulaChaveCopiavel(n.chave) + '</td>' +
+            '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600 tabular-nums">' + escapeHtml(n.data || "-") + '</td>' +
             '<td class="px-3 py-2.5 text-slate-700 max-w-[230px] xl:max-w-md truncate" title="' + escapeHtml(n.parceiro || "") + '">' + escapeHtml(n.parceiro || "-") + '</td>' +
-            '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap">' + formatarMoeda(n.valor) + '</td>' +
+            '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">' + formatarMoeda(n.valor) + '</td>' +
             '<td class="px-3 py-2.5 text-xs whitespace-nowrap" title="' + escapeHtml(tituloStatus) + '">' + renderizarBadgeStatus(n) + '</td>' +
             '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + renderizarBotoesDrive(n) + '</td>' +
           '</tr>'
         );
       }).join("");
+
+      if (ordenadas.length > limite) {
+        html +=
+          '<tr><td colspan="10" class="px-4 py-3 text-center bg-slate-50">' +
+            '<button type="button" onclick="mostrarMaisLinhasTabela(\'verificadas\')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-teal-50 text-[#064e46] border border-teal-300 shadow-2xs cursor-pointer">' +
+              'Mostrar mais 200 linhas (restam ' + (ordenadas.length - limite) + ')' +
+            '</button>' +
+          '</td></tr>';
+      }
+      tbody.innerHTML = html;
     }
 
+    // --- FUNÇÕES ORIGINAIS DO MEIO MANTIDAS INTACTAS ---
     function parseDataParaIso(dataStr) {
       if (!dataStr) return "";
       var s = String(dataStr).trim();
@@ -8194,7 +8636,8 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       }
     }
 
-    function desmarcarTodasNotasVerificadas() {
+    // --- ETAPA 3 DO PASSO 9 (COM MODAL PRÓPRIO) ---
+    async function desmarcarTodasNotasVerificadas() {
       var chavesMarcadas = Object.keys(estado.verificacoesNotas || {}).filter(function (k) {
         return Boolean(estado.verificacoesNotas[k]);
       });
@@ -8204,9 +8647,13 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
         return;
       }
 
-      var confirmar = window.confirm(
-        "Deseja realmente DESMARCAR TODAS as " + chavesMarcadas.length + " nota(s) verificadas (✓ e ✕) em todas as empresas?"
-      );
+      var confirmar = await abrirModalDialogoSistema({
+        modoPrompt: false,
+        perigo: true,
+        titulo: "Desmarcar Todas as Notas",
+        descricao: "Deseja realmente remover TODAS as " + chavesMarcadas.length + " marcações (✓ e ✕) em todas as empresas?",
+        textoConfirmar: "Sim, Desmarcar Todas"
+      });
       if (!confirmar) return;
 
       var delta = {};
@@ -8228,7 +8675,40 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       mostrarAlerta("Todas as " + chavesMarcadas.length + " marcações foram removidas com sucesso.", "success");
     }
 
-    document.getElementById("filtroBuscaVerificadas").addEventListener("input", renderizarNotasVerificadas);
+    // --- ETAPA 4 DO PASSO 9 (DEBOUNCE + NAVEGAÇÃO POR TECLADO ↑/↓/V/X) ---
+    document.getElementById("filtroBuscaVerificadas").addEventListener("input", criarDebounce(function () {
+      _limitesRender.verificadas = 200;
+      renderizarNotasVerificadas();
+    }, 150));
+
+    document.addEventListener("keydown", function (ev) {
+      var secVerif = document.getElementById("abaVerificadas");
+      var modalSys = document.getElementById("modalDialogoSistema");
+      var loginTela = document.getElementById("telaLoginOtp");
+      if (!secVerif || secVerif.classList.contains("hidden")) return;
+      if ((modalSys && !modalSys.classList.contains("hidden")) || (loginTela && !loginTela.classList.contains("hidden"))) return;
+      var tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!_ultimasNotasVisiveisVerificadas.length) return;
+
+      var maxIdx = Math.min(_ultimasNotasVisiveisVerificadas.length, _limitesRender.verificadas || 200) - 1;
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        focarLinhaVerificadas(Math.min(maxIdx, _indiceFocoVerificadas + 1));
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        focarLinhaVerificadas(Math.max(0, _indiceFocoVerificadas <= 0 ? 0 : _indiceFocoVerificadas - 1));
+      } else if (ev.key === "v" || ev.key === "V" || ev.key === "x" || ev.key === "X") {
+        if (_indiceFocoVerificadas < 0 || _indiceFocoVerificadas > maxIdx) _indiceFocoVerificadas = 0;
+        var notaFoco = _ultimasNotasVisiveisVerificadas[_indiceFocoVerificadas];
+        if (!notaFoco) return;
+        ev.preventDefault();
+        var marcaTecla = (ev.key === "v" || ev.key === "V") ? "V" : "X";
+        _indiceFocoVerificadas = Math.min(maxIdx, _indiceFocoVerificadas + 1);
+        salvarMarcacaoNota(notaFoco, marcaTecla);
+      }
+    });
+    
     document.getElementById("filtroEmpresaVerificadas").addEventListener("change", renderizarNotasVerificadas);
     if (document.getElementById("filtroMesVerificadas")) {
       document.getElementById("filtroMesVerificadas").addEventListener("change", renderizarNotasVerificadas);
@@ -10545,20 +11025,62 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       renderizarTabelaConferenciaViman();
     }
 
-    function editarComentarioManualBloco(idxBloco, valorTexto) {
+    function filtrarPorCardContabil(valorStatus) {
+      var sel = document.getElementById("filtroStatusContabil");
+      if (sel) sel.value = (sel.value === valorStatus && valorStatus !== "TODOS") ? "TODOS" : valorStatus;
+      _limitesRender.contabil = 200;
+      renderizarTabelaConferenciaViman();
+    }
+
+    var aoDigitarBuscaContabil = criarDebounce(function () {
+      _limitesRender.contabil = 200;
+      renderizarTabelaConferenciaViman();
+    }, 150);
+
+    function htmlChipsStatusContabil(idxReal, ehExec) {
+      return ehExec
+        ? '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Clique para alternar entre EXEC e OK" class="inline-flex items-center gap-1 cursor-pointer">' +
+            '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-200 text-amber-950 border border-amber-400">EXEC</span>' +
+            '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-200 text-amber-950 border border-amber-400">EXEC</span>' +
+            '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-300 text-amber-950 border border-amber-500">EXEC 💬</span>' +
+          '</button>'
+        : '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Clique para alternar entre OK e EXEC" class="inline-flex items-center gap-1 cursor-pointer">' +
+            '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
+            '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
+            '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
+          '</button>';
+    }
+
+    // Atualiza em memória a cada tecla (oninput) e ajusta só a badge/borda da linha sem recriar a tabela
+    function editarComentarioManualBloco(idxBloco, valorTexto, inputEl) {
       var b = estadoContabil.blocosConferencia[idxBloco];
       if (!b) return;
       var txt = String(valorTexto || "");
-      var novoSt = txt.trim() ? "EXEC" : b.status;
+      var novoSt = txt.trim() ? "EXEC" : (b.errosAuto && b.errosAuto.length > 0 ? "EXEC" : "OK");
       estadoContabil.overridesManuais[b.chaveBloco] = {
         status: novoSt,
         comentario: txt
       };
+      var mudouStatus = b.status !== novoSt;
       b.status = novoSt;
       b.comentario = txt;
       atualizarMetricasContabil();
+
+      if (mudouStatus && inputEl) {
+        var ehExec = novoSt === "EXEC";
+        var tr = inputEl.closest("tr");
+        if (tr) {
+          tr.className = (ehExec ? "bg-amber-50/55 hover:bg-amber-50" : "even:bg-slate-50/70 hover:bg-teal-50/55") + " transition-colors";
+          var celChips = tr.querySelector("[data-cel-chips]");
+          if (celChips) celChips.innerHTML = htmlChipsStatusContabil(idxBloco, ehExec);
+        }
+        inputEl.className = "w-full rounded-lg border " +
+          (ehExec ? "border-amber-400 bg-white text-amber-950 font-semibold" : "border-slate-200 bg-slate-50/70 text-slate-600") +
+          " px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600";
+      }
     }
 
+    // --- 4 FUNÇÕES INTERMEDIÁRIAS ORIGINAIS MANTIDAS INTACTAS ---
     function alternarExpansaoMovimentosBloco(idxBloco) {
       var b = estadoContabil.blocosConferencia[idxBloco];
       if (!b) return;
@@ -10588,13 +11110,25 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       document.getElementById("filtroDiaContabil").value = "";
       document.getElementById("filtroStatusContabil").value = "TODOS";
       document.getElementById("filtroBuscaContabil").value = "";
+      _limitesRender.contabil = 200;
       renderizarTabelaConferenciaViman();
     }
 
+    // --- TABELA CONTÁBIL COM CARDS ATIVOS, ORDENAÇÃO E LIMITE DE 200 BLOCOS ---
     function renderizarTabelaConferenciaViman() {
       var tbody = document.getElementById("tbodyConferenciaViman");
       var contador = document.getElementById("contadorResultadosContabil");
       if (!tbody) return;
+
+      var fStatusAtual = document.getElementById("filtroStatusContabil") ? document.getElementById("filtroStatusContabil").value : "TODOS";
+      var mapaCardsCont = { TODOS: "cardContTotal", OK: "cardContOk", EXEC: "cardContExec", SEM_VINCULO: "cardContSemVinculo" };
+      Object.keys(mapaCardsCont).forEach(function (k) {
+        var el = document.getElementById(mapaCardsCont[k]);
+        if (el) {
+          el.classList.toggle("ring-2", fStatusAtual === k);
+          el.classList.toggle("ring-[#0d7369]", fStatusAtual === k);
+        }
+      });
 
       if (estadoContabil.blocosConferencia.length === 0) {
         if (contador) contador.textContent = "Nenhum extrato processado ainda";
@@ -10615,29 +11149,21 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
         return;
       }
 
+      var ordenados = aplicarOrdenacaoLista(filtrados, "contabil");
+      var limite = _limitesRender.contabil || 200;
+      var lote = ordenados.slice(0, limite);
+
       var htmlRows = [];
-      filtrados.forEach(function (b) {
+      lote.forEach(function (b) {
         var idxReal = estadoContabil.blocosConferencia.indexOf(b);
         var ehExec = b.status === "EXEC";
         var rowCls = ehExec ? "bg-amber-50/55 hover:bg-amber-50" : "even:bg-slate-50/70 hover:bg-teal-50/55";
 
         var badgeLinha = b.linhaPlanilha
-          ? '<span class="text-xs font-semibold text-slate-700">' + escapeHtml(b.tipoConta || "CONTA") + '</span> <span class="text-[11px] text-slate-400">(L' + b.linhaPlanilha + ')</span>'
+          ? '<span class="text-xs font-semibold text-slate-700">' + escapeHtml(b.tipoConta || "CONTA") + '</span> <span class="text-[11px] text-slate-400 tabular-nums">(L' + b.linhaPlanilha + ')</span>'
           : (estadoContabil.planilhaCarregada
               ? '<span class="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-300">Sem linha na aba</span>'
-              : '<span class="text-xs text-slate-500">Auto (Cód. ' + escapeHtml(b.codigoViman) + ')</span>');
-
-        var chipsStatus = ehExec
-          ? '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Clique para alternar entre EXEC e OK" class="inline-flex items-center gap-1 cursor-pointer">' +
-              '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-200 text-amber-950 border border-amber-400">EXEC</span>' +
-              '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-200 text-amber-950 border border-amber-400">EXEC</span>' +
-              '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-300 text-amber-950 border border-amber-500">EXEC 💬</span>' +
-            '</button>'
-          : '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Clique para alternar entre OK e EXEC" class="inline-flex items-center gap-1 cursor-pointer">' +
-              '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
-              '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
-              '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
-            '</button>';
+              : '<span class="text-xs text-slate-500 tabular-nums">Auto (Cód. ' + escapeHtml(b.codigoViman) + ')</span>');
 
         var expandido = Boolean(estadoContabil.linhasExpandidas[b.chaveBloco]);
 
@@ -10646,20 +11172,20 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
             '<td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">' + escapeHtml(b.empresa) + '</td>' +
             '<td class="px-3 py-2.5 whitespace-nowrap">' + badgeLinha + '</td>' +
             '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' +
-              '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-xs mr-1.5">' + escapeHtml(b.codigoViman) + '</span>' +
+              '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono tabular-nums text-xs mr-1.5">' + escapeHtml(b.codigoViman) + '</span>' +
               escapeHtml(b.bancoPlanilha || b.nomeBancoViman) +
             '</td>' +
-            '<td class="px-3 py-2.5 font-mono font-bold text-slate-800 whitespace-nowrap">' + escapeHtml(b.chaveDia) + '</td>' +
-            '<td class="px-3 py-2.5 text-center font-semibold text-slate-700 whitespace-nowrap">' + b.movimentos.length + '</td>' +
-            '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + chipsStatus + '</td>' +
+            '<td class="px-3 py-2.5 font-mono tabular-nums font-bold text-slate-800 whitespace-nowrap">' + escapeHtml(b.chaveDia) + '</td>' +
+            '<td class="px-3 py-2.5 text-center font-semibold text-slate-700 whitespace-nowrap tabular-nums">' + b.movimentos.length + '</td>' +
+            '<td data-cel-chips class="px-3 py-2.5 text-center whitespace-nowrap">' + htmlChipsStatusContabil(idxReal, ehExec) + '</td>' +
             '<td class="px-3 py-2 min-w-[270px]">' +
               '<input type="text" value="' + escapeHtml((b.comentario || "").replace(/\n/g, " | ")) + '" ' +
-                'onchange="editarComentarioManualBloco(' + idxReal + ', this.value)" ' +
+                'oninput="editarComentarioManualBloco(' + idxReal + ', this.value, this)" ' +
                 'placeholder="' + (ehExec ? "Informe a diferença e valor" : "Sem observações (OK)") + '" ' +
                 'class="w-full rounded-lg border ' + (ehExec ? "border-amber-400 bg-white text-amber-950 font-semibold" : "border-slate-200 bg-slate-50/70 text-slate-600") + ' px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600" />' +
             '</td>' +
             '<td class="px-3 py-2.5 text-center whitespace-nowrap">' +
-              '<button type="button" onclick="alternarExpansaoMovimentosBloco(' + idxReal + ')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">' +
+              '<button type="button" onclick="alternarExpansaoMovimentosBloco(' + idxReal + ')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer tabular-nums">' +
                 (expandido ? "Ocultar ▲" : ("Ver (" + b.movimentos.length + ") ▼")) +
               '</button>' +
             '</td>' +
@@ -10676,12 +11202,12 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
                   return (
                     '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs">' +
                       '<div class="flex items-center gap-2 truncate max-w-2xl">' +
-                        '<span class="font-mono text-[11px] text-slate-400">L' + m.linhaArquivo + '</span>' +
+                        '<span class="font-mono tabular-nums text-[11px] text-slate-400">L' + m.linhaArquivo + '</span>' +
                         '<span class="font-medium text-slate-800 truncate">' + escapeHtml(m.historico || "(HISTÓRICO EM BRANCO)") + '</span>' +
                       '</div>' +
                       '<div class="flex items-center gap-3">' +
-                        '<span class="font-mono font-bold ' + corVal + '">' + formatarMoeda(m.valor) + '</span>' +
-                        '<span class="font-mono text-slate-400">Saldo: ' + formatarMoeda(m.saldo) + '</span>' +
+                        '<span class="font-mono tabular-nums font-bold ' + corVal + '">' + formatarMoeda(m.valor) + '</span>' +
+                        '<span class="font-mono tabular-nums text-slate-400">Saldo: ' + formatarMoeda(m.saldo) + '</span>' +
                         '<button type="button" onclick="alternarErroManualPorIndice(' + idxReal + ', ' + idxMov + ')" ' +
                           'class="px-2 py-0.5 rounded text-[11px] font-bold border cursor-pointer ' +
                           (marcadoManual ? "bg-rose-600 text-white border-rose-700" : "bg-slate-100 hover:bg-amber-100 text-slate-700 border-slate-300") + '">' +
@@ -10701,9 +11227,20 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
         }
       });
 
+      if (ordenados.length > limite) {
+        htmlRows.push(
+          '<tr><td colspan="8" class="px-4 py-3 text-center bg-slate-50">' +
+            '<button type="button" onclick="mostrarMaisLinhasTabela(\'contabil\')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-white hover:bg-teal-50 text-[#064e46] border border-teal-300 shadow-2xs cursor-pointer">' +
+              'Mostrar mais 200 blocos (restam ' + (ordenados.length - limite) + ')' +
+            '</button>' +
+          '</td></tr>'
+        );
+      }
+
       tbody.innerHTML = htmlRows.join("");
     }
 
+    // --- FUNÇÕES DE GRAVAÇÃO E INICIALIZAÇÃO DO CONTÁBIL MANTIDAS INTACTAS ---
     async function gravarConferenciaNaPlanilhaContabil() {
       if (estadoContabil.blocosConferencia.length === 0) {
         mostrarAlerta("Envie pelo menos um extrato do Viman antes de marcar na planilha.", "warn");
@@ -10831,6 +11368,43 @@ function atualizarResumoComparativoConferencia(notasBaseParam) {
       }
       selecionarSetor(estadoContabil.setorAtivo || "fiscal");
     })();
+
+    // --- ATIVAÇÃO DAS 3 ZONAS DRAG & DROP ---
+    function ativarZonaDragAndDrop(idDropzone, idInput) {
+      var zona = document.getElementById(idDropzone);
+      var input = document.getElementById(idInput);
+      if (!zona || !input) return;
+
+      ["dragenter", "dragover"].forEach(function (evName) {
+        zona.addEventListener(evName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          zona.classList.add("arrastando");
+        });
+      });
+      ["dragleave", "drop"].forEach(function (evName) {
+        zona.addEventListener(evName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          zona.classList.remove("arrastando");
+        });
+      });
+      zona.addEventListener("drop", function (e) {
+        var arquivos = e.dataTransfer && e.dataTransfer.files;
+        if (!arquivos || arquivos.length === 0) return;
+        var dt = new DataTransfer();
+        for (var i = 0; i < arquivos.length; i++) {
+          dt.items.add(arquivos[i]);
+          if (!input.multiple) break;
+        }
+        input.files = dt.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+
+    ativarZonaDragAndDrop("dropzoneLivroFiscal", "inputArquivoLivro");
+    ativarZonaDragAndDrop("dropzoneArquivosViman", "inputArquivosViman");
+    ativarZonaDragAndDrop("dropzoneExtratosBancos", "inputExtratosBancosLocais");
 
     // Inicialização
     configurarFaviconELogo();
