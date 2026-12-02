@@ -6338,21 +6338,37 @@
 }
 
 function parsearLivroFiscal(texto) {
-  var linhas = String(texto || "")
+  var textoLimpo = String(texto || "")
     .replace(/\r/g, "")
+    .replace(/\u00A0/g, " ");
+
+  // Quebra a linha antes de cada nova ocorrência de "DD/MM/AAAA Nota" ou "DD/MM/AAAA NF"
+  // para separar notas que vieram coladas na mesma linha pelo PDF
+  var textoSegmentado = textoLimpo.replace(
+    /(\s+)(\d{2}\/\d{2}\/\d{4}\s+(?:Nota(?:\s+\d+)?|NF(?:\s+de)?)\b)/gi,
+    "\n$2"
+  );
+
+  var linhas = textoSegmentado
     .split("\n")
-    .map(function (l) { return l.trim(); })
+    .map(function (l) { return l.replace(/\s+/g, " ").trim(); })
     .filter(Boolean);
 
   var empresasArr = Array.from(estado.empresasSelecionadas || []);
   var empresaPadraoSelecao = empresasArr.length === 1 ? empresasArr[0] : "";
 
   var itens = [];
+  var vistasChaveNumData = new Set();
+
   linhas.forEach(function (linha, idx) {
     var linhaUpper = normalizarTextoSimples(linha);
     if (
+      !linhaUpper ||
       linhaUpper.startsWith("OBS") ||
-      /\b(TOTAL|SUBTOTAL|TRANSPORTE|RESUMO|PAGINA|FOLHA|CFOP)\b/.test(linhaUpper)
+      linhaUpper.indexOf("LIVRO REGISTRO DE ENTRADAS") !== -1 ||
+      linhaUpper.indexOf("MES OU PERIODO") !== -1 ||
+      linhaUpper.indexOf("TOTAL ICMS MENSAL") !== -1 ||
+      /\b(SUBTOTAL|TRANSPORTE|RESUMO|PAGINA|FOLHA|CODIFICACAO|ALIQ)\b/.test(linhaUpper)
     ) {
       return;
     }
@@ -6374,40 +6390,74 @@ function parsearLivroFiscal(texto) {
       empresaDetectada = String(empresaPadraoSelecao).toUpperCase();
     }
 
-    var dataMatch = linha.match(/(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})/);
-    var dataStr = dataMatch ? dataMatch[1] : "";
-
-    var valorNum = 0;
-    var valoresEncontrados = linha.match(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g) || [];
-    if (valoresEncontrados.length > 0) {
-      var valAlvo = valoresEncontrados.length >= 2 ? valoresEncontrados[valoresEncontrados.length - 2] : valoresEncontrados[0];
-      var brutoVal = String(valAlvo).replace(/R\$/gi, "").trim().replace(/\./g, "").replace(",", ".");
-      valorNum = parseFloat(brutoVal) || 0;
-    }
+    var datas = linha.match(/\b(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\b/g) || [];
+    var dataStr = datas[0] || "";
 
     var numero = "";
-    var semChaves = linha.replace(/\d{44}/g, " ");
-    var semDatas = semChaves.replace(/\b\d{2}\/\d{2}\/\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g, " ");
-    var semValores = semDatas.replace(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g, " ");
-    var semCfop = semValores.replace(/\b[123567][.\-]\d{3}\b/g, " ");
+    var valorNum = 0;
 
-    var numMatch = semCfop.match(/(?:NF[-e]?|NOTA(?:\s+\d+)?|N[º°.]?|NUM(?:ERO)?)\s*[:#\-]?\s*0*(\d{1,9})\b/i);
-    if (numMatch && numMatch[1]) {
-      numero = numMatch[1].replace(/^0+/, "") || "0";
-    } else if (partes.length > 1) {
-      var candParte = partes.find(function (p) {
-        var limpoP = p.replace(/^0+/, "");
-        return /^\d{2,9}$/.test(limpoP) && !/^(202\d|203\d)$/.test(limpoP);
-      });
-      if (candParte) numero = candParte.replace(/^0+/, "") || "0";
-    } else {
-      var tokensNum = semCfop.match(/\b0*(\d{2,9})\b/g) || [];
-      var candidato = tokensNum
-        .map(function (t) { return t.replace(/^0+/, ""); })
-        .find(function (t) {
-          return t && t.length >= 2 && !/^(55|13|202\d|203\d)$/.test(t);
+    // Padrão do Livro de Entradas P1:
+    // DD/MM/AAAA Nota [serie] [codEmit] DD/MM/AAAA UF VALOR_CONTABIL CFOP ... NUMERO_NOTA ...
+    var mP1 = linha.match(
+      /^(\d{2}\/\d{2}\/\d{4})\s+(?:Nota(?:\s+\d+)?|NF(?:\s+de)?)\s+(?:\d+\s+)?(?:\d{2,4}\s+)?(?:\d{2}\/\d{2}\/\d{4}\s+)?(?:[A-Z]{2}\s+)?(\d{1,3}(?:\.\d{3})*,\d{2})\s+[123567][.\-]\d{3}\b(.*)$/i
+    );
+
+    if (mP1) {
+      dataStr = mP1[1];
+      valorNum = parseFloat(mP1[2].replace(/\./g, "").replace(",", ".")) || 0;
+      var aposCfop = String(mP1[3] || "");
+
+      // Remove trios de tributação no final tipo "1 1,00 4,00 0,04" ou "1 125,55 4,00 5,02"
+      aposCfop = aposCfop.replace(/\s+[1234]\s+\d{1,3}(?:\.\d{3})*,\d{2}\s+\d{1,3}(?:\.\d{3})*,\d{2}\s+\d{1,3}(?:\.\d{3})*,\d{2}\b.*$/i, "");
+
+      // Procura o número da nota (geralmente inteiro de 2 a 7 dígitos antes dos valores de ICMS/IPI)
+      var tokensApos = aposCfop.trim().split(/\s+/);
+      for (var t = 0; t < tokensApos.length; t++) {
+        var tk = tokensApos[t];
+        if (/^\d{1,3}(?:\.\d{3})*,\d{2}$/.test(tk)) {
+          break;
+        }
+        if (/^0*\d{2,7}$/.test(tk)) {
+          numero = tk.replace(/^0+/, "") || "0";
+          break;
+        }
+      }
+    }
+
+    // Fallback para linhas em formato CSV/tabela ou com NF/Chave
+    if (!valorNum) {
+      var valoresEncontrados = linha.match(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g) || [];
+      if (valoresEncontrados.length > 0) {
+        var valAlvo = valoresEncontrados[0];
+        var brutoVal = String(valAlvo).replace(/R\$/gi, "").trim().replace(/\./g, "").replace(",", ".");
+        valorNum = parseFloat(brutoVal) || 0;
+      }
+    }
+
+    if (!numero) {
+      var semChaves = linha.replace(/\d{44}/g, " ");
+      var semDatas = semChaves.replace(/\b\d{2}\/\d{2}\/\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g, " ");
+      var semValores = semDatas.replace(/R\$\s*[\d.]+,\d{2}|\b\d{1,3}(?:\.\d{3})*,\d{2}\b/g, " ");
+      var semCfop = semValores.replace(/\b[123567][.\-]\d{3}\b/g, " ");
+
+      var numMatch = semCfop.match(/(?:NF[-e]?|N[º°.]?|NUM(?:ERO)?)\s*[:#\-]?\s*0*(\d{1,9})\b/i);
+      if (numMatch && numMatch[1]) {
+        numero = numMatch[1].replace(/^0+/, "") || "0";
+      } else if (partes.length > 1) {
+        var candParte = partes.find(function (p) {
+          var limpoP = p.replace(/^0+/, "");
+          return /^\d{2,9}$/.test(limpoP) && !/^(202\d|203\d)$/.test(limpoP);
         });
-      if (candidato) numero = candidato;
+        if (candParte) numero = candParte.replace(/^0+/, "") || "0";
+      } else {
+        var tokensNum = semCfop.match(/\b0*(\d{2,7})\b/g) || [];
+        var candidato = tokensNum
+          .map(function (t) { return t.replace(/^0+/, ""); })
+          .find(function (t) {
+            return t && t.length >= 2 && !/^(55|13|202\d|203\d)$/.test(t);
+          });
+        if (candidato) numero = candidato;
+      }
     }
 
     if (!numero && chaves44.length > 0 && chaves44[0].length === 44) {
@@ -6415,6 +6465,10 @@ function parsearLivroFiscal(texto) {
     }
 
     if (chaves44.length > 0 || numero) {
+      var chaveUnica = (chaves44[0] || "") + "::" + (numero || "") + "::" + (dataStr || "") + "::" + valorNum.toFixed(2);
+      if (vistasChaveNumData.has(chaveUnica)) return;
+      vistasChaveNumData.add(chaveUnica);
+
       itens.push({
         linha: idx + 1,
         raw: linha,
