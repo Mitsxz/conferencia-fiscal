@@ -10956,19 +10956,90 @@ function renderizarBadgeStatusConferencia(r) {
           }
         });
 
-        if (chkContasSemMov && estadoContabil.contasPlanilha.length > 0) {
-          var contasDaEmp = estadoContabil.contasPlanilha.filter(function (c) {
-            if (!empresasEquivalentesFront(c.empresa, arq.empresa)) return false;
-            var t = normalizarTextoSimples(c.tipo);
-            if (t.includes("APLIC")) return false;
-            return Boolean(c.codigoViman);
+        if (chkContasSemMov) {
+          // 1. Descobre o intervalo completo de datas coberto pelo extrato (inclui dias sem nenhuma movimentação!)
+          var mapaDiasCompletos = Object.assign({}, diasPorEmpresa[arq.empresa] || {});
+
+          // Inclui também dias que apareceram nos extratos bancários desta empresa
+          extratosBancos.forEach(function (ex) {
+            if (ex.chaveDia && (!ex.empresa || empresasEquivalentesFront(ex.empresa, arq.empresa))) {
+              if (mapaDiasCompletos[ex.chaveDia] === undefined) {
+                var pEx = ex.chaveDia.split("/");
+                mapaDiasCompletos[ex.chaveDia] = 20260000 + Number(pEx[1] || 0) * 100 + Number(pEx[0] || 0);
+              }
+            }
           });
 
-          Object.keys(diasPorEmpresa[arq.empresa]).forEach(function (diaAtivo) {
-            var ordDia = diasPorEmpresa[arq.empresa][diaAtivo];
+          // Preenche todos os dias da planilha entre o 1º dia do mês (01/MM) e o maior dia conferido no extrato
+          var ordensExistentes = Object.keys(mapaDiasCompletos).map(function (d) {
+            var partes = d.split("/");
+            var ordSalva = mapaDiasCompletos[d];
+            if (ordSalva && ordSalva > 19000000) return ordSalva;
+            return 20260000 + Number(partes[1] || 0) * 100 + Number(partes[0] || 0);
+          });
+
+          if (ordensExistentes.length > 0) {
+            var maxOrdem = Math.max.apply(null, ordensExistentes);
+            var anoRef = Math.floor(maxOrdem / 10000) || new Date().getFullYear();
+            var mesRef = Math.floor((maxOrdem % 10000) / 100);
+            // Começa do dia 01 do mês do extrato até o último dia presente no extrato (evita marcar dias futuros do mês!)
+            var minOrdemMes = anoRef * 10000 + mesRef * 100 + 1;
+            var minOrdem = Math.min.apply(null, ordensExistentes.concat([minOrdemMes]));
+
+            if (estadoContabil.diasPlanilha && estadoContabil.diasPlanilha.length > 0) {
+              estadoContabil.diasPlanilha.forEach(function (dPlan) {
+                var chDia = dPlan.chaveDia;
+                if (!chDia) return;
+                var pt = chDia.split("/");
+                var dd = Number(pt[0] || 0), mm = Number(pt[1] || 0);
+                var ordCand = anoRef * 10000 + mm * 100 + dd;
+                if (ordCand >= minOrdem && ordCand <= maxOrdem && mapaDiasCompletos[chDia] === undefined) {
+                  mapaDiasCompletos[chDia] = ordCand;
+                }
+              });
+            } else {
+              // Fallback caso a planilha ainda não tenha sido sincronizada: gera os dias corridos até maxOrdem
+              var diaMaxMes = maxOrdem % 100;
+              for (var dCorr = 1; dCorr <= diaMaxMes; dCorr++) {
+                var chGerada = ("0" + dCorr).slice(-2) + "/" + ("0" + mesRef).slice(-2);
+                if (mapaDiasCompletos[chGerada] === undefined) {
+                  mapaDiasCompletos[chGerada] = anoRef * 10000 + mesRef * 100 + dCorr;
+                }
+              }
+            }
+          }
+
+          diasPorEmpresa[arq.empresa] = mapaDiasCompletos;
+
+          // 2. Monta a lista de contas MOV./VINC. (da planilha ou, se não carregada, dos bancos do próprio Viman)
+          var contasDaEmp = [];
+          if (estadoContabil.contasPlanilha.length > 0) {
+            contasDaEmp = estadoContabil.contasPlanilha.filter(function (c) {
+              if (!empresasEquivalentesFront(c.empresa, arq.empresa)) return false;
+              var t = normalizarTextoSimples(c.tipo);
+              if (t.includes("APLIC")) return false;
+              return Boolean(c.codigoViman || c.banco);
+            });
+          } else {
+            contasDaEmp = (arq.bancosUnicos || []).map(function (b) {
+              return {
+                empresa: arq.empresa,
+                linhaPlanilha: null,
+                tipo: "MOV.",
+                banco: b.nomeBanco,
+                codigoViman: b.codigo
+              };
+            });
+          }
+
+          // 3. Garante que toda conta tenha bloco "OK" em todos os dias do período (mesmo nos dias com 0 transferências)
+          Object.keys(mapaDiasCompletos).forEach(function (diaAtivo) {
+            var ordDia = mapaDiasCompletos[diaAtivo];
             contasDaEmp.forEach(function (cPlan) {
-              var chB = arq.empresa + "::" + cPlan.codigoViman + "::" + diaAtivo;
-              if (!mapaBlocos[chB]) {
+              var idContaChave = cPlan.codigoViman || ("L" + cPlan.linhaPlanilha);
+              var chB = arq.empresa + "::" + idContaChave + "::" + diaAtivo;
+              var chAlt = cPlan.codigoViman ? (arq.empresa + "::" + cPlan.codigoViman + "::" + diaAtivo) : chB;
+              if (!mapaBlocos[chB] && !mapaBlocos[chAlt]) {
                 mapaBlocos[chB] = {
                   chaveBloco: chB,
                   empresa: cPlan.empresa,
@@ -10976,7 +11047,7 @@ function renderizarBadgeStatusConferencia(r) {
                   tipoConta: cPlan.tipo,
                   bancoPlanilha: cPlan.banco,
                   nomeBancoViman: cPlan.banco,
-                  codigoViman: cPlan.codigoViman,
+                  codigoViman: cPlan.codigoViman || "",
                   chaveDia: diaAtivo,
                   ordemData: ordDia,
                   movimentos: [],
@@ -10986,7 +11057,6 @@ function renderizarBadgeStatusConferencia(r) {
             });
           });
         }
-      });
       
     // Sinaliza lançamentos presentes no Extrato do Banco que NÃO estão no Viman
     if (chkDivBancoViman && extratosBancos.length > 0) {
