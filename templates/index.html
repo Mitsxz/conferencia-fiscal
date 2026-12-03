@@ -8907,7 +8907,7 @@ function renderizarBadgeStatusConferencia(r) {
       "    \"fiscal2@medic.com.br\",",
       "    \"contabil6@surgilog.com.br\",",
       "    \"contabil6@medic.com.br\",",
-      "    \"controladoria5@medic.com.br\",",
+      "    \"controladoria5@medic.com.br\"",
       "    \"contabil2@medic.com.br\"",
       "  ]",
       "};",
@@ -9841,7 +9841,6 @@ function renderizarBadgeStatusConferencia(r) {
       contasPlanilha: [],
       driveExtratos: [],
       planilhasExtras: [],
-      extratosVimanPlanilha: [],
       extratosBancosLocais: [],
       arquivosViman: [],
       blocosConferencia: [],
@@ -10022,9 +10021,6 @@ function renderizarBadgeStatusConferencia(r) {
         estadoContabil.contasPlanilha = Array.isArray(json.contas) ? json.contas : [];
         estadoContabil.driveExtratos = (json.driveExtratos && Array.isArray(json.driveExtratos.arquivos)) ? json.driveExtratos.arquivos : [];
         estadoContabil.planilhasExtras = Array.isArray(json.planilhasExtras) ? json.planilhasExtras : [];
-        var resVimanPlan = json.extratosVimanPlanilha || null;
-        estadoContabil.extratosVimanPlanilha = (resVimanPlan && Array.isArray(resVimanPlan.abas)) ? resVimanPlan.abas : [];
-        aplicarExtratosVimanDaPlanilha();
 
         var fontesBox = document.getElementById("resumoFontesDriveContabil");
         if (fontesBox) {
@@ -10047,8 +10043,7 @@ function renderizarBadgeStatusConferencia(r) {
           }
           fontesBox.innerHTML =
             '<div><strong>Pasta Drive (MANHÃ):</strong> ' + estadoContabil.driveExtratos.length + ' arquivo(s) PDF (' + qtdMovsDrive + ' lançamento(s)).' + avisoIaDrive + '</div>' +
-            '<div><strong>Planilhas Extras:</strong> ' + estadoContabil.planilhasExtras.length + ' planilha(s) (' + qtdMovsExtras + ' lançamento(s)).</div>' +
-            htmlResumoExtratosVimanPlanilha(resVimanPlan);
+            '<div><strong>Planilhas Extras:</strong> ' + estadoContabil.planilhasExtras.length + ' planilha(s) (' + qtdMovsExtras + ' lançamento(s)).</div>';
         }
 
         if (json.abaAtiva && json.abaAtiva.gid !== undefined) {
@@ -10100,61 +10095,6 @@ function renderizarBadgeStatusConferencia(r) {
           btn.textContent = "Sincronizar Planilha";
         }
       }
-    }
-
-    // Extratos do Viman colados na PLANILHA EXTRATOS DIÁRIOS (uma aba por empresa).
-    // Entram como se fossem arquivos .xlsx enviados, e a conferência roda igual.
-    // Se você enviar manualmente um .xlsx da mesma empresa, o upload manual tem prioridade.
-    function aplicarExtratosVimanDaPlanilha() {
-      estadoContabil.arquivosViman = estadoContabil.arquivosViman.filter(function (a) { return !a.origemPlanilha; });
-      (estadoContabil.extratosVimanPlanilha || []).forEach(function (ab) {
-        if (!ab || !Array.isArray(ab.movimentos) || ab.movimentos.length === 0) return;
-        var temManual = estadoContabil.arquivosViman.some(function (a) {
-          return !a.origemPlanilha && empresasEquivalentesFront(a.empresa, ab.empresa);
-        });
-        if (temManual) return;
-        var nomeArq = "PLANILHA • " + ab.aba;
-        estadoContabil.arquivosViman.push({
-          id: "VIMAN_PLAN_" + ab.gid,
-          nomeArquivo: nomeArq,
-          empresa: ab.empresa,
-          empresaDefinidaManualmente: true,
-          origemPlanilha: true,
-          saldosIniciais: ab.saldosIniciais || {},
-          saldosFinais: ab.saldosFinais || {},
-          bancosUnicos: ab.bancosUnicos || [],
-          movimentos: ab.movimentos.map(function (m) {
-            return Object.assign({ uid: nomeArq + "_L" + m.linhaArquivo }, m);
-          })
-        });
-      });
-    }
-
-    function htmlResumoExtratosVimanPlanilha(res) {
-      if (!res) {
-        return '<div><strong>Planilha Extratos Viman:</strong> <span class="text-amber-800">o Web App Contábil ainda não lê a planilha (falta o arquivo ExtratosViman.gs).</span></div>';
-      }
-      if (res.ok === false) {
-        return '<div><strong>Planilha Extratos Viman:</strong> <span class="text-rose-700 font-semibold">' + escapeHtml(res.error || "erro") + '</span></div>';
-      }
-      var abas = Array.isArray(res.abas) ? res.abas : [];
-      var comDados = abas.filter(function (a) { return a.movimentos && a.movimentos.length > 0; });
-      var qtd = comDados.reduce(function (acc, a) { return acc + a.movimentos.length; }, 0);
-      var vazias = abas.filter(function (a) { return a.vazia; }).map(function (a) { return a.aba; });
-      var comErro = abas.filter(function (a) { return a.erro; });
-      var html = '<div><strong>Planilha Extratos Viman:</strong> ' + comDados.length + ' empresa(s) com extrato colado (' + qtd + ' lançamento(s))';
-      if (comDados.length) {
-        html += ': ' + comDados.map(function (a) {
-          return escapeHtml(a.aba) + (normalizarTextoSimples(a.aba) !== normalizarTextoSimples(a.empresa) ? ' → ' + escapeHtml(a.empresa) : '') +
-            ' (' + (a.dias || []).join(", ") + ')';
-        }).join(" • ");
-      }
-      html += '.</div>';
-      if (vazias.length) html += '<div class="text-slate-500">Abas vazias: ' + vazias.map(escapeHtml).join(", ") + '</div>';
-      comErro.forEach(function (a) {
-        html += '<div class="text-amber-800 font-semibold">⚠️ ' + escapeHtml(a.aba) + ': ' + escapeHtml(a.erro) + '</div>';
-      });
-      return html;
     }
 
     function obterListaEmpresasDisponiveisContabil() {
@@ -10546,9 +10486,6 @@ function renderizarBadgeStatusConferencia(r) {
               return a.nomeArquivo !== file.name;
             });
             estadoContabil.arquivosViman.push(parsed);
-            estadoContabil.arquivosViman = estadoContabil.arquivosViman.filter(function (a) {
-              return !(a.origemPlanilha && empresasEquivalentesFront(a.empresa, parsed.empresa));
-            });
             adicionados++;
           } else {
             mostrarAlerta('O arquivo "' + file.name + '" não contém movimentações válidas no padrão Viman.', "warn");
@@ -10592,7 +10529,6 @@ function renderizarBadgeStatusConferencia(r) {
           '<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white border border-teal-200 px-3.5 py-2.5 shadow-2xs">' +
             '<div class="flex flex-wrap items-center gap-3">' +
               '<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-teal-100 text-teal-900">Viman #' + (idx + 1) + '</span>' +
-              (arq.origemPlanilha ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-white">Planilha</span>' : '') +
               '<span class="text-xs font-bold text-slate-800">' + escapeHtml(arq.nomeArquivo) + '</span>' +
               '<span class="text-xs text-slate-500">(' + arq.movimentos.length + ' lançamentos em ' + arq.bancosUnicos.length + ' contas)</span>' +
             '</div>' +
@@ -10617,8 +10553,7 @@ function renderizarBadgeStatusConferencia(r) {
     }
 
     function removerArquivoViman(idx) {
-      var removido = estadoContabil.arquivosViman.splice(idx, 1)[0];
-      if (removido && !removido.origemPlanilha) aplicarExtratosVimanDaPlanilha();
+      estadoContabil.arquivosViman.splice(idx, 1);
       renderizarListaArquivosViman();
       recalcularConferenciaViman();
     }
