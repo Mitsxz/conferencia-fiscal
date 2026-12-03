@@ -1186,7 +1186,7 @@
           <div id="contMetricOk" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</div>
         </div>
         <div id="cardContExec" onclick="filtrarPorCardContabil('EXEC')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-amber-500 p-4">
-          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Dias em EXEC (Com Comentário)</div>
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Dias com diferença (EXEC + PENDENTE)</div>
           <div id="contMetricExec" class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">0</div>
         </div>
         <div id="cardContSemVinculo" onclick="filtrarPorCardContabil('SEM_VINCULO')" title="Clique para filtrar contas sem linha correspondente na aba" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#c9381c] p-4">
@@ -1238,6 +1238,7 @@
 
           <div id="listaArquivosViman" class="hidden space-y-2"></div>
           <div id="resumoFontesDriveContabil" class="hidden rounded-lg bg-teal-50/70 border border-teal-200 px-3.5 py-2 text-xs text-teal-950"></div>
+          <div id="resumoVinculosExtratos" class="hidden rounded-lg bg-white border border-slate-200 px-3.5 py-2 text-xs text-slate-700 space-y-1"></div>
         </div>
 
         <!-- 2. Planilha de Marcação (Compacta) -->
@@ -1316,6 +1317,10 @@
                   <span>Marcar <strong>OK</strong> nos dias sem movimento</span>
                 </label>
                 <label class="inline-flex items-start gap-2 cursor-pointer">
+                  <input id="chkOkSemExtratoBanco" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
+                  <span>Marcar <strong>OK</strong> em contas <strong>sem extrato do banco</strong> (não recomendado)</span>
+                </label>
+                <label class="inline-flex items-start gap-2 cursor-pointer">
                   <input id="chkRegraSemHistorico" type="checkbox" onchange="recalcularConferenciaViman()" class="mt-0.5 rounded border-slate-300" />
                   <span>Histórico em branco no Viman</span>
                 </label>
@@ -1391,7 +1396,10 @@
                 class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
               >
                 <option value="TODOS">Todos os resultados</option>
-                <option value="EXEC"> Somente EXEC (Com Diferença)</option>
+                <option value="DIFERENCA"> Com diferença (EXEC + PENDENTE)</option>
+                <option value="PENDENTE"> Somente PENDENTE (nós)</option>
+                <option value="EXEC"> Somente EXEC (financeiro / conferir)</option>
+                <option value="SEM_EXTRATO"> Sem extrato do banco</option>
                 <option value="OK"> Somente OK</option>
                 <option value="SEM_VINCULO"> Sem linha correspondente na planilha</option>
               </select>
@@ -8833,17 +8841,8 @@ function renderizarBadgeStatusConferencia(r) {
 
     var CODE_GS_CONTABIL_TEMPLATE = [
       "// ============================================================================",
-      "// SURGILOG — WEB APP CONTÁBIL (CONFERÊNCIA EXTRATOS DRIVE + PLANILHAS × VIMAN)",
-      "// ============================================================================",
-      "// Como implantar:",
-      "//  1. Abra a Planilha Contábil (na conta que tem acesso a ela e à pasta do Drive)",
-      "//     e vá em: Extensões > Apps Script.",
-      "//  2. Cole este código, salve (Ctrl+S) e rode 1x a função `autorizarPermissoesContabil`.",
-      "//  3. Clique em \"Implantar\" > \"Nova implantação\":",
-      "//     - Tipo: \"App da Web\"",
-      "//     - Executar como: \"Eu\"",
-      "//     - Quem pode acessar: \"Qualquer pessoa\"",
-      "//  4. Se quiser leitura por IA em PDFs escaneados da pasta MANHÃ, rode `configurarChaveApiContabil`.",
+      "// SURGILOG — WEB APP CONTÁBIL (LEITURA SOB DEMANDA DO DRIVE • ZERO IA)",
+      "// v2: aceita nomes de extrato \"EMPRESA - BANCO - CONTA.pdf\" e \"EMPRESA_NOME_BANCO_CONTA.pdf\"",
       "// ============================================================================",
       "",
       "const CONTABIL_CONFIG = {",
@@ -8851,11 +8850,6 @@ function renderizarBadgeStatusConferencia(r) {
       "  GID_PADRAO: 483380392,",
       "  ID_PASTA_EXTRATOS_DRIVE: \"15kB1i4srGLQREYvLI2Ytgp-Vva338W7L\",",
       "  SUBPASTA_PADRAO_DRIVE: \"MANHA\",",
-      "  IDS_PLANILHAS_EXTRATOS_EXTRAS: [",
-      "    \"1dK7Y2YrJpWNQ4CPH31WYEZA-40FEFqxGO7-OoyumP-Y\",",
-      "    \"1vZXKhmTejrtgdt6McRypmRDXn9tifq0aRl1w0Wjs7gM\"",
-      "  ],",
-      "  MODELO_IA: \"gemini-3.5-flash-lite\",",
       "  EMAILS_PERMITIDOS: [",
       "    \"controladoria@medic.com.br\",",
       "    \"contabil4@medic.com.br\",",
@@ -8867,10 +8861,10 @@ function renderizarBadgeStatusConferencia(r) {
       "    \"fiscal2@medic.com.br\",",
       "    \"contabil6@surgilog.com.br\",",
       "    \"contabil6@medic.com.br\",",
-      "    \"controladoria5@medic.com.br\"",
-      "    \"contabil2@medic.com.br\"",
-      "    \"controladoria1@medic.com.br\"",
-      "    \"contabil3@medic.com.br\"",
+      "    \"controladoria5@medic.com.br\",",
+      "    \"contabil2@medic.com.br\",",
+      "    \"contabil@medic.com.br\",",
+      "    \"contabil3@medic.com.br\",",
       "    \"contabil3@surgilog.com.br\"",
       "  ]",
       "};",
@@ -8986,19 +8980,6 @@ function renderizarBadgeStatusConferencia(r) {
       "  return \"\";",
       "}",
       "",
-      "function _parseNumeroBrSeguro(val) {",
-      "  if (typeof val === \"number\") return isNaN(val) ? 0 : val;",
-      "  let s = String(val === null || val === undefined ? \"\" : val).replace(/[R$\\s]/g, \"\").trim();",
-      "  if (!s) return 0;",
-      "  if (s.includes(\",\")) {",
-      "    s = s.replace(/\\./g, \"\").replace(\",\", \".\");",
-      "  } else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(s)) {",
-      "    s = s.replace(/\\./g, \"\");",
-      "  }",
-      "  const n = parseFloat(s);",
-      "  return isNaN(n) ? 0 : n;",
-      "}",
-      "",
       "function _abrirPlanilhaEAbaContabil(dadosReq) {",
       "  const idPlanilha = _extrairIdPlanilhaContabil(dadosReq.spreadsheetId || dadosReq.urlPlanilha);",
       "  const gidAlvo = _extrairGidUrlContabil(dadosReq.spreadsheetId || dadosReq.urlPlanilha, dadosReq.gid);",
@@ -9007,19 +8988,14 @@ function renderizarBadgeStatusConferencia(r) {
       "  let ssContabil = null;",
       "  try {",
       "    const ativa = SpreadsheetApp.getActiveSpreadsheet();",
-      "    if (ativa && ativa.getId() === idPlanilha) {",
-      "      ssContabil = ativa;",
-      "    }",
+      "    if (ativa && ativa.getId() === idPlanilha) ssContabil = ativa;",
       "  } catch (e) {}",
       "",
       "  if (!ssContabil) {",
       "    try {",
       "      ssContabil = SpreadsheetApp.openById(idPlanilha);",
       "    } catch (e) {",
-      "      throw new Error(",
-      "        \"Sem permissão para abrir a Planilha Contábil (ID: \" + idPlanilha + \"). \" +",
-      "        \"Confirme se este projeto do Apps Script foi implantado pela conta do Contábil que tem acesso à planilha.\"",
-      "      );",
+      "      throw new Error(\"Sem permissão para abrir a Planilha Contábil (ID: \" + idPlanilha + \").\");",
       "    }",
       "  }",
       "",
@@ -9033,16 +9009,9 @@ function renderizarBadgeStatusConferencia(r) {
       "  if (!abaEscolhida && gidAlvo !== null && !isNaN(gidAlvo)) {",
       "    abaEscolhida = todasAbas.find(s => s.getSheetId() === gidAlvo) || null;",
       "  }",
-      "  if (!abaEscolhida) {",
-      "    abaEscolhida = todasAbas[0];",
-      "  }",
+      "  if (!abaEscolhida) abaEscolhida = todasAbas[0];",
       "",
-      "  return {",
-      "    ss: ssContabil,",
-      "    idPlanilha: idPlanilha,",
-      "    aba: abaEscolhida,",
-      "    abas: listaAbas",
-      "  };",
+      "  return { ss: ssContabil, idPlanilha: idPlanilha, aba: abaEscolhida, abas: listaAbas };",
       "}",
       "",
       "function _mapearAbaConferenciaContabil(aba) {",
@@ -9055,8 +9024,7 @@ function renderizarBadgeStatusConferencia(r) {
       "  const qtdLinhasCab = Math.min(6, lastRow);",
       "  const cabDados = aba.getRange(1, 1, qtdLinhasCab, lastCol).getDisplayValues();",
       "",
-      "  let idxLinhaSubCab = 0;",
-      "  let melhorContagemCp = 0;",
+      "  let idxLinhaSubCab = 0, melhorContagemCp = 0;",
       "  for (let r = 0; r < cabDados.length; r++) {",
       "    let contCp = 0;",
       "    for (let c = 0; c < cabDados[r].length; c++) {",
@@ -9083,15 +9051,13 @@ function renderizarBadgeStatusConferencia(r) {
       "    }",
       "  });",
       "",
-      "  const dias = [];",
-      "  const mapaDias = {};",
+      "  const dias = [], mapaDias = {};",
       "  let primeiraColCp = -1;",
       "  const linhaSub = cabDados[idxLinhaSubCab] || [];",
       "  const linhaDt = cabDados[idxLinhaDatas] || [];",
       "",
       "  for (let c = 0; c < linhaSub.length; c++) {",
-      "    const sub = normalizar(linhaSub[c] || \"\").trim();",
-      "    if (sub === \"CP\") {",
+      "    if (normalizar(linhaSub[c] || \"\").trim() === \"CP\") {",
       "      if (primeiraColCp === -1) primeiraColCp = c;",
       "      const colCp = c;",
       "      const colCr = c + 1 < linhaSub.length ? c + 1 : c;",
@@ -9154,8 +9120,7 @@ function renderizarBadgeStatusConferencia(r) {
       "",
       "  const contas = [];",
       "  const empresasSet = new Set();",
-      "  let ultimaEmpresa = \"\";",
-      "  let ultimoTipo = \"\";",
+      "  let ultimaEmpresa = \"\", ultimoTipo = \"\";",
       "",
       "  for (let r = linhaInicioDados; r < dadosEsquerda.length; r++) {",
       "    const linha = dadosEsquerda[r];",
@@ -9206,7 +9171,7 @@ function renderizarBadgeStatusConferencia(r) {
       "}",
       "",
       "// ============================================================================",
-      "// LEITURA DOS EXTRATOS DO FINANCEIRO NO DRIVE (PASTA MANHÃ) E PLANILHAS EXTRAS",
+      "// PASTA MANHÃ NO DRIVE — APENAS LISTAR OU ENTREGAR PDFs DA EMPRESA (ZERO IA!)",
       "// ============================================================================",
       "function _localizarPastaManhaDrive(idPastaRaiz) {",
       "  const raiz = DriveApp.getFolderById(idPastaRaiz);",
@@ -9214,289 +9179,113 @@ function renderizarBadgeStatusConferencia(r) {
       "  while (subpastas.hasNext()) {",
       "    const f = subpastas.next();",
       "    const nNorm = normalizar(f.getName()).trim();",
-      "    if (nNorm === \"MANHA\" || nNorm.indexOf(\"MANHA\") === 0) {",
-      "      return f;",
-      "    }",
+      "    if (nNorm === \"MANHA\" || nNorm.indexOf(\"MANHA\") === 0) return f;",
       "  }",
       "  return raiz;",
       "}",
       "",
+      "const BANCOS_CONHECIDOS_EXTRATO = [\"ITAU\", \"BRADESCO\", \"SANTANDER\", \"SICOOB\", \"SICREDI\", \"BB\", \"BRASIL\", \"CAIXA\", \"CEF\", \"ABC\", \"C6\", \"DAYCOVAL\", \"UNIPRIME\", \"INTER\", \"SAFRA\", \"BTG\", \"NUBANK\", \"SOFISA\", \"BS2\"];",
+      "",
       "function _parseNomeArquivoExtratoDrive(nomeArq) {",
-      "  // Ex.: \"ALLIVIA HUMANIZACAO CIRURGICA - ITAU - 0035506-2.pdf\"",
       "  const limpo = String(nomeArq || \"\").replace(/\\.[^.]+$/, \"\").trim();",
       "  const partes = limpo.split(/\\s+-\\s+/).map(p => p.trim()).filter(Boolean);",
-      "  let empresa = \"\";",
-      "  let banco = \"\";",
+      "  if (partes.length >= 2) {",
+      "    return {",
+      "      empresa: partes[0].toUpperCase(),",
+      "      banco: partes[1].toUpperCase(),",
+      "      conta: partes.length >= 3 ? partes.slice(2).join(\" - \").trim() : \"\",",
+      "      nomeOriginal: nomeArq",
+      "    };",
+      "  }",
+      "  // Ex.: \"ALPINE_MEDICAL_ITAU_0099748-8.pdf\"",
+      "  const toks = limpo.split(/[_\\s]+/).filter(Boolean);",
+      "  const idxBanco = toks.findIndex(t => BANCOS_CONHECIDOS_EXTRATO.indexOf(normalizar(t).replace(/[^A-Z0-9]/g, \"\")) !== -1);",
       "  let conta = \"\";",
-      "  if (partes.length >= 3) {",
-      "    empresa = partes[0].toUpperCase();",
-      "    banco = partes[1].toUpperCase();",
-      "    conta = partes.slice(2).join(\" - \").trim();",
-      "  } else if (partes.length === 2) {",
-      "    empresa = partes[0].toUpperCase();",
-      "    banco = partes[1].toUpperCase();",
-      "  } else {",
-      "    empresa = limpo.toUpperCase();",
+      "  for (let k = toks.length - 1; k >= 0; k--) {",
+      "    if (/^\\d[\\d.\\-]*[\\dXx]$/.test(toks[k]) && toks[k].replace(/\\D/g, \"\").length >= 5) { conta = toks[k]; break; }",
       "  }",
-      "  return { empresa: empresa, banco: banco, conta: conta, nomeOriginal: nomeArq };",
-      "}",
-      "",
-      "function _extrairMovimentosDeTextoExtrato(textoBruto, metaArq) {",
-      "  const linhas = String(textoBruto || \"\")",
-      "    .replace(/\\r/g, \"\")",
-      "    .split(\"\\n\")",
-      "    .map(l => l.replace(/\\s+/g, \" \").trim())",
-      "    .filter(Boolean);",
-      "",
-      "  const movs = [];",
-      "  let ultimaData = \"\";",
-      "",
-      "  for (let i = 0; i < linhas.length; i++) {",
-      "    const ln = linhas[i];",
-      "    const lnNorm = normalizar(ln);",
-      "    if (/SALDO\\s+(ANTERIOR|INICIAL|FINAL|TOTAL|BLOQUEADO|DISPONIVEL)/i.test(lnNorm)) continue;",
-      "",
-      "    // Aceita data no início da linha (ex.: 03/11/2026 ou 03/11) ou em coluna DD/MM",
-      "    const mDt = ln.match(/(?:^|\\s)(\\d{2}\\/\\d{2}(?:\\/\\d{2,4})?)\\b/);",
-      "    if (mDt && _normalizarChaveDiaContabil(mDt[1])) {",
-      "      ultimaData = mDt[1];",
-      "    }",
-      "    const chaveDia = _normalizarChaveDiaContabil(ultimaData);",
-      "    if (!chaveDia) continue;",
-      "",
-      "    // Procura valores monetários (BR 1.234,56 ou decimal com ponto/vírgula)",
-      "    const valsMatches = [];",
-      "    const reVal = /([+\\-]?R?\\$?\\s*\\d{1,3}(?:\\.\\d{3})*,\\d{2}|[+\\-]?\\d+,\\d{2}|[+\\-]\\d+\\.\\d{2})([DC+-]?)/g;",
-      "    let mV;",
-      "    while ((mV = reVal.exec(ln)) !== null) {",
-      "      const brutoNum = mV[1].replace(/[R$\\s]/g, \"\");",
-      "      const sufixo = (mV[2] || \"\").toUpperCase();",
-      "      let num = _parseNumeroBrSeguro(brutoNum);",
-      "      if (sufixo === \"D\" || sufixo === \"-\") num = -Math.abs(num);",
-      "      else if (sufixo === \"C\" || sufixo === \"+\") num = Math.abs(num);",
-      "      if (num !== 0) {",
-      "        valsMatches.push({ valor: num, texto: mV[0].trim() });",
-      "      }",
-      "    }",
-      "",
-      "    if (valsMatches.length === 0) continue;",
-      "",
-      "    const escolhido = valsMatches.length >= 2 && !/SALDO/i.test(lnNorm)",
-      "      ? valsMatches[valsMatches.length - 2]",
-      "      : valsMatches[0];",
-      "",
-      "    let desc = ln",
-      "      .replace(/\\b\\d{2}\\/\\d{2}(?:\\/\\d{2,4})?\\b/g, \"\")",
-      "      .replace(escolhido.texto, \"\")",
-      "      .replace(/\\s*\\|\\s*/g, \" \")",
-      "      .replace(/\\s+/g, \" \")",
-      "      .trim();",
-      "",
-      "    movs.push({",
-      "      chaveDia: chaveDia,",
-      "      empresa: metaArq.empresa,",
-      "      banco: metaArq.banco,",
-      "      conta: metaArq.conta,",
-      "      arquivo: metaArq.nomeOriginal,",
-      "      descricao: desc,",
-      "      valor: escolhido.valor",
-      "    });",
-      "  }",
-      "  return movs;",
-      "}",
-      "",
-      "function _lerExtratosPdfDaPastaManha(idPastaRaiz) {",
-      "  const extratosPdf = [];",
-      "  let pastaManha;",
-      "  try {",
-      "    pastaManha = _localizarPastaManhaDrive(idPastaRaiz);",
-      "  } catch (e) {",
-      "    return { ok: false, error: \"Pasta do Drive inacessível: \" + e.message, arquivos: [], totalArquivosPdf: 0, semChaveIa: true };",
-      "  }",
-      "",
-      "  const arquivos = pastaManha.getFiles();",
-      "  const chaveIa = PropertiesService.getScriptProperties().getProperty(\"GEMINI_API_KEY\") || \"\";",
-      "  const cache = CacheService.getScriptCache();",
-      "  let totalPdfEncontrados = 0;",
-      "  let lidosComIa = 0;",
-      "  let ultimoErroIa = \"\";",
-      "  const maxIaPorChamada = 10; // 5 PDFs por clique para responder rápido (<15s) e cachear o resultado por 6h",
-      "",
-      "  while (arquivos.hasNext()) {",
-      "    const arq = arquivos.next();",
-      "    if (arq.isTrashed()) continue;",
-      "    const nome = arq.getName();",
-      "    const mime = arq.getMimeType() || \"\";",
-      "    if (mime.indexOf(\"pdf\") === -1 && !/\\.pdf$/i.test(nome)) continue;",
-      "",
-      "    totalPdfEncontrados++;",
-      "    const meta = _parseNomeArquivoExtratoDrive(nome);",
-      "    const chaveCache = \"EXT_PDF_\" + arq.getId() + \"_\" + arq.getLastUpdated().getTime();",
-      "    let movs = null;",
-      "",
-      "    try {",
-      "      const cached = cache.get(chaveCache);",
-      "      if (cached) movs = JSON.parse(cached);",
-      "    } catch (eC) {}",
-      "",
-      "    if (!movs) {",
-      "      let textoExtraido = \"\";",
-      "",
-      "      // 1. Tenta extrair texto nativo via Drive Advanced Service (se habilitado no projeto)",
-      "      try {",
-      "        if (typeof Drive !== \"undefined\" && Drive.Files && typeof Drive.Files.insert === \"function\") {",
-      "          const docTemp = Drive.Files.insert(",
-      "            { title: nome + \"_OCR_TEMP\", mimeType: \"application/vnd.google-apps.document\" },",
-      "            arq.getBlob(),",
-      "            { ocr: true }",
-      "          );",
-      "          if (docTemp && docTemp.id) {",
-      "            textoExtraido = DocumentApp.openById(docTemp.id).getBody().getText();",
-      "            DriveApp.getFileById(docTemp.id).setTrashed(true);",
-      "          }",
-      "        }",
-      "      } catch (eOcr) {}",
-      "",
-      "      // 2. Lê PDF diretamente com Gemini se houver chave configurada",
-      "      if (!textoExtraido && chaveIa && lidosComIa < maxIaPorChamada) {",
-      "        lidosComIa++;",
-      "        try {",
-      "          const bytes = arq.getBlob().getBytes();",
-      "          if (bytes.length > 0 && bytes.length <= 15 * 1024 * 1024) {",
-      "            const resp = UrlFetchApp.fetch(",
-      "              \"https://generativelanguage.googleapis.com/v1beta/models/\" + CONTABIL_CONFIG.MODELO_IA + \":generateContent\",",
-      "              {",
-      "                method: \"post\",",
-      "                contentType: \"application/json\",",
-      "                headers: { \"x-goog-api-key\": chaveIa },",
-      "                muteHttpExceptions: true,",
-      "                payload: JSON.stringify({",
-      "                  contents: [{",
-      "                    parts: [",
-      "                      { text: \"Extraia todos os lançamentos bancários deste extrato em linhas no formato: DD/MM | DESCRICAO | VALOR_COM_SINAL (ex: -1250.00 para saída/débito e 3500.00 para entrada/crédito). Ignore linhas de saldo anterior ou saldo final.\" },",
-      "                      { inline_data: { mime_type: \"application/pdf\", data: Utilities.base64Encode(bytes) } }",
-      "                    ]",
-      "                  }],",
-      "                  generationConfig: { temperature: 0 }",
-      "                })",
-      "              }",
-      "            );",
-      "            const cod = resp.getResponseCode();",
-      "            if (cod === 200) {",
-      "              const env = JSON.parse(resp.getContentText());",
-      "              const txt = env && env.candidates && env.candidates[0] && env.candidates[0].content &&",
-      "                env.candidates[0].content.parts && env.candidates[0].content.parts[0] && env.candidates[0].content.parts[0].text;",
-      "              if (txt) textoExtraido = txt;",
-      "            } else {",
-      "              ultimoErroIa = \"HTTP \" + cod + \": \" + String(resp.getContentText() || \"\").substring(0, 120);",
-      "            }",
-      "          }",
-      "        } catch (eIa) {",
-      "          ultimoErroIa = eIa && eIa.message ? eIa.message : String(eIa);",
-      "        }",
-      "      }",
-      "",
-      "      movs = _extrairMovimentosDeTextoExtrato(textoExtraido, meta);",
-      "      if (movs && movs.length > 0) {",
-      "        try { cache.put(chaveCache, JSON.stringify(movs), 21600); } catch (eP) {}",
-      "      }",
-      "    }",
-      "",
-      "    extratosPdf.push({",
-      "      nomeArquivo: nome,",
-      "      empresa: meta.empresa,",
-      "      banco: meta.banco,",
-      "      conta: meta.conta,",
-      "      movimentos: movs || []",
-      "    });",
-      "  }",
-      "",
       "  return {",
-      "    ok: true,",
-      "    pastaNome: pastaManha.getName(),",
-      "    totalArquivosPdf: totalPdfEncontrados,",
-      "    lidosComIa: lidosComIa,",
-      "    semChaveIa: !chaveIa,",
-      "    erroIa: ultimoErroIa,",
-      "    arquivos: extratosPdf",
+      "    empresa: (idxBanco > 0 ? toks.slice(0, idxBanco).join(\" \") : limpo).toUpperCase(),",
+      "    banco: idxBanco !== -1 ? normalizar(toks[idxBanco]) : \"\",",
+      "    conta: conta,",
+      "    nomeOriginal: nomeArq",
       "  };",
       "}",
       "",
-      "function _lerPlanilhasExtrasContabil() {",
-      "  const planilhasLidas = [];",
-      "  const ids = CONTABIL_CONFIG.IDS_PLANILHAS_EXTRATOS_EXTRAS || [];",
+      "// O arquivo é da empresa se o nome começa com ela (ou a contém como palavra),",
+      "// sem confundir matriz × filial e DMF × INSTITUTO DMF.",
+      "function _arquivoEhDaEmpresa(meta, nomeArq, empresaAlvo) {",
+      "  if (_empresasEquivalentesContabil(meta.empresa, empresaAlvo)) return true;",
+      "  const alvo = _normalizarEmpresaContabil(empresaAlvo);",
+      "  const nome = _normalizarEmpresaContabil(String(nomeArq || \"\").replace(/\\.[^.]+$/, \"\"));",
+      "  if (!alvo || !nome) return false;",
+      "  if (nome.includes(\"FILIAL\") !== alvo.includes(\"FILIAL\")) return false;",
+      "  if (nome.includes(\"INSTITUTO\") !== alvo.includes(\"INSTITUTO\")) return false;",
+      "  return new RegExp(\"(^| )\" + alvo.replace(/ /g, \" +\") + \"( |$)\").test(nome);",
+      "}",
       "",
-      "  for (let p = 0; p < ids.length; p++) {",
-      "    const idPlan = ids[p];",
-      "    try {",
-      "      const ss = SpreadsheetApp.openById(idPlan);",
-      "      const abas = ss.getSheets();",
-      "      const movsPlan = [];",
+      "function _contarPdfsPastaManha(idPastaRaiz) {",
+      "  try {",
+      "    const pasta = _localizarPastaManhaDrive(idPastaRaiz);",
+      "    const it = pasta.getFiles();",
+      "    let total = 0;",
+      "    while (it.hasNext()) {",
+      "      const a = it.next();",
+      "      if (!a.isTrashed() && (String(a.getMimeType() || \"\").includes(\"pdf\") || /\\.pdf$/i.test(a.getName()))) {",
+      "        total++;",
+      "      }",
+      "    }",
+      "    return { ok: true, pastaNome: pasta.getName(), totalArquivosPdf: total };",
+      "  } catch (e) {",
+      "    return { ok: false, error: \"Pasta do Drive inacessível: \" + e.message, totalArquivosPdf: 0 };",
+      "  }",
+      "}",
       "",
-      "      abas.forEach(aba => {",
-      "        const lastRow = aba.getLastRow();",
-      "        const lastCol = aba.getLastColumn();",
-      "        if (lastRow < 2 || lastCol < 2) return;",
-      "        const dados = aba.getRange(1, 1, lastRow, lastCol).getDisplayValues();",
-      "        const cab = (dados[0] || []).map(c => normalizar(c).trim());",
+      "// Entrega os PDFs em Base64 APENAS da empresa solicitada para o navegador ler localmente com PDF.js",
+      "function _baixarPdfsEmpresaDrive(dadosReq) {",
+      "  try {",
+      "    const empresaAlvo = String(dadosReq.empresa || \"\").trim();",
+      "    if (!empresaAlvo) {",
+      "      return _respostaJson({ ok: false, error: \"Informe a empresa para buscar os extratos no Drive.\" });",
+      "    }",
+      "    const idPasta = _extrairIdPastaDrive(dadosReq.idPastaDrive || dadosReq.urlPastaDrive);",
+      "    const pasta = _localizarPastaManhaDrive(idPasta);",
+      "    const it = pasta.getFiles();",
+      "    const arquivos = [];",
       "",
-      "        let colData = cab.findIndex(h => h.includes(\"DATA\"));",
-      "        let colDesc = cab.findIndex(h => h.includes(\"DESCRICAO\") || h.includes(\"HISTORICO\"));",
-      "        let colBanco = cab.findIndex(h => h.includes(\"BANCO\"));",
-      "        let colEnt = cab.findIndex(h => h.includes(\"ENTRADA\"));",
-      "        let colSai = cab.findIndex(h => h.includes(\"SAIDA\"));",
-      "        let colVal = cab.findIndex(h => h === \"VALOR\" || h.includes(\"VALOR\"));",
+      "    while (it.hasNext()) {",
+      "      const arq = it.next();",
+      "      if (arq.isTrashed()) continue;",
+      "      const nome = arq.getName();",
+      "      const mime = String(arq.getMimeType() || \"\");",
+      "      if (!mime.includes(\"pdf\") && !/\\.pdf$/i.test(nome)) continue;",
       "",
-      "        if (colData === -1) colData = 0;",
-      "        if (colDesc === -1) colDesc = 1;",
+      "      const meta = _parseNomeArquivoExtratoDrive(nome);",
+      "      if (!_arquivoEhDaEmpresa(meta, nome, empresaAlvo)) continue;",
       "",
-      "        for (let r = 1; r < dados.length; r++) {",
-      "          const ln = dados[r];",
-      "          const chaveDia = _normalizarChaveDiaContabil(ln[colData]);",
-      "          if (!chaveDia) continue;",
-      "",
-      "          let valor = 0;",
-      "          if (colEnt !== -1 && colSai !== -1) {",
-      "            const ent = Math.abs(_parseNumeroBrSeguro(ln[colEnt]));",
-      "            const sai = Math.abs(_parseNumeroBrSeguro(ln[colSai]));",
-      "            if (ent > 0 && sai === 0) valor = ent;",
-      "            else if (sai > 0 && ent === 0) valor = -sai;",
-      "            else if (colVal !== -1) valor = _parseNumeroBrSeguro(ln[colVal]);",
-      "          } else if (colVal !== -1) {",
-      "            valor = _parseNumeroBrSeguro(ln[colVal]);",
-      "          }",
-      "",
-      "          if (!valor) continue;",
-      "",
-      "          const bancoLinha = colBanco !== -1 ? String(ln[colBanco] || \"\").trim() : aba.getName();",
-      "          const descLinha = colDesc !== -1 ? String(ln[colDesc] || \"\").replace(/\\s+/g, \" \").trim() : \"\";",
-      "",
-      "          movsPlan.push({",
-      "            chaveDia: chaveDia,",
-      "            banco: bancoLinha,",
-      "            abaOrigem: aba.getName(),",
-      "            descricao: descLinha,",
-      "            valor: valor",
-      "          });",
-      "        }",
-      "      });",
-      "",
-      "      planilhasLidas.push({",
-      "        idPlanilha: idPlan,",
-      "        titulo: ss.getName(),",
-      "        movimentos: movsPlan",
-      "      });",
-      "    } catch (e) {",
-      "      planilhasLidas.push({",
-      "        idPlanilha: idPlan,",
-      "        titulo: idPlan,",
-      "        error: e && e.message ? e.message : String(e),",
-      "        movimentos: []",
+      "      const bytes = arq.getBlob().getBytes();",
+      "      arquivos.push({",
+      "        id: arq.getId(),",
+      "        nomeArquivo: nome,",
+      "        empresa: meta.empresa,",
+      "        banco: meta.banco,",
+      "        conta: meta.conta,",
+      "        base64: Utilities.base64Encode(bytes)",
       "      });",
       "    }",
-      "  }",
       "",
-      "  return planilhasLidas;",
+      "    return _respostaJson({",
+      "      ok: true,",
+      "      empresa: empresaAlvo,",
+      "      pastaNome: pasta.getName(),",
+      "      arquivos: arquivos",
+      "    });",
+      "  } catch (err) {",
+      "    return _respostaJson({",
+      "      ok: false,",
+      "      error: err && err.message ? err.message : String(err)",
+      "    });",
+      "  }",
       "}",
       "",
       "function _carregarPlanilhaContabil(dadosReq) {",
@@ -9504,8 +9293,7 @@ function renderizarBadgeStatusConferencia(r) {
       "    const ctx = _abrirPlanilhaEAbaContabil(dadosReq || {});",
       "    const mapeamento = _mapearAbaConferenciaContabil(ctx.aba);",
       "    const idPasta = _extrairIdPastaDrive(dadosReq.idPastaDrive || dadosReq.urlPastaDrive);",
-      "    const driveRes = _lerExtratosPdfDaPastaManha(idPasta);",
-      "    const planilhasExtras = _lerPlanilhasExtrasContabil();",
+      "    const resumoDrive = _contarPdfsPastaManha(idPasta);",
       "",
       "    return _respostaJson({",
       "      ok: true,",
@@ -9517,8 +9305,7 @@ function renderizarBadgeStatusConferencia(r) {
       "      empresas: mapeamento.empresas,",
       "      dias: mapeamento.dias,",
       "      contas: mapeamento.contas,",
-      "      driveExtratos: driveRes,",
-      "      planilhasExtras: planilhasExtras",
+      "      driveResumo: resumoDrive",
       "    });",
       "  } catch (err) {",
       "    return _respostaJson({",
@@ -9549,9 +9336,7 @@ function renderizarBadgeStatusConferencia(r) {
       "",
       "    const alteracoesPorLinha = {};",
       "    const naoMapeados = [];",
-      "    let totalBlocosDia = 0;",
-      "    let totalOk = 0;",
-      "    let totalExec = 0;",
+      "    let totalBlocosDia = 0, totalOk = 0, totalExec = 0;",
       "",
       "    for (let i = 0; i < listaAtualizacoes.length; i++) {",
       "      const item = listaAtualizacoes[i] || {};",
@@ -9569,33 +9354,29 @@ function renderizarBadgeStatusConferencia(r) {
       "        const codBusca = String(item.codigoViman || \"\").replace(/\\.0+$/, \"\").replace(/\\D/g, \"\");",
       "        const empBusca = String(item.empresa || \"\").trim();",
       "        contaAlvo = mapeamento.contas.find(c =>",
-      "          _empresasEquivalentesContabil(c.empresa, empBusca) &&",
-      "          codBusca && c.codigoViman === codBusca",
+      "          _empresasEquivalentesContabil(c.empresa, empBusca) && codBusca && c.codigoViman === codBusca",
       "        ) || null;",
-      "",
       "        if (!contaAlvo && item.banco) {",
       "          const bNorm = normalizar(item.banco).trim();",
       "          contaAlvo = mapeamento.contas.find(c =>",
-      "            _empresasEquivalentesContabil(c.empresa, empBusca) &&",
-      "            normalizar(c.banco).includes(bNorm)",
+      "            _empresasEquivalentesContabil(c.empresa, empBusca) && normalizar(c.banco).includes(bNorm)",
       "          ) || null;",
       "        }",
       "      }",
       "",
       "      if (!contaAlvo) {",
       "        naoMapeados.push({",
-      "          motivo: \"Conta não localizada na planilha (\" + (item.empresa || \"?\") + \" • Cód. \" + (item.codigoViman || \"?\") + \" - \" + (item.banco || \"\") + \")\",",
+      "          motivo: \"Conta não localizada na planilha (\" + (item.empresa || \"?\") + \" • Cód. \" + (item.codigoViman || \"?\") + \")\",",
       "          item: item",
       "        });",
       "        continue;",
       "      }",
       "",
-      "      const statusFinal = String(item.status || \"OK\").trim().toUpperCase() === \"EXEC\" ? \"EXEC\" : \"OK\";",
-      "      const comentarioFinal = statusFinal === \"EXEC\" ? String(item.comentario || \"\").trim() : \"\";",
+      "      const stRaw = String(item.status || \"OK\").trim().toUpperCase();",
+      "      const statusFinal = (stRaw === \"PENDENTE\") ? \"PENDENTE\" : ((stRaw === \"EXEC\") ? \"EXEC\" : \"OK\");",
+      "      const comentarioFinal = (statusFinal !== \"OK\") ? String(item.comentario || \"\").trim() : \"\";",
       "",
-      "      if (!alteracoesPorLinha[contaAlvo.linhaPlanilha]) {",
-      "        alteracoesPorLinha[contaAlvo.linhaPlanilha] = [];",
-      "      }",
+      "      if (!alteracoesPorLinha[contaAlvo.linhaPlanilha]) alteracoesPorLinha[contaAlvo.linhaPlanilha] = [];",
       "      alteracoesPorLinha[contaAlvo.linhaPlanilha].push({",
       "        infoDia: infoDia,",
       "        status: statusFinal,",
@@ -9603,8 +9384,8 @@ function renderizarBadgeStatusConferencia(r) {
       "      });",
       "",
       "      totalBlocosDia++;",
-      "      if (statusFinal === \"EXEC\") totalExec++;",
-      "      else totalOk++;",
+      "      if (statusFinal === \"OK\") totalOk++;",
+      "      else totalExec++;",
       "    }",
       "",
       "    const linhasAfetadas = Object.keys(alteracoesPorLinha).map(Number).sort((a, b) => a - b);",
@@ -9620,12 +9401,8 @@ function renderizarBadgeStatusConferencia(r) {
       "      for (let k = 1; k < listaDiasLinha.length; k++) {",
       "        const ant = grupo[grupo.length - 1].infoDia;",
       "        const atu = listaDiasLinha[k].infoDia;",
-      "        if (atu.colCp === ant.colConc + 1) {",
-      "          grupo.push(listaDiasLinha[k]);",
-      "        } else {",
-      "          grupo = [listaDiasLinha[k]];",
-      "          gruposContiguos.push(grupo);",
-      "        }",
+      "        if (atu.colCp === ant.colConc + 1) grupo.push(listaDiasLinha[k]);",
+      "        else { grupo = [listaDiasLinha[k]]; gruposContiguos.push(grupo); }",
       "      }",
       "",
       "      for (let g = 0; g < gruposContiguos.length; g++) {",
@@ -9652,8 +9429,6 @@ function renderizarBadgeStatusConferencia(r) {
       "          valoresAtuais[offCp] = alt.status;",
       "          valoresAtuais[offCr] = alt.status;",
       "          valoresAtuais[offConc] = alt.status;",
-      "",
-      "          // Comentário explicando o erro no ÚLTIMO bloquinho do dia (CONC)",
       "          notasAtuais[offConc] = alt.comentario || \"\";",
       "",
       "          [offCp, offCr, offConc].forEach(off => {",
@@ -9661,6 +9436,9 @@ function renderizarBadgeStatusConferencia(r) {
       "              precisaPintarManual = true;",
       "              if (alt.status === \"OK\") {",
       "                coresFundo[off] = \"#11734b\";",
+      "                coresFonte[off] = \"#ffffff\";",
+      "              } else if (alt.status === \"PENDENTE\") {",
+      "                coresFundo[off] = \"#cc0000\";",
       "                coresFonte[off] = \"#ffffff\";",
       "              } else {",
       "                coresFundo[off] = \"#fce8b2\";",
@@ -9705,28 +9483,11 @@ function renderizarBadgeStatusConferencia(r) {
       "  }",
       "}",
       "",
-      "function configurarChaveApiContabil() {",
-      "  try {",
-      "    const ui = SpreadsheetApp.getUi();",
-      "    const r = ui.prompt(\"Chave da API Gemini (PDFs Drive)\", \"Cole a chave da API do Google (opcional, para ler PDFs escaneados da pasta MANHÃ):\", ui.ButtonSet.OK_CANCEL);",
-      "    if (r.getSelectedButton() !== ui.Button.OK) return;",
-      "    const k = r.getResponseText().trim();",
-      "    if (!k) return ui.alert(\"Nenhuma chave informada.\");",
-      "    PropertiesService.getScriptProperties().setProperty(\"GEMINI_API_KEY\", k);",
-      "    ui.alert(\"Chave salva nas Propriedades do Script Contábil.\");",
-      "  } catch (e) {}",
-      "}",
-      "",
       "function autorizarPermissoesContabil() {",
       "  const ctx = _abrirPlanilhaEAbaContabil({});",
       "  const map = _mapearAbaConferenciaContabil(ctx.aba);",
-      "  const pastaManha = _localizarPastaManhaDrive(CONTABIL_CONFIG.ID_PASTA_EXTRATOS_DRIVE);",
-      "  const msg = \"Conectado à planilha \\\"\" + ctx.ss.getName() + \"\\\" (Aba: \" + ctx.aba.getName() + \") com \" +",
-      "    map.empresas.length + \" empresa(s), \" + map.contas.length + \" conta(s) e \" + map.dias.length + \" dia(s). Pasta Drive: \\\"\" + pastaManha.getName() + \"\\\".\";",
-      "  Logger.log(msg);",
-      "  try {",
-      "    SpreadsheetApp.getUi().alert(\"✅ Tudo pronto!\", msg + \"\\n\\nAgora vá em Implantar > Nova implantação > App da Web (Executar como: Eu | Quem pode acessar: Qualquer pessoa)!\", SpreadsheetApp.getUi().ButtonSet.OK);",
-      "  } catch (e) {}",
+      "  const pasta = _localizarPastaManhaDrive(CONTABIL_CONFIG.ID_PASTA_EXTRATOS_DRIVE);",
+      "  Logger.log(\"OK! Planilha: \" + ctx.ss.getName() + \" | Contas: \" + map.contas.length + \" | Pasta: \" + pasta.getName());",
       "}",
       "",
       "function _rotearRequisicaoContabil(params, postBodyObj) {",
@@ -9737,11 +9498,14 @@ function renderizarBadgeStatusConferencia(r) {
       "    return _respostaJson({",
       "      ok: false,",
       "      authError: true,",
-      "      error: \"E-mail corporativo não autorizado no Web App Contábil (\" + (emailUsuario || \"vazio\") + \"). Faça login no painel.\"",
+      "      error: \"E-mail corporativo não autorizado no Web App Contábil (\" + (emailUsuario || \"vazio\") + \").\"",
       "    });",
       "  }",
       "",
       "  const acao = String(dadosReq.action || \"carregar_planilha_contabil\").trim().toLowerCase();",
+      "  if (acao === \"baixar_extratos_drive_empresa\") {",
+      "    return _baixarPdfsEmpresaDrive(dadosReq);",
+      "  }",
       "  if (acao === \"atualizar_planilha_contabil\" || acao === \"atualizar_planilha_contabil_lote\") {",
       "    return _atualizarPlanilhaContabil(dadosReq, emailUsuario);",
       "  }",
@@ -9750,42 +9514,22 @@ function renderizarBadgeStatusConferencia(r) {
       "",
       "function doGet(e) {",
       "  try {",
-      "    const params = (e && e.parameter) ? e.parameter : {};",
-      "    return _rotearRequisicaoContabil(params, null);",
+      "    return _rotearRequisicaoContabil((e && e.parameter) ? e.parameter : {}, null);",
       "  } catch (err) {",
-      "    return _respostaJson({",
-      "      ok: false,",
-      "      error: err && err.message ? err.message : String(err)",
-      "    });",
+      "    return _respostaJson({ ok: false, error: err && err.message ? err.message : String(err) });",
       "  }",
       "}",
       "",
       "function doPost(e) {",
       "  try {",
-      "    const params = (e && e.parameter) ? e.parameter : {};",
       "    let bodyObj = {};",
       "    if (e && e.postData && e.postData.contents) {",
-      "      try {",
-      "        bodyObj = JSON.parse(e.postData.contents) || {};",
-      "      } catch (parseErr) {}",
+      "      try { bodyObj = JSON.parse(e.postData.contents) || {}; } catch (parseErr) {}",
       "    }",
-      "    return _rotearRequisicaoContabil(params, bodyObj);",
+      "    return _rotearRequisicaoContabil((e && e.parameter) ? e.parameter : {}, bodyObj);",
       "  } catch (err) {",
-      "    return _respostaJson({",
-      "      ok: false,",
-      "      error: err && err.message ? err.message : String(err)",
-      "    });",
+      "    return _respostaJson({ ok: false, error: err && err.message ? err.message : String(err) });",
       "  }",
-      "}",
-      "",
-      "function onOpen() {",
-      "  try {",
-      "    SpreadsheetApp.getUi()",
-      "      .createMenu(\"🏦 Automação Contábil (Viman)\")",
-      "      .addItem(\"✅ Testar e Autorizar Planilha + Drive\", \"autorizarPermissoesContabil\")",
-      "      .addItem(\"🔑 Configurar chave da API (PDFs Drive)\", \"configurarChaveApiContabil\")",
-      "      .addToUi();",
-      "  } catch (e) {}",
       "}"
     ].join("\n");
 
@@ -9982,7 +9726,9 @@ function renderizarBadgeStatusConferencia(r) {
         estadoContabil.empresasPlanilha = Array.isArray(json.empresas) ? json.empresas : [];
         estadoContabil.diasPlanilha = Array.isArray(json.dias) ? json.dias : [];
         estadoContabil.contasPlanilha = Array.isArray(json.contas) ? json.contas : [];
-        estadoContabil.driveExtratos = (json.driveExtratos && Array.isArray(json.driveExtratos.arquivos)) ? json.driveExtratos.arquivos : [];
+        if (json.driveExtratos && Array.isArray(json.driveExtratos.arquivos)) {
+          estadoContabil.driveExtratos = json.driveExtratos.arquivos.filter(function (a) { return a && a.leituraV2; });
+        }
         estadoContabil.planilhasExtras = Array.isArray(json.planilhasExtras) ? json.planilhasExtras : [];
 
         var fontesBox = document.getElementById("resumoFontesDriveContabil");
@@ -10024,6 +9770,11 @@ function renderizarBadgeStatusConferencia(r) {
         });
         renderizarListaArquivosViman();
         recalcularConferenciaViman();
+        var empsSemExtrato = Array.from(new Set(estadoContabil.arquivosViman.map(function (a) { return a.empresa; })))
+          .filter(function (emp) { return !(estadoContabil.driveExtratos || []).some(function (ex) { return empresasEquivalentesFront(ex.empresa, emp); }); });
+        for (var iEmp = 0; iEmp < empsSemExtrato.length; iEmp++) {
+          await baixarELerExtratosDriveParaEmpresa(empsSemExtrato[iEmp]);
+        }
 
         if (!silencioso) {
           mostrarAlerta("Planilha de marcação sincronizada com sucesso!", "success");
@@ -10234,22 +9985,32 @@ function renderizarBadgeStatusConferencia(r) {
       };
     }
 
+    var BANCOS_CONHECIDOS_EXTRATO = ["ITAU", "BRADESCO", "SANTANDER", "SICOOB", "SICREDI", "BB", "BRASIL", "CAIXA", "CEF", "ABC", "C6", "DAYCOVAL", "UNIPRIME", "INTER", "SAFRA", "BTG", "NUBANK", "SOFISA", "BS2"];
+
+    // Aceita "EMPRESA - BANCO - CONTA.pdf" e "EMPRESA_NOME_BANCO_CONTA.pdf"
     function parseMetaNomeExtratoBanco(nomeArq) {
       var limpo = String(nomeArq || "").replace(/\.[^.]+$/, "").trim();
       var partes = limpo.split(/\s+-\s+/).map(function (p) { return p.trim(); }).filter(Boolean);
-      var empresa = "", banco = "", conta = "";
-      if (partes.length >= 3) {
-        empresa = partes[0].toUpperCase();
-        banco = partes[1].toUpperCase();
-        conta = partes.slice(2).join(" - ").trim();
-      } else if (partes.length === 2) {
-        empresa = partes[0].toUpperCase();
-        banco = partes[1].toUpperCase();
-      } else {
-        empresa = detectarEmpresaExtratoViman(nomeArq, []);
-        banco = limpo.toUpperCase();
+      if (partes.length >= 2) {
+        return {
+          empresa: partes[0].toUpperCase(),
+          banco: partes[1].toUpperCase(),
+          conta: partes.length >= 3 ? partes.slice(2).join(" - ").trim() : ""
+        };
       }
-      return { empresa: empresa, banco: banco, conta: conta };
+      var toks = limpo.split(/[_\s]+/).filter(Boolean);
+      var idxBanco = -1;
+      for (var i = 0; i < toks.length; i++) {
+        if (BANCOS_CONHECIDOS_EXTRATO.indexOf(normalizarTextoSimples(toks[i])) !== -1) { idxBanco = i; break; }
+      }
+      var conta = "";
+      for (var k = toks.length - 1; k >= 0; k--) {
+        if (/^\d[\d.\-]*[\dXx]$/.test(toks[k]) && toks[k].replace(/\D/g, "").length >= 5) { conta = toks[k]; break; }
+      }
+      var banco = idxBanco !== -1 ? normalizarTextoSimples(toks[idxBanco]) : "";
+      if (banco === "BRASIL") banco = "BB";
+      var empresa = idxBanco > 0 ? toks.slice(0, idxBanco).join(" ") : detectarEmpresaExtratoViman(nomeArq, []);
+      return { empresa: String(empresa || "").toUpperCase(), banco: banco, conta: conta };
     }
 
     function parseMovimentosDeTextoExtratoBanco(textoBruto, meta) {
@@ -10311,6 +10072,30 @@ function renderizarBadgeStatusConferencia(r) {
     return movs;
   }
 
+  // Converte o resultado do leitor de texto (CSV/TXT/XLSX) para o formato do motor v2
+  function _extratoDeTextoParaV2(nomeArq, meta, movsTexto) {
+    var ano = new Date().getFullYear();
+    var movimentos = (movsTexto || []).map(function (m, i) {
+      var pt = String(m.chaveDia || "").split("/");
+      var cn = (String(m.descricao || "").match(RE_CNPJ) || []).map(function (c) { return c.replace(/\D/g, ""); });
+      return {
+        uid: nomeArq + "_B" + (i + 1), linhaArquivo: i + 1, chaveDia: m.chaveDia,
+        dataCompleta: m.chaveDia + "/" + ano, ordemData: _ordemDeData(pt[0], pt[1], ano),
+        valor: Math.round(Number(m.valor || 0) * 100) / 100,
+        historico: m.descricao || "", contraparte: "", cnpjs: cn, temColunaRazao: false
+      };
+    });
+    var ords = movimentos.map(function (m) { return m.ordemData; });
+    var ext = {
+      nomeArquivo: nomeArq, empresa: meta.empresa, banco: meta.banco, conta: meta.conta, agencia: "", cnpjTitular: "",
+      movimentos: movimentos, saldosDia: {}, saldoAtual: null,
+      ordemIni: ords.length ? Math.min.apply(null, ords) : null, ordemFim: ords.length ? Math.max.apply(null, ords) : null,
+      avisosLeitura: ["lido como texto: sem conferência pelo saldo do banco"], leituraV2: true
+    };
+    ext.verificacaoSaldo = verificarLeituraPeloSaldo(ext);
+    return ext;
+  }
+
   var elExtLocais = document.getElementById("inputExtratosBancosLocais");
   if (elExtLocais) elExtLocais.addEventListener("change", async function (e) {
     var files = Array.from(e.target.files || []);
@@ -10321,72 +10106,44 @@ function renderizarBadgeStatusConferencia(r) {
       var file = files[f];
       var meta = parseMetaNomeExtratoBanco(file.name);
       try {
-        var movs = [];
+        var ext = null;
         if (/\.pdf$/i.test(file.name)) {
-          if (window.pdfjsLib) {
-            var buf = await file.arrayBuffer();
-            var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-            var paginas = [];
-            for (var p = 1; p <= pdf.numPages; p++) {
-              var page = await pdf.getPage(p);
-              var content = await page.getTextContent();
-              var gruposY = {};
-              content.items.forEach(function (it) {
-                var txt = String(it.str || "").trim();
-                if (!txt) return;
-                var y = it.transform ? Math.round(it.transform[5] / 3) * 3 : 0;
-                var x = it.transform ? it.transform[4] : 0;
-                if (!gruposY[y]) gruposY[y] = [];
-                gruposY[y].push({ x: x, str: txt });
-              });
-              Object.keys(gruposY).map(Number).sort(function (a, b) { return b - a; }).forEach(function (y) {
-                var linhaTxt = gruposY[y].sort(function (a, b) { return a.x - b.x; })
-                  .map(function (item) { return item.str; }).join(" ");
-                paginas.push(linhaTxt);
-              });
-            }
-             movs = parseMovimentosDeTextoExtratoBanco(paginas.join("\n"), meta);
-           }
-          } else if (/\.(csv|tsv|txt)$/i.test(file.name)) {
-            var txt = await file.text();
-            movs = parseMovimentosDeTextoExtratoBanco(txt, meta);
-          } else if (window.XLSX) {
-            var bufX = await file.arrayBuffer();
-            var wbX = window.XLSX.read(bufX, { type: "array", cellDates: false });
-            var wsX = wbX.Sheets[wbX.SheetNames[0]];
-            var matX = window.XLSX.utils.sheet_to_json(wsX, { header: 1, raw: true, defval: "" });
-            var linhasTxt = matX.map(function (r) { return r.join(" | "); }).join("\n");
-            movs = parseMovimentosDeTextoExtratoBanco(linhasTxt, meta);
-          }
-
-          estadoContabil.extratosBancosLocais = estadoContabil.extratosBancosLocais.filter(function (ex) {
-            return ex.nomeArquivo !== file.name;
-          });
-          estadoContabil.extratosBancosLocais.push({
-            nomeArquivo: file.name,
-            empresa: meta.empresa,
-            banco: meta.banco,
-            conta: meta.conta,
-            movimentos: movs
-          });
-          adicionados++;
-        } catch (err) {
-          mostrarAlerta('Erro ao ler extrato de banco "' + file.name + '": ' + err.message, "warn");
+          if (!window.pdfjsLib) throw new Error("leitor de PDF não carregou");
+          var buf = await file.arrayBuffer();
+          var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          var paginas = await extrairPaginasPdfParaConciliacao(pdf);
+          ext = lerExtratoBancarioPdf(paginas, meta, file.name);
+          ext.leituraV2 = true;
+        } else if (/\.(csv|tsv|txt)$/i.test(file.name)) {
+          var txt = await file.text();
+          ext = _extratoDeTextoParaV2(file.name, meta, parseMovimentosDeTextoExtratoBanco(txt, meta));
+        } else if (window.XLSX) {
+          var bufX = await file.arrayBuffer();
+          var wbX = window.XLSX.read(bufX, { type: "array", cellDates: false });
+          var wsX = wbX.Sheets[wbX.SheetNames[0]];
+          var matX = window.XLSX.utils.sheet_to_json(wsX, { header: 1, raw: true, defval: "" });
+          var linhasTxt = matX.map(function (r) { return r.join(" | "); }).join("\n");
+          ext = _extratoDeTextoParaV2(file.name, meta, parseMovimentosDeTextoExtratoBanco(linhasTxt, meta));
         }
+        if (!ext) continue;
+        estadoContabil.extratosBancosLocais = estadoContabil.extratosBancosLocais.filter(function (ex) {
+          return ex.nomeArquivo !== file.name;
+        });
+        estadoContabil.extratosBancosLocais.push(ext);
+        adicionados++;
+      } catch (err) {
+        mostrarAlerta('Erro ao ler extrato de banco "' + file.name + '": ' + err.message, "warn");
       }
+    }
 
-      e.target.value = "";
-      if (adicionados > 0) {
-        renderizarExtratosBancosLocais();
-        recalcularConferenciaViman();
-        registrarExecucaoArea(
-          "contabil",
-          "Cruzou " + adicionados + " extrato(s) bancário(s) contra o Viman",
-          "CONFERÊNCIA"
-        );
-        mostrarAlerta(adicionados + " extrato(s) de banco anexado(s) para conferência com o Viman!", "success");
-      }
-    });
+    e.target.value = "";
+    if (adicionados > 0) {
+      renderizarExtratosBancosLocais();
+      recalcularConferenciaViman();
+      registrarExecucaoArea("contabil", "Cruzou " + adicionados + " extrato(s) bancário(s) contra o Viman", "CONFERÊNCIA");
+      mostrarAlerta(adicionados + " extrato(s) de banco anexado(s) para conferência com o Viman!", "success");
+    }
+  });
 
     function renderizarExtratosBancosLocais() {
       var box = document.getElementById("listaExtratosBancosLocais");
@@ -10423,99 +10180,79 @@ function renderizarBadgeStatusConferencia(r) {
       recalcularConferenciaViman();
     }
     async function baixarELerExtratosDriveParaEmpresa(empresaAlvo) {
-   var emp = String(empresaAlvo || "").trim();
-   var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
-   var emailLogado = (localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
-   var fontesBox = document.getElementById("resumoFontesDriveContabil");
-   if (!emp || !urlAtivaContabil || !emailLogado || !window.pdfjsLib) return;
+      var emp = String(empresaAlvo || "").trim();
+      var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
+      var emailLogado = (localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+      var fontesBox = document.getElementById("resumoFontesDriveContabil");
+      if (!emp || !urlAtivaContabil || !emailLogado || !window.pdfjsLib) return;
 
-   if (fontesBox) {
-     fontesBox.classList.remove("hidden");
-     fontesBox.innerHTML = '⏳ Buscando e lendo extratos PDF de <strong>' + escapeHtml(emp) + '</strong> na pasta MANHÃ do Drive...';
-   }
+      if (fontesBox) {
+        fontesBox.classList.remove("hidden");
+        fontesBox.innerHTML = '⏳ Buscando e lendo extratos PDF de <strong>' + escapeHtml(emp) + '</strong> na pasta MANHÃ do Drive...';
+      }
 
-   try {
-     var sep = urlAtivaContabil.includes("?") ? "&" : "?";
-     var endpoint = urlAtivaContabil + sep +
-       "action=baixar_extratos_drive_empresa" +
-       "&email=" + encodeURIComponent(emailLogado) +
-       "&empresa=" + encodeURIComponent(emp) +
-       "&_t=" + Date.now();
+      try {
+        var sep = urlAtivaContabil.includes("?") ? "&" : "?";
+        var endpoint = urlAtivaContabil + sep +
+          "action=baixar_extratos_drive_empresa" +
+          "&email=" + encodeURIComponent(emailLogado) +
+          "&empresa=" + encodeURIComponent(emp) +
+          "&_t=" + Date.now();
 
-     var resp = await fetch(endpoint, { method: "GET" });
-     if (!resp.ok) throw new Error("HTTP " + resp.status);
-     var json = await resp.json();
-     if (!json || json.ok === false) {
-       throw new Error(json && json.error ? json.error : "Falha ao baixar extratos do Drive.");
-     }
+        var resp = await fetch(endpoint, { method: "GET" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        var json = await resp.json();
+        if (!json || json.ok === false) {
+          throw new Error(json && json.error ? json.error : "Falha ao baixar extratos do Drive.");
+        }
 
-     var arquivosRecebidos = Array.isArray(json.arquivos) ? json.arquivos : [];
-     var novosExtratos = [];
-     var totalMovsLidos = 0;
+        var arquivosRecebidos = Array.isArray(json.arquivos) ? json.arquivos : [];
+        var novosExtratos = [];
+        var totalMovsLidos = 0;
+        var falhas = [];
 
-     for (var i = 0; i < arquivosRecebidos.length; i++) {
-       var arq = arquivosRecebidos[i];
-       var binStr = atob(arq.base64 || "");
-       var bytes = new Uint8Array(binStr.length);
-       for (var j = 0; j < binStr.length; j++) bytes[j] = binStr.charCodeAt(j);
+        for (var i = 0; i < arquivosRecebidos.length; i++) {
+          var arq = arquivosRecebidos[i];
+          try {
+            var binStr = atob(arq.base64 || "");
+            var bytes = new Uint8Array(binStr.length);
+            for (var j = 0; j < binStr.length; j++) bytes[j] = binStr.charCodeAt(j);
+            var pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+            var paginas = await extrairPaginasPdfParaConciliacao(pdf);
+            var meta = parseMetaNomeExtratoBanco(arq.nomeArquivo);
+            meta.empresa = emp; // o servidor já filtrou os arquivos desta empresa
+            var ext = lerExtratoBancarioPdf(paginas, meta, arq.nomeArquivo);
+            ext.leituraV2 = true;
+            totalMovsLidos += ext.movimentos.length;
+            novosExtratos.push(ext);
+          } catch (eArq) {
+            falhas.push(arq.nomeArquivo + " (" + eArq.message + ")");
+          }
+        }
 
-       var pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
-       var linhasPdf = [];
-       for (var p = 1; p <= pdf.numPages; p++) {
-         var page = await pdf.getPage(p);
-         var content = await page.getTextContent();
-         var gruposY = {};
-         content.items.forEach(function (it) {
-           var txt = String(it.str || "").trim();
-           if (!txt) return;
-           var y = it.transform ? Math.round(it.transform[5] / 3) * 3 : 0;
-           var x = it.transform ? it.transform[4] : 0;
-           if (!gruposY[y]) gruposY[y] = [];
-           gruposY[y].push({ x: x, str: txt });
-         });
-         Object.keys(gruposY).map(Number).sort(function (a, b) { return b - a; }).forEach(function (y) {
-           var linhaTxt = gruposY[y].sort(function (a, b) { return a.x - b.x; })
-             .map(function (item) { return item.str; }).join(" ");
-           linhasPdf.push(linhaTxt);
-         });
-       }
+        // Substitui apenas os extratos dessa empresa na memória
+        estadoContabil.driveExtratos = (estadoContabil.driveExtratos || []).filter(function (ex) {
+          return !empresasEquivalentesFront(ex.empresa, emp);
+        }).concat(novosExtratos);
 
-       var movs = parseMovimentosDeTextoExtratoBanco(linhasPdf.join("\n"), {
-         empresa: arq.empresa,
-         banco: arq.banco,
-         conta: arq.conta
-       });
-       totalMovsLidos += movs.length;
-       novosExtratos.push({
-         nomeArquivo: arq.nomeArquivo,
-         empresa: arq.empresa,
-         banco: arq.banco,
-         conta: arq.conta,
-         movimentos: movs
-       });
-     }
+        if (fontesBox) {
+          fontesBox.classList.remove("hidden");
+          fontesBox.innerHTML =
+            '✓ <strong>Drive (' + escapeHtml(emp) + '):</strong> ' + novosExtratos.length +
+            ' extrato(s) PDF lido(s) (' + totalMovsLidos + ' lançamentos).' +
+            (novosExtratos.length === 0 ? ' <span class="text-amber-800 font-semibold">Nenhum PDF desta empresa na pasta MANHÃ: as contas ficam como SEM EXTRATO.</span>' : '') +
+            (falhas.length ? ' <span class="text-rose-700 font-semibold">Não consegui ler: ' + escapeHtml(falhas.join("; ")) + '</span>' : '');
+        }
 
-     // Substitui apenas os extratos dessa empresa na memória
-     estadoContabil.driveExtratos = (estadoContabil.driveExtratos || []).filter(function (ex) {
-       return !empresasEquivalentesFront(ex.empresa, emp);
-     }).concat(novosExtratos);
+        recalcularConferenciaViman();
+      } catch (err) {
+        if (fontesBox) {
+          fontesBox.classList.remove("hidden");
+          fontesBox.innerHTML = '<span class="text-rose-700 font-semibold">⚠️ Erro ao ler PDFs de ' + escapeHtml(emp) + ': ' + escapeHtml(err.message) + '</span>';
+        }
+      }
+    }
 
-     if (fontesBox) {
-       fontesBox.classList.remove("hidden");
-       fontesBox.innerHTML =
-         '✓ <strong>Drive (' + escapeHtml(emp) + '):</strong> ' + novosExtratos.length +
-         ' extrato(s) PDF lido(s) localmente (' + totalMovsLidos + ' lançamentos) • Zero IA.';
-     }
-
-     recalcularConferenciaViman();
-   } catch (err) {
-     if (fontesBox) {
-       fontesBox.classList.remove("hidden");
-       fontesBox.innerHTML = '<span class="text-rose-700 font-semibold">⚠️ Erro ao ler PDFs de ' + escapeHtml(emp) + ': ' + escapeHtml(err.message) + '</span>';
-     }
-   }
- }
-    
     document.getElementById("inputArquivosViman").addEventListener("change", async function (e) {
       var files = Array.from(e.target.files || []);
       if (files.length === 0) return;
@@ -10692,552 +10429,954 @@ function renderizarBadgeStatusConferencia(r) {
       return null;
     }
 
-    function _extratoBancoCombinaComConta(exItem, arqEmpresa, contaPlan, nomeBancoViman) {
-    if (exItem.empresa && !empresasEquivalentesFront(exItem.empresa, arqEmpresa)) {
-      return false;
-    }
-    var contaNumLimpo = contaPlan ? String(contaPlan.conta || "").replace(/\D/g, "") : "";
-    var bancoPlanNorm = contaPlan ? normalizarTextoSimples(contaPlan.banco).split(" ")[0] : normalizarTextoSimples(nomeBancoViman).split(" ")[0];
-    var exContaLimpa = String(exItem.conta || "").replace(/\D/g, "");
-    var exBancoNorm = normalizarTextoSimples(exItem.banco).split(" ")[0];
+    // ==========================================================================
+    // MOTOR DE CONCILIAÇÃO BANCÁRIA v2 (Viman × Extrato do Banco)
+    // --------------------------------------------------------------------------
+    // 1. Lê o PDF do banco por POSIÇÃO (linhas, colunas, nomes quebrados em
+    //    várias linhas, quebra de página) e confere a leitura com o saldo
+    //    diário do próprio banco.
+    // 2. Descobre qual conta do Viman é cada extrato (nº da conta na planilha de
+    //    marcação ou nome exato do banco). Se estiver em dúvida, NÃO confere.
+    // 3. Casa os lançamentos 1:1 e depois soma de vários (1:N e N:1), no mesmo
+    //    dia e na mesma conta. Mesmo valor em outro dia vira "DATA DIFERENTE".
+    // 4. O que sobra no banco é classificado pelas regras do caderno
+    //    ("a gente que faz" × "eles que fazem").
+    // 5. Confere saldo inicial e saldo final Viman × banco.
+    // ==========================================================================
+    var CONCILIACAO_CFG = {
+      // Responsável → status gravado na planilha (troque aqui se quiser inverter)
+      STATUS_POR_RESPONSAVEL: { NOS: "PENDENTE", FINANCEIRO: "EXEC", CONFERIR: "EXEC" },
+      ROTULO_RESPONSAVEL: { NOS: "NÓS", FINANCEIRO: "FINANCEIRO", CONFERIR: "CONFERIR" },
+      MAX_DIAS_DATA_DIFERENTE: 5,
+      MAX_ITENS_SOMA: 5,
+      // Empresas do grupo: raiz do CNPJ (8 dígitos) + nomes usados quando a linha não tem CNPJ
+      GRUPO: [
+        { nome: "ALPINE", raiz: "42168779", termos: ["ALPINE"] },
+        { nome: "MEDIC", raiz: "08049999", termos: ["MEDIC"] },
+        { nome: "SALVADOR", raiz: "32550505", termos: ["SALVADOR"] },
+        { nome: "NEOSURGICAL", raiz: "43615156", termos: ["NEOSURGICAL", "NEO SURGICAL"] },
+        { nome: "NEUROPHARMA", raiz: "14141981", termos: ["NEUROPHARMA"] },
+        { nome: "DMF", raiz: "10492279", termos: ["DMF"] },
+        { nome: "DNA", raiz: "05445388", termos: ["DNA"] },
+        { nome: "ORTHOPRIME", raiz: "18755438", termos: ["ORTHOPRIME", "ORTHO PRIME"] },
+        { nome: "SURGILOG", raiz: "34565565", termos: ["SURGILOG"] },
+        { nome: "AVANT", raiz: "43347548", termos: ["AVANT"] },
+        { nome: "MEDFACTOR", raiz: "42313325", termos: ["MEDFACTOR"] },
+        { nome: "RENOVA", raiz: "31047312", termos: ["RENOVA"] },
+        { nome: "ALLIVIA", raiz: "", termos: ["ALLIVIA"] }
+      ]
+    };
 
-    if (contaNumLimpo && exContaLimpa) {
-      return contaNumLimpo.includes(exContaLimpa) || exContaLimpa.includes(contaNumLimpo);
-    }
-    if (bancoPlanNorm && exBancoNorm) {
-      return bancoPlanNorm.includes(exBancoNorm) || exBancoNorm.includes(bancoPlanNorm);
-    }
-    if (!exItem.empresa && !exContaLimpa && !exBancoNorm) {
-      return true;
-    }
-    if (exItem.empresa && empresasEquivalentesFront(exItem.empresa, arqEmpresa) && !exContaLimpa && !exBancoNorm) {
-      return true;
-    }
-    return false;
-  }
-
-    function recalcularConferenciaViman() {
-  if (estadoContabil.arquivosViman.length === 0) {
-    estadoContabil.blocosConferencia = [];
-    atualizarFiltrosSelectContabil();
-    atualizarMetricasContabil();
-    renderizarTabelaConferenciaViman();
-    return;
-  }
-
-  var elDivBancoViman = document.getElementById("chkRegraDivergenciaBancoViman");
-  var chkDivBancoViman = elDivBancoViman ? elDivBancoViman.checked : true;
-  var chkSemHist = document.getElementById("chkRegraSemHistorico").checked;
-  var chkTransf = document.getElementById("chkRegraTransfEntreContas").checked;
-  var chkAdto = document.getElementById("chkRegraAdtoGrupo").checked;
-  var chkAdtoTodos = document.getElementById("chkRegraAdtoExigirTodos").checked;
-  var chkEstorno = document.getElementById("chkRegraEstornoSemPar").checked;
-  var chkSaldo = document.getElementById("chkRegraSaldoViman").checked;
-  var chkTitZero = document.getElementById("chkRegraTituloZero").checked;
-  var chkContasSemMov = document.getElementById("chkIncluirContasSemMovimento").checked;
-
-  var problemasPorMov = {};
-  function registrarProblemaMov(mov, msg) {
-    if (!problemasPorMov[mov.uid]) problemasPorMov[mov.uid] = [];
-    if (problemasPorMov[mov.uid].indexOf(msg) === -1) {
-      problemasPorMov[mov.uid].push(msg);
-    }
-  }
-
-  // Coleta todos os extratos de cada banco (anexados na tela + pasta MANHÃ do Drive + planilhas extras)
-  var extratosBancos = [];
-  (estadoContabil.extratosBancosLocais || []).forEach(function (arqL) {
-    (arqL.movimentos || []).forEach(function (mL) {
-      extratosBancos.push({
-        empresa: mL.empresa || arqL.empresa || "",
-        banco: mL.banco || arqL.banco || "",
-        conta: mL.conta || arqL.conta || "",
-        chaveDia: mL.chaveDia || "",
-        descricao: mL.descricao || "",
-        valor: Number(mL.valor || 0),
-        casado: false
-      });
-    });
-  });
-  (estadoContabil.driveExtratos || []).forEach(function (arqD) {
-    (arqD.movimentos || []).forEach(function (mExt) {
-      extratosBancos.push({
-        empresa: mExt.empresa || arqD.empresa || "",
-        banco: mExt.banco || arqD.banco || "",
-        conta: mExt.conta || arqD.conta || "",
-        chaveDia: mExt.chaveDia || "",
-        descricao: mExt.descricao || "",
-        valor: Number(mExt.valor || 0),
-        casado: false
-      });
-    });
-  });
-  (estadoContabil.planilhasExtras || []).forEach(function (plE) {
-    (plE.movimentos || []).forEach(function (mP) {
-      extratosBancos.push({
-        empresa: "",
-        banco: mP.banco || "",
-        conta: "",
-        chaveDia: mP.chaveDia || "",
-        descricao: mP.descricao || "",
-        valor: Number(mP.valor || 0),
-        casado: false
-      });
-    });
-  });
-
-  var empresasComExtratoCarregado = estadoContabil.arquivosViman.map(function (a) { return a.empresa; });
-  var todosMovsComEmpresa = [];
-  estadoContabil.arquivosViman.forEach(function (arq) {
-    arq.movimentos.forEach(function (m) {
-      todosMovsComEmpresa.push(Object.assign({ empresa: arq.empresa }, m));
-    });
-  });
-
-  estadoContabil.arquivosViman.forEach(function (arq) {
-    var movsArq = arq.movimentos;
-    var contasEmpV = estadoContabil.contasPlanilha.filter(function (c) {
-      return empresasEquivalentesFront(c.empresa, arq.empresa);
-    });
-
-    // 1. Conferência principal (Mão Dupla): Extrato de cada banco × Extrato do Viman
-    if (chkDivBancoViman && extratosBancos.length > 0) {
-      movsArq.forEach(function (mV) {
-        if (!mV.valor || !mV.chaveDia) return;
-        var contaPlan = contasEmpV.find(function (c) { return c.codigoViman === mV.codigo; }) || null;
-
-        // Verifica se existe extrato bancário carregado para esta conta específica
-        var temExtratoDaConta = extratosBancos.some(function (ex) {
-          return _extratoBancoCombinaComConta(ex, arq.empresa, contaPlan, mV.nomeBanco);
-        });
-        if (!temExtratoDaConta) return;
-
-        var candBancoDia = extratosBancos.filter(function (ex) {
-          return !ex.casado && ex.chaveDia === mV.chaveDia && _extratoBancoCombinaComConta(ex, arq.empresa, contaPlan, mV.nomeBanco);
-        });
-
-        var vMovCentavos = Math.round(Number(mV.valor || 0) * 100);
-        var parExato = candBancoDia.find(function (ex) {
-          return Math.round(Number(ex.valor || 0) * 100) === vMovCentavos;
-        });
-
-        if (parExato) {
-          parExato.casado = true;
-        } else {
-          registrarProblemaMov(mV, "SÓ NO VIMAN: " + resumirFaturaOuHistoricoParaComentario(mV));
-        }
-      });
-    }
-
-    // 2. Saldo progressivo do Viman (opcional)
-    if (chkSaldo) {
-      var porBanco = {};
-      movsArq.forEach(function (m) {
-        if (!porBanco[m.codigo]) porBanco[m.codigo] = [];
-        porBanco[m.codigo].push(m);
-      });
-      Object.keys(porBanco).forEach(function (cod) {
-        if (arq.saldosIniciais[cod] === undefined) return;
-        var saldoEsperado = Number(arq.saldosIniciais[cod] || 0);
-        porBanco[cod].forEach(function (m) {
-          var novoEsperado = Math.round((saldoEsperado + Number(m.valor || 0)) * 100) / 100;
-          var saldoInformado = Math.round(Number(m.saldo || 0) * 100) / 100;
-          if (Math.abs(novoEsperado - saldoInformado) > 0.02) {
-            var diff = Math.abs(novoEsperado - saldoInformado);
-            registrarProblemaMov(m, "DIFERENÇA DE SALDO VIMAN - " + formatarValorSemSimboloBr(diff));
-          }
-          saldoEsperado = saldoInformado;
-        });
-      });
-    }
-
-    var porDia = {};
-    movsArq.forEach(function (m) {
-      if (!porDia[m.chaveDia]) porDia[m.chaveDia] = [];
-      porDia[m.chaveDia].push(m);
-    });
-
-    Object.keys(porDia).forEach(function (dia) {
-      var listaDia = porDia[dia];
-
-      if (chkSemHist) {
-        listaDia.forEach(function (m) {
-          if (!m.historico) {
-            var tipoMov = m.valor >= 0 ? "RECEBIMENTO" : "PAGAMENTO";
-            registrarProblemaMov(m, tipoMov + " - " + formatarValorSemSimboloBr(m.valor));
-          }
-        });
-      }
-
-      if (chkTitZero) {
-        listaDia.forEach(function (m) {
-          if (/Titulo:\s*0-/i.test(m.historico || "")) {
-            registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
-          }
-        });
-      }
-
-      if (chkTransf) {
-        var transfs = listaDia.filter(function (m) { return ehTransferenciaEntreContasMesmaEmpresa(m.historico); });
-        var posT = transfs.filter(function (m) { return m.valor > 0; });
-        var negT = transfs.filter(function (m) { return m.valor < 0; });
-        var usadosNeg = {};
-
-        posT.forEach(function (p) {
-          var parIdx = -1;
-          for (var j = 0; j < negT.length; j++) {
-            if (!usadosNeg[j] && negT[j].codigo !== p.codigo && Math.abs(p.valor + negT[j].valor) <= 0.01) {
-              parIdx = j;
-              break;
-            }
-          }
-          if (parIdx !== -1) {
-            usadosNeg[parIdx] = true;
-          } else {
-            registrarProblemaMov(p, resumirFaturaOuHistoricoParaComentario(p));
-          }
-        });
-
-        negT.forEach(function (n, j) {
-          if (!usadosNeg[j]) {
-            registrarProblemaMov(n, resumirFaturaOuHistoricoParaComentario(n));
-          }
-        });
-      }
-
-      if (chkEstorno) {
-        var estornos = listaDia.filter(function (m) {
-          return /\bESTORNO\b/i.test(m.historico || "");
-        });
-        var usadosOpostos = {};
-        estornos.forEach(function (est) {
-          var achouOposto = false;
-          for (var k = 0; k < listaDia.length; k++) {
-            var cand = listaDia[k];
-            if (cand.uid === est.uid || usadosOpostos[cand.uid]) continue;
-            if (Math.abs(est.valor + cand.valor) <= 0.01) {
-              usadosOpostos[cand.uid] = true;
-              usadosOpostos[est.uid] = true;
-              achouOposto = true;
-              break;
-            }
-          }
-          if (!achouOposto) {
-            registrarProblemaMov(est, resumirFaturaOuHistoricoParaComentario(est));
-          }
-        });
-      }
-    });
-  });
-
-  if (chkAdto) {
-    var usadosAdtoGlobal = {};
-    todosMovsComEmpresa.forEach(function (m) {
-      if (usadosAdtoGlobal[m.uid]) return;
-      var empDest = extrairEmpresaDestinoAdto(m.historico, m.nomeBanco, m.empresa);
-      if (empDest === null) return;
-
-      if (empDest) {
-        var outraCarregada = empresasComExtratoCarregado.some(function (ec) {
-          return empresasEquivalentesFront(ec, empDest);
-        });
-        if (outraCarregada) {
-          var parEmpresa = todosMovsComEmpresa.find(function (cand) {
-            return !usadosAdtoGlobal[cand.uid] &&
-              cand.chaveDia === m.chaveDia &&
-              empresasEquivalentesFront(cand.empresa, empDest) &&
-              Math.abs(cand.valor + m.valor) <= 0.01;
-          });
-          if (parEmpresa) {
-            usadosAdtoGlobal[m.uid] = true;
-            usadosAdtoGlobal[parEmpresa.uid] = true;
-          } else {
-            registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
-          }
-        } else if (chkAdtoTodos) {
-          registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
-        }
-      } else if (chkAdtoTodos) {
-        registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
-      }
-    });
-  }
-
-  var mapaBlocos = {};
-  var diasPorEmpresa = {};
-
-  estadoContabil.arquivosViman.forEach(function (arq) {
-    if (!diasPorEmpresa[arq.empresa]) diasPorEmpresa[arq.empresa] = {};
-
-    arq.movimentos.forEach(function (m) {
-      diasPorEmpresa[arq.empresa][m.chaveDia] = m.ordemData || 0;
-      var chaveBloco = arq.empresa + "::" + m.codigo + "::" + m.chaveDia;
-      if (!mapaBlocos[chaveBloco]) {
-        var contaVinc = localizarContaPlanilhaParaBanco(arq.empresa, m.codigo, m.nomeBanco);
-        mapaBlocos[chaveBloco] = {
-          chaveBloco: chaveBloco,
-          empresa: contaVinc ? contaVinc.empresa : arq.empresa,
-          linhaPlanilha: contaVinc ? contaVinc.linhaPlanilha : null,
-          tipoConta: contaVinc ? contaVinc.tipo : "",
-          bancoPlanilha: contaVinc ? contaVinc.banco : m.nomeBanco,
-          nomeBancoViman: m.nomeBanco,
-          codigoViman: m.codigo,
-          chaveDia: m.chaveDia,
-          ordemData: m.ordemData || 0,
-          movimentos: [],
-          errosAuto: []
-        };
-      }
-      mapaBlocos[chaveBloco].movimentos.push(m);
-      var errs = problemasPorMov[m.uid] || [];
-      errs.forEach(function (er) {
-        if (mapaBlocos[chaveBloco].errosAuto.indexOf(er) === -1) {
-          mapaBlocos[chaveBloco].errosAuto.push(er);
-        }
-      });
-      if (estadoContabil.faturasMarcadasManual[m.uid]) {
-        var txtManualFatura = resumirFaturaOuHistoricoParaComentario(m);
-        if (mapaBlocos[chaveBloco].errosAuto.indexOf(txtManualFatura) === -1) {
-          mapaBlocos[chaveBloco].errosAuto.push(txtManualFatura);
-        }
-      }
-    });
-
-    if (chkContasSemMov) {
-      // 1. Descobre o intervalo completo de datas coberto pelo extrato (inclui dias sem nenhuma movimentação!)
-      var mapaDiasCompletos = Object.assign({}, diasPorEmpresa[arq.empresa] || {});
-
-      // Inclui também dias que apareceram nos extratos bancários desta empresa
-      extratosBancos.forEach(function (ex) {
-        if (ex.chaveDia && (!ex.empresa || empresasEquivalentesFront(ex.empresa, arq.empresa))) {
-          if (mapaDiasCompletos[ex.chaveDia] === undefined) {
-            var pEx = ex.chaveDia.split("/");
-            mapaDiasCompletos[ex.chaveDia] = 20260000 + Number(pEx[1] || 0) * 100 + Number(pEx[0] || 0);
-          }
-        }
-      });
-
-      // Preenche todos os dias da planilha entre o 1º dia do mês (01/MM) e o maior dia conferido no extrato
-      var ordensExistentes = Object.keys(mapaDiasCompletos).map(function (d) {
-        var partes = d.split("/");
-        var ordSalva = mapaDiasCompletos[d];
-        if (ordSalva && ordSalva > 19000000) return ordSalva;
-        return 20260000 + Number(partes[1] || 0) * 100 + Number(partes[0] || 0);
-      });
-
-      if (ordensExistentes.length > 0) {
-        var maxOrdem = Math.max.apply(null, ordensExistentes);
-        var anoRef = Math.floor(maxOrdem / 10000) || new Date().getFullYear();
-        var mesRef = Math.floor((maxOrdem % 10000) / 100);
-        // Começa do dia 01 do mês do extrato até o último dia presente no extrato (evita marcar dias futuros do mês!)
-        var minOrdemMes = anoRef * 10000 + mesRef * 100 + 1;
-        var minOrdem = Math.min.apply(null, ordensExistentes.concat([minOrdemMes]));
-
-        if (estadoContabil.diasPlanilha && estadoContabil.diasPlanilha.length > 0) {
-          estadoContabil.diasPlanilha.forEach(function (dPlan) {
-            var chDia = dPlan.chaveDia;
-            if (!chDia) return;
-            var pt = chDia.split("/");
-            var dd = Number(pt[0] || 0), mm = Number(pt[1] || 0);
-            var ordCand = anoRef * 10000 + mm * 100 + dd;
-            if (ordCand >= minOrdem && ordCand <= maxOrdem && mapaDiasCompletos[chDia] === undefined) {
-              mapaDiasCompletos[chDia] = ordCand;
-            }
-          });
-        } else {
-          // Fallback caso a planilha ainda não tenha sido sincronizada: gera os dias corridos até maxOrdem
-          var diaMaxMes = maxOrdem % 100;
-          for (var dCorr = 1; dCorr <= diaMaxMes; dCorr++) {
-            var chGerada = ("0" + dCorr).slice(-2) + "/" + ("0" + mesRef).slice(-2);
-            if (mapaDiasCompletos[chGerada] === undefined) {
-              mapaDiasCompletos[chGerada] = anoRef * 10000 + mesRef * 100 + dCorr;
-            }
-          }
-        }
-      }
-
-      diasPorEmpresa[arq.empresa] = mapaDiasCompletos;
-
-      // 2. Monta a lista de contas MOV./VINC. (da planilha ou, se não carregada, dos bancos do próprio Viman)
-      var contasDaEmp = [];
-      if (estadoContabil.contasPlanilha.length > 0) {
-        contasDaEmp = estadoContabil.contasPlanilha.filter(function (c) {
-          if (!empresasEquivalentesFront(c.empresa, arq.empresa)) return false;
-          var t = normalizarTextoSimples(c.tipo);
-          if (t.includes("APLIC")) return false;
-          return Boolean(c.codigoViman || c.banco);
-        });
-      } else {
-        contasDaEmp = (arq.bancosUnicos || []).map(function (b) {
-          return {
-            empresa: arq.empresa,
-            linhaPlanilha: null,
-            tipo: "MOV.",
-            banco: b.nomeBanco,
-            codigoViman: b.codigo
-          };
-        });
-      }
-
-      // 3. Garante que toda conta tenha bloco "OK" em todos os dias do período (mesmo nos dias com 0 transferências)
-      Object.keys(mapaDiasCompletos).forEach(function (diaAtivo) {
-        var ordDia = mapaDiasCompletos[diaAtivo];
-        contasDaEmp.forEach(function (cPlan) {
-          var idContaChave = cPlan.codigoViman || ("L" + cPlan.linhaPlanilha);
-          var chB = arq.empresa + "::" + idContaChave + "::" + diaAtivo;
-          var chAlt = cPlan.codigoViman ? (arq.empresa + "::" + cPlan.codigoViman + "::" + diaAtivo) : chB;
-          if (!mapaBlocos[chB] && !mapaBlocos[chAlt]) {
-            mapaBlocos[chB] = {
-              chaveBloco: chB,
-              empresa: cPlan.empresa,
-              linhaPlanilha: cPlan.linhaPlanilha,
-              tipoConta: cPlan.tipo,
-              bancoPlanilha: cPlan.banco,
-              nomeBancoViman: cPlan.banco,
-              codigoViman: cPlan.codigoViman || "",
-              chaveDia: diaAtivo,
-              ordemData: ordDia,
-              movimentos: [],
-              errosAuto: []
-            };
-          }
-        });
-      });
-    }
-  });
-
-  // Sinaliza lançamentos presentes no Extrato do Banco que NÃO estão no Viman
-  if (chkDivBancoViman && extratosBancos.length > 0) {
-    var empresasGrupoLista = [
-      "RENOVA", "ALPINE", "MEDIC", "SALVADOR", "NEOSURGICAL",
-      "NEUROPHARMA", "DMF", "DNA", "ORTHOPRIME", "SURGILOG", "AVANT", "MEDFACTOR"
+    // Regras do caderno. A ordem importa: a primeira que bater vale.
+    // "grupo" é tratado antes das regras de texto (exceto CÂMBIO).
+    var REGRAS_LANCAMENTO_BANCO = [
+      { re: /\bCAMBIO\b/, resp: "FINANCEIRO", motivo: "Câmbio" },
+      { grupo: true },
+      { re: /^TAR/, resp: "NOS", motivo: "Tarifa" },
+      { re: /\bIOF\b/, resp: "NOS", motivo: "Tarifa (IOF)" },
+      { re: /\bJUROS LIMITE\b/, resp: "NOS", motivo: "Tarifa (juros limite da conta)" },
+      { re: /\bTEG EX GAR\b/, resp: "NOS", motivo: "Transferência entre contas (mesmo banco e empresa)" },
+      { re: /\bINT RESGATE\b|\bRESG\b|\bRESGATE\b/, resp: "NOS", motivo: "Resgate" },
+      { re: /\bAPLIC\b|\bAPLICACAO\b/, resp: "NOS", motivo: "Aplicação" },
+      { re: /\bSISPAG SALARIOS?\b/, resp: "FINANCEIRO", motivo: "Salários" },
+      { re: /\bSISPAG TRIBUTOS\b/, resp: "FINANCEIRO", motivo: "Tributos" },
+      { re: /\bPIX RECEBIDO\b/, resp: "FINANCEIRO", motivo: "PIX recebido" },
+      { re: /^RECEBIMENTOS?\b/, resp: "FINANCEIRO", motivo: "Recebimento de terceiro" },
+      { re: /^TED\b/, resp: "FINANCEIRO", motivo: "TED de terceiro" },
+      { re: /\bSISPAG FORNECEDORES\b/, resp: "CONFERIR", motivo: "SISPAG Fornecedores: ver na planilha Transferência entre contas se é nosso ou do financeiro" }
     ];
 
-    function ehLancamentoPendenteViman(exItem, empAtual) {
-      var txt = normalizarTextoSimples((exItem.descricao || "") + " " + (exItem.banco || ""));
-
-      // 1. Outra empresa do grupo na contraparte/descrição (ex.: RECEBIMENTO RENOVA, TED ALPINE)
-      var temOutraEmpresaGrupo = empresasGrupoLista.some(function (empG) {
-        if (empAtual && empresasEquivalentesFront(empG, empAtual)) return false;
-        return new RegExp("(^| )" + empG + "( |$)").test(txt);
-      });
-      if (temOutraEmpresaGrupo) return true;
-
-      // 2. Impostos / tributos que vocês fazem (ex.: IOF, IRRF, PIS, COFINS, CSLL, ISS, INSS, FGTS)
-      if (/\b(IOF|IRRF|PIS|COFINS|CSLL|ISS|INSS|FGTS)\b/.test(txt)) return true;
-
-      // 3. Transferência entre contas próprias / do grupo (ex.: TRANSF ENTRE CONTAS ou TED/DOC citando empresa/banco)
-      if (/\b(TRANSF|TRANSFERENCIA)\b/.test(txt) && txt.includes("CONTA")) return true;
-      if (/\b(TED|DOC)\b/.test(txt) && empresasGrupoLista.some(function (empG) {
-        return new RegExp("(^| )" + empG + "( |$)").test(txt);
-      })) return true;
-
-      return false;
+    function _cfgGrupoPorNome(nome) {
+      var n = normalizarTextoSimples(nome);
+      return CONCILIACAO_CFG.GRUPO.find(function (g) { return n === g.nome || n.indexOf(g.nome + " ") === 0; }) || null;
     }
 
-    extratosBancos.forEach(function (ex) {
-      if (ex.casado || !ex.valor || !ex.chaveDia) return;
+    function _contemPalavra(textoNorm, termo) {
+      var t = normalizarTextoSimples(termo);
+      if (!t) return false;
+      return new RegExp("(^| )" + t.replace(/ /g, " +") + "( |$)").test(textoNorm);
+    }
 
-      // Exige que exista extrato do Viman carregado para a empresa desse lançamento
-      var arqAlvo = null;
-      if (ex.empresa) {
-        arqAlvo = estadoContabil.arquivosViman.find(function (a) {
-          return empresasEquivalentesFront(ex.empresa, a.empresa);
-        }) || null;
-      } else if (estadoContabil.arquivosViman.length === 1) {
-        arqAlvo = estadoContabil.arquivosViman[0];
+    // ---------------------------------------------------------------- PDF ----
+    var RE_DINHEIRO_TOKEN = /^[+\-]?(?:R\$)?[+\-]?\d{1,3}(?:\.\d{3})*,\d{2}[+\-]?$|^[+\-]?(?:R\$)?\d+,\d{2}[+\-]?$/;
+    var RE_DATA_TOKEN = /^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?$/;
+    var RE_CNPJ = /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g;
+
+    async function extrairPaginasPdfParaConciliacao(pdfDoc) {
+      var paginas = [];
+      for (var p = 1; p <= pdfDoc.numPages; p++) {
+        var page = await pdfDoc.getPage(p);
+        var content = await page.getTextContent();
+        var itens = [];
+        content.items.forEach(function (it) {
+          var str = String(it.str || "");
+          if (!str.trim() || !it.transform) return;
+          itens.push({ str: str, x: it.transform[4], y: it.transform[5], w: it.width || 0 });
+        });
+        paginas.push({ itens: itens });
       }
-      if (!arqAlvo) return;
+      return paginas;
+    }
 
-      // Só aponta falta no Viman para dias que realmente existem no extrato do Viman carregado
-      var diasVimanEmp = diasPorEmpresa[arqAlvo.empresa] || {};
-      if (diasVimanEmp[ex.chaveDia] === undefined) return;
+    function _parseValorTokenBr(tok) {
+      var s = String(tok || "").replace(/R\$/g, "");
+      var neg = /^-/.test(s) || /-$/.test(s);
+      s = s.replace(/[+\-]/g, "").replace(/\./g, "").replace(",", ".");
+      var n = parseFloat(s);
+      if (isNaN(n)) return null;
+      return neg ? -n : n;
+    }
 
-      var contaAlvo = estadoContabil.contasPlanilha.find(function (c) {
-        return empresasEquivalentesFront(c.empresa, arqAlvo.empresa) &&
-          _extratoBancoCombinaComConta(ex, arqAlvo.empresa, c, c.banco);
-      }) || null;
-
-      var bViman = !contaAlvo ? (arqAlvo.bancosUnicos || []).find(function (b) {
-        return _extratoBancoCombinaComConta(ex, arqAlvo.empresa, null, b.nomeBanco);
-      }) : null;
-
-      var codV = contaAlvo ? contaAlvo.codigoViman : (bViman ? bViman.codigo : "");
-      if (!codV) return;
-
-      var chBloco = arqAlvo.empresa + "::" + codV + "::" + ex.chaveDia;
-      if (!mapaBlocos[chBloco]) {
-        mapaBlocos[chBloco] = {
-          chaveBloco: chBloco,
-          empresa: contaAlvo ? contaAlvo.empresa : arqAlvo.empresa,
-          linhaPlanilha: contaAlvo ? contaAlvo.linhaPlanilha : null,
-          tipoConta: contaAlvo ? contaAlvo.tipo : "",
-          bancoPlanilha: contaAlvo ? contaAlvo.banco : (bViman ? bViman.nomeBanco : ex.banco),
-          nomeBancoViman: bViman ? bViman.nomeBanco : ex.banco,
-          codigoViman: codV,
-          chaveDia: ex.chaveDia,
-          ordemData: diasVimanEmp[ex.chaveDia] || 0,
-          movimentos: [],
-          errosAuto: [],
-          pendenciasViman: []
-        };
-      }
-      if (!mapaBlocos[chBloco].pendenciasViman) {
-        mapaBlocos[chBloco].pendenciasViman = [];
-      }
-      if (!mapaBlocos[chBloco].errosAuto) {
-        mapaBlocos[chBloco].errosAuto = [];
-      }
-
-      var descOp = String(ex.descricao || "").replace(/\s+/g, " ").trim();
-      var valOp = formatarValorSemSimboloBr(ex.valor);
-      var rotuloOp = descOp
-        ? (descOp.slice(0, 58) + " - " + valOp)
-        : ((ex.valor >= 0 ? "ENTRADA" : "SAÍDA") + " - " + valOp);
-
-      if (ehLancamentoPendenteViman(ex, arqAlvo.empresa)) {
-        var msgPend = "PENDENTE • Falta " + rotuloOp + " no Viman";
-        if (mapaBlocos[chBloco].pendenciasViman.indexOf(msgPend) === -1) {
-          mapaBlocos[chBloco].pendenciasViman.push(msgPend);
+    function _montarLinhasVisuais(itens) {
+      var ordenados = itens.slice().sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+      var linhas = [];
+      ordenados.forEach(function (it) {
+        var ult = linhas[linhas.length - 1];
+        if (ult && Math.abs(ult.y - it.y) <= 1.5) ult.itens.push(it);
+        else linhas.push({ y: it.y, itens: [it] });
+      });
+      linhas.forEach(function (l) {
+        l.itens.sort(function (a, b) { return a.x - b.x; });
+        var toks = [];
+        l.itens.forEach(function (it) {
+          var partes = String(it.str).split(/\s+/).filter(Boolean);
+          var tamTotal = String(it.str).length || 1;
+          var pos = 0;
+          partes.forEach(function (pt) {
+            var idx = String(it.str).indexOf(pt, pos);
+            pos = idx + pt.length;
+            toks.push({ t: pt, x: it.x + (it.w ? (idx / tamTotal) * it.w : 0) });
+          });
+        });
+        // junta "R$" com o número seguinte e sinal solto ("-" "1.234,56")
+        var junt = [];
+        for (var i = 0; i < toks.length; i++) {
+          if ((toks[i].t === "R$" || toks[i].t === "-" || toks[i].t === "+") && toks[i + 1] && /^[\d+\-R]/.test(toks[i + 1].t)) {
+            junt.push({ t: toks[i].t + toks[i + 1].t, x: toks[i + 1].x });
+            i++;
+          } else {
+            junt.push(toks[i]);
+          }
         }
-      } else {
-        var msgExec = "EXEC • Falta " + rotuloOp + " no Viman";
-        if (mapaBlocos[chBloco].errosAuto.indexOf(msgExec) === -1) {
-          mapaBlocos[chBloco].errosAuto.push(msgExec);
+        l.toks = junt;
+        l.texto = junt.map(function (t) { return t.t; }).join(" ");
+      });
+      return linhas;
+    }
+
+    function _detectarCabecalhoTabela(linha) {
+      var n = normalizarTextoSimples(linha.texto);
+      if (!/\bDATA\b/.test(n)) return null;
+      if (!/\b(VALOR|DEBITO|CREDITO)\b/.test(n)) return null;
+      var cab = { valorX: null, saldoX: null, debitoX: null, creditoX: null, razaoX: null, cnpjX: null, histX: null };
+      linha.toks.forEach(function (t) {
+        var u = normalizarTextoSimples(t.t);
+        if (u === "VALOR" && cab.valorX === null) cab.valorX = t.x;
+        else if (u === "SALDO" && cab.saldoX === null) cab.saldoX = t.x;
+        else if ((u === "DEBITO" || u === "DEBITOS") && cab.debitoX === null) cab.debitoX = t.x;
+        else if ((u === "CREDITO" || u === "CREDITOS") && cab.creditoX === null) cab.creditoX = t.x;
+        else if (u === "RAZAO" && cab.razaoX === null) cab.razaoX = t.x;
+        else if (u.indexOf("CNPJ") === 0 && cab.cnpjX === null) cab.cnpjX = t.x;
+        else if ((u === "LANCAMENTOS" || u === "HISTORICO" || u === "DESCRICAO" || u === "LANCAMENTO") && cab.histX === null) cab.histX = t.x;
+      });
+      return cab;
+    }
+
+    function _colunaDoValor(x, cab) {
+      if (!cab) return "valor";
+      var cands = [];
+      if (cab.valorX !== null) cands.push({ c: "valor", x: cab.valorX });
+      if (cab.saldoX !== null) cands.push({ c: "saldo", x: cab.saldoX });
+      if (cab.debitoX !== null) cands.push({ c: "debito", x: cab.debitoX });
+      if (cab.creditoX !== null) cands.push({ c: "credito", x: cab.creditoX });
+      if (!cands.length) return "valor";
+      cands.sort(function (a, b) { return Math.abs(a.x - x) - Math.abs(b.x - x); });
+      return cands[0].c;
+    }
+
+    function _ordemDeData(dd, mm, aaaa) {
+      return Number(aaaa) * 10000 + Number(mm) * 100 + Number(dd);
+    }
+
+    // Lê o extrato inteiro. meta = { empresa, banco, conta } vindos do nome do arquivo.
+    function lerExtratoBancarioPdf(paginas, meta, nomeArquivo) {
+      var res = {
+        nomeArquivo: nomeArquivo || "",
+        empresa: meta.empresa || "",
+        banco: meta.banco || "",
+        conta: meta.conta || "",
+        agencia: "",
+        cnpjTitular: "",
+        movimentos: [],
+        saldosDia: {},      // ordem → saldo do fim do dia
+        saldoAtual: null,
+        ordemIni: null,
+        ordemFim: null,
+        avisosLeitura: []
+      };
+      var cab = null;
+      var anoPadrao = new Date().getFullYear();
+      var dataAtual = null;
+      var entradas = [];   // { pagina, y, linhas:[linha], ordem, chaveDia, dataCompleta, valor, saldoLinha }
+
+      paginas.forEach(function (pg, idxPg) {
+        var linhas = _montarLinhasVisuais(pg.itens);
+        var dentroTabela = idxPg > 0 || cab !== null;
+        var anchorsPg = [];
+        var contsPg = [];
+
+        linhas.forEach(function (ln) {
+          var norm = normalizarTextoSimples(ln.texto);
+
+          // Cabeçalho da conta (1ª página): CNPJ do titular, agência, conta, período
+          if (!res.cnpjTitular) {
+            var mC = ln.texto.match(/CNPJ:?\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/i);
+            if (mC && !dentroTabela) res.cnpjTitular = mC[1].replace(/\D/g, "");
+          }
+          if (!dentroTabela) {
+            var mAg = ln.texto.match(/Ag[êe]ncia:?\s*([\d\-]+)/i);
+            if (mAg) res.agencia = mAg[1];
+            var mCt = ln.texto.match(/Conta(?:\s+Corrente)?:?\s*([\d\.\-]+[\dXx])/i);
+            if (mCt) res.conta = mCt[1];
+            var mPer = ln.texto.match(/(\d{2}\/\d{2}\/\d{4})\s*(?:at[ée]|a|-)\s*(\d{2}\/\d{2}\/\d{4})/i);
+            if (mPer) {
+              var p1 = mPer[1].split("/"), p2 = mPer[2].split("/");
+              res.ordemIni = _ordemDeData(p1[0], p1[1], p1[2]);
+              res.ordemFim = _ordemDeData(p2[0], p2[1], p2[2]);
+              anoPadrao = Number(p2[2]);
+            }
+          }
+
+          var cabLinha = _detectarCabecalhoTabela(ln);
+          if (cabLinha) { cab = cabLinha; dentroTabela = true; return; }
+          if (!dentroTabela) {
+            // Sem cabeçalho reconhecível: começa a ler na 1ª linha que começa com data
+            if (ln.toks.length && RE_DATA_TOKEN.test(ln.toks[0].t)) dentroTabela = true;
+            else return;
+          }
+          if (/^(AVISO|ATUALIZADO EM|EM CASO DE DUVIDAS)/.test(norm)) return;
+
+          // data no começo da linha
+          var tokData = ln.toks.length && RE_DATA_TOKEN.test(ln.toks[0].t) && (!cab || cab.histX === null || ln.toks[0].x < cab.histX - 2) ? ln.toks[0] : null;
+          var info = null;
+          if (tokData) {
+            var md = tokData.t.match(RE_DATA_TOKEN);
+            var aaaa = md[3] ? (md[3].length === 2 ? "20" + md[3] : md[3]) : String(anoPadrao);
+            info = { dd: md[1], mm: md[2], aaaa: aaaa };
+            dataAtual = info;
+          }
+
+          // valores (descarta números dentro de CNPJ/CPF/códigos)
+          var valores = [];
+          ln.toks.forEach(function (t, i) {
+            if (t === tokData) return;
+            if (!RE_DINHEIRO_TOKEN.test(t.t)) return;
+            var v = _parseValorTokenBr(t.t);
+            if (v === null) return;
+            var col = _colunaDoValor(t.x, cab);
+            if (/D$/i.test((ln.toks[i + 1] || {}).t || "") && String(ln.toks[i + 1].t).length === 1) v = -Math.abs(v);
+            valores.push({ v: v, col: col, x: t.x, tok: t });
+          });
+
+          var tokensTexto = ln.toks.filter(function (t) {
+            if (t === tokData) return false;
+            return !valores.some(function (v) { return v.tok === t; });
+          });
+          var textoSemValor = tokensTexto.map(function (t) { return t.t; }).join(" ");
+          var normSemValor = normalizarTextoSimples(textoSemValor);
+
+          // Linha de SALDO: nunca é lançamento
+          if (/^SALDO\b/.test(normSemValor) || /^S A L D O\b/.test(normSemValor)) {
+            var vSaldo = valores.length ? valores[valores.length - 1].v : null;
+            var dSaldo = info || dataAtual;
+            if (vSaldo !== null && dSaldo) {
+              var ordS = _ordemDeData(dSaldo.dd, dSaldo.mm, dSaldo.aaaa);
+              if (/SALDO EM CONTA|SALDO ATUAL|SALDO DISPONIVEL ATUAL/.test(normSemValor) && !/DIA/.test(normSemValor)) {
+                res.saldoAtual = { ordem: ordS, valor: vSaldo };
+              } else if (/ANTERIOR|DIA|FINAL|DO DIA/.test(normSemValor)) {
+                res.saldosDia[ordS] = vSaldo;
+              }
+            }
+            return;
+          }
+
+          var valMov = null;
+          if (valores.length) {
+            var naoSaldo = valores.filter(function (v) { return v.col !== "saldo"; });
+            if (!cab && valores.length >= 2) naoSaldo = [valores[0]];
+            if (naoSaldo.length) {
+              var esc = naoSaldo[0];
+              valMov = esc.v;
+              if (esc.col === "debito") valMov = -Math.abs(valMov);
+              else if (esc.col === "credito") valMov = Math.abs(valMov);
+            }
+          }
+
+          if (valMov !== null && valMov !== 0 && (info || dataAtual)) {
+            var d = info || dataAtual;
+            anchorsPg.push({
+              pagina: idxPg, y: ln.y, linhas: [ln], linhaAncora: ln, valor: valMov,
+              ordem: _ordemDeData(d.dd, d.mm, d.aaaa),
+              chaveDia: d.dd + "/" + d.mm,
+              dataCompleta: d.dd + "/" + d.mm + "/" + d.aaaa,
+              semDescricaoPropria: !/[A-Z]/.test(normSemValor)
+            });
+          } else if (!info && valores.length === 0 && textoSemValor.trim()) {
+            contsPg.push(ln);
+          }
+        });
+
+        // Continuação (nome/descrição quebrados em várias linhas): vai para o lançamento mais próximo
+        var orfasTopo = [], orfasBase = [];
+        contsPg.forEach(function (ln) {
+          var melhor = null, dist = 1e9;
+          anchorsPg.forEach(function (a) {
+            var dd = Math.abs(a.y - ln.y);
+            if (dd < dist) { dist = dd; melhor = a; }
+          });
+          if (melhor && dist <= 14) { melhor.linhas.push(ln); return; }
+          var acimaDeTodos = anchorsPg.length && ln.y > Math.max.apply(null, anchorsPg.map(function (a) { return a.y; }));
+          var abaixoDeTodos = anchorsPg.length && ln.y < Math.min.apply(null, anchorsPg.map(function (a) { return a.y; }));
+          if (abaixoDeTodos) orfasBase.push(ln);
+          else if (acimaDeTodos) orfasTopo.push(ln);
+        });
+        entradas.push({ anchors: anchorsPg, orfasBase: orfasBase, orfasTopo: orfasTopo });
+      });
+
+      // Quebra de página: descrição no fim de uma página e o valor no começo da outra
+      for (var i = 0; i < entradas.length - 1; i++) {
+        var prox = entradas[i + 1];
+        if (!entradas[i].orfasBase.length || !prox.anchors.length) continue;
+        var primeiro = prox.anchors.slice().sort(function (a, b) { return b.y - a.y; })[0];
+        var descPrimeiro = normalizarTextoSimples(primeiro.linhas[0].texto.replace(/\d{2}\/\d{2}(\/\d{2,4})?/g, "").replace(/[\d.,\-+]+/g, ""));
+        if (!/[A-Z]{2}/.test(descPrimeiro)) {
+          primeiro.linhas = entradas[i].orfasBase.concat(primeiro.linhas);
+          primeiro.linhasAntesDaPagina = entradas[i].orfasBase.length;
         }
       }
-    });
-  }
 
-  var listaFinal = Object.keys(mapaBlocos).map(function (k) {
-    var b = mapaBlocos[k];
-    var ov = estadoContabil.overridesManuais[b.chaveBloco];
-    var temPendenciaViman = Array.isArray(b.pendenciasViman) && b.pendenciasViman.length > 0;
-    var todosMensagens = (b.pendenciasViman || []).concat(b.errosAuto || []);
+      var seq = 0;
+      entradas.forEach(function (pgE) {
+        pgE.anchors.forEach(function (a) {
+          // ordena: linhas da página anterior primeiro, depois de cima para baixo
+          var antes = a.linhasAntesDaPagina ? a.linhas.slice(0, a.linhasAntesDaPagina) : [];
+          var mesmas = a.linhas.slice(antes.length).sort(function (x, y) { return y.y - x.y; });
+          var todas = antes.concat(mesmas);
+          var hist = [], razao = [], cnpjs = [];
+          todas.forEach(function (ln) {
+            (ln.toks || []).forEach(function (t) {
+              if (ln === a.linhaAncora && t === ln.toks[0] && RE_DATA_TOKEN.test(t.t)) return;
+              if (RE_DINHEIRO_TOKEN.test(t.t)) return;
+              var mCn = t.t.match(/^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/);
+              if (mCn) { cnpjs.push(t.t.replace(/\D/g, "")); return; }
+              if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(t.t)) return;
+              if (cab && cab.razaoX !== null && t.x >= cab.razaoX - 3 && (cab.cnpjX === null || t.x < cab.cnpjX - 3)) razao.push(t.t);
+              else hist.push(t.t);
+            });
+          });
+          seq++;
+          res.movimentos.push({
+            uid: (nomeArquivo || "EXTRATO") + "_B" + seq,
+            linhaArquivo: seq,
+            chaveDia: a.chaveDia,
+            dataCompleta: a.dataCompleta,
+            ordemData: a.ordem,
+            valor: Math.round(a.valor * 100) / 100,
+            historico: hist.join(" ").replace(/\s+/g, " ").trim(),
+            contraparte: razao.join(" ").replace(/\s+/g, " ").trim(),
+            cnpjs: cnpjs,
+            temColunaRazao: !!(cab && cab.razaoX !== null)
+          });
+        });
+      });
 
-    var statusCalc = temPendenciaViman
-      ? "PENDENTE"
-      : ((b.errosAuto && b.errosAuto.length > 0) ? "EXEC" : "OK");
-    var comentarioCalc = todosMensagens.join("\n");
+      var ordensMov = res.movimentos.map(function (m) { return m.ordemData; })
+        .concat(Object.keys(res.saldosDia).map(Number));
+      if (ordensMov.length) {
+        if (res.ordemIni === null) res.ordemIni = Math.min.apply(null, ordensMov);
+        if (res.ordemFim === null) res.ordemFim = Math.max.apply(null, ordensMov);
+      }
+      res.verificacaoSaldo = verificarLeituraPeloSaldo(res);
+      return res;
+    }
 
-    b.status = (ov && ov.status) ? ov.status : statusCalc;
-    b.comentario = (ov && ov.comentario !== undefined)
-      ? ov.comentario
-      : (b.status !== "OK" ? comentarioCalc : "");
-    return b;
-  })
+    // Confere: saldo(dia anterior) + lançamentos(dia) = saldo(dia). Pega erro de leitura do PDF.
+    function verificarLeituraPeloSaldo(ext) {
+      var dias = Object.keys(ext.saldosDia).map(Number).sort(function (a, b) { return a - b; });
+      var somaPorDia = {};
+      ext.movimentos.forEach(function (m) {
+        somaPorDia[m.ordemData] = Math.round(((somaPorDia[m.ordemData] || 0) + m.valor) * 100) / 100;
+      });
+      var diasOk = {}, diasErro = {};
+      function somaEntre(ini, fim) {
+        var s = 0;
+        Object.keys(somaPorDia).forEach(function (o) { o = Number(o); if (o > ini && o <= fim) s += somaPorDia[o]; });
+        return Math.round(s * 100) / 100;
+      }
+      var saldoFinalConfiavel = null;
+      for (var i = 1; i < dias.length; i++) {
+        var p = dias[i - 1], d = dias[i];
+        var esperado = Math.round((ext.saldosDia[p] + somaEntre(p, d)) * 100) / 100;
+        var ehUltimo = i === dias.length - 1;
+        if (Math.abs(esperado - ext.saldosDia[d]) <= 0.009) {
+          for (var o in somaPorDia) if (Number(o) > p && Number(o) <= d) diasOk[o] = true;
+          diasOk[d] = true;
+          saldoFinalConfiavel = { ordem: d, valor: ext.saldosDia[d] };
+        } else if (ehUltimo && Math.abs(ext.saldosDia[d] - ext.saldosDia[p]) <= 0.009 && ext.saldoAtual) {
+          // Itaú: o "saldo do dia" do último dia às vezes vem igual ao dia anterior. Usa o saldo em conta.
+          var esp2 = Math.round((ext.saldosDia[p] + somaEntre(p, ext.saldoAtual.ordem)) * 100) / 100;
+          ext.saldosDiaInvalidos = ext.saldosDiaInvalidos || {};
+          ext.saldosDiaInvalidos[d] = true;
+          if (Math.abs(esp2 - ext.saldoAtual.valor) <= 0.009) {
+            for (var o2 in somaPorDia) if (Number(o2) > p) diasOk[o2] = true;
+            saldoFinalConfiavel = { ordem: Math.max.apply(null, Object.keys(somaPorDia).map(Number).concat([d])), valor: ext.saldoAtual.valor };
+          } else {
+            diasErro[d] = Math.round((esp2 - ext.saldoAtual.valor) * 100) / 100;
+          }
+        } else {
+          diasErro[d] = Math.round((esperado - ext.saldosDia[d]) * 100) / 100;
+        }
+      }
+      return { diasConferidos: diasOk, diasComErro: diasErro, temSaldos: dias.length >= 2, saldoFinal: saldoFinalConfiavel };
+    }
 
-  listaFinal.sort(function (a, b) {
-    if (a.empresa !== b.empresa) return a.empresa.localeCompare(b.empresa);
-    if (a.ordemData !== b.ordemData) return a.ordemData - b.ordemData;
-    return Number(a.codigoViman || 0) - Number(b.codigoViman || 0);
-  });
+    // Saldo do banco no FIM de um dia (ordem), usando o último saldo diário ≤ ordem
+    function saldoBancoAte(ext, ordem) {
+      var inval = ext.saldosDiaInvalidos || {};
+      var dias = Object.keys(ext.saldosDia).map(Number).filter(function (o) { return o <= ordem && !inval[o]; }).sort(function (a, b) { return a - b; });
+      if (!dias.length) return null;
+      var d = dias[dias.length - 1];
+      var soma = 0;
+      ext.movimentos.forEach(function (m) { if (m.ordemData > d && m.ordemData <= ordem) soma += m.valor; });
+      return Math.round((ext.saldosDia[d] + soma) * 100) / 100;
+    }
 
-  estadoContabil.blocosConferencia = listaFinal;
-  atualizarFiltrosSelectContabil();
-  atualizarMetricasContabil();
-  renderizarTabelaConferenciaViman();
-}
+    // ------------------------------------------------------ CLASSIFICAÇÃO ----
+    function detectarEmpresaGrupoNoLancamento(mov, raizPropria, empresaPropria) {
+      var raizesGrupo = CONCILIACAO_CFG.GRUPO.filter(function (g) { return g.raiz; });
+      if (mov.cnpjs && mov.cnpjs.length) {
+        for (var i = 0; i < mov.cnpjs.length; i++) {
+          var r = mov.cnpjs[i].substring(0, 8);
+          if (raizPropria && r === raizPropria) return { mesma: true, nome: empresaPropria };
+          var g = raizesGrupo.find(function (x) { return x.raiz === r; });
+          if (g) return { mesma: false, nome: g.nome };
+        }
+        return null; // tem CNPJ e não é do grupo → terceiro (mesmo que o nome pareça)
+      }
+      var texto = normalizarTextoSimples(mov.temColunaRazao && mov.contraparte ? mov.contraparte : (mov.historico + " " + mov.contraparte));
+      var propria = _cfgGrupoPorNome(empresaPropria);
+      if (propria && propria.termos.some(function (t) { return _contemPalavra(texto, t); })) return { mesma: true, nome: empresaPropria };
+      for (var k = 0; k < CONCILIACAO_CFG.GRUPO.length; k++) {
+        var gg = CONCILIACAO_CFG.GRUPO[k];
+        if (propria && gg.nome === propria.nome) continue;
+        if (gg.termos.some(function (t) { return _contemPalavra(texto, t); })) return { mesma: false, nome: gg.nome };
+      }
+      return null;
+    }
+
+    function classificarLancamentoBanco(mov, raizPropria, empresaPropria) {
+      var hist = normalizarTextoSimples(mov.historico);
+      var tudo = normalizarTextoSimples(mov.historico + " " + mov.contraparte);
+      for (var i = 0; i < REGRAS_LANCAMENTO_BANCO.length; i++) {
+        var rg = REGRAS_LANCAMENTO_BANCO[i];
+        if (rg.grupo) {
+          var g = detectarEmpresaGrupoNoLancamento(mov, raizPropria, empresaPropria);
+          if (g) {
+            return g.mesma
+              ? { resp: "NOS", motivo: "Transferência entre contas da própria empresa" }
+              : { resp: "NOS", motivo: "Transferência entre empresas do grupo (" + g.nome + ")" };
+          }
+          continue;
+        }
+        var alvo = rg.re.source.charAt(0) === "^" ? hist : tudo;
+        if (rg.re.test(alvo)) return { resp: rg.resp, motivo: rg.motivo };
+      }
+      return { resp: "CONFERIR", motivo: "Sem regra cadastrada" };
+    }
+
+    // ---------------------------------------------- VÍNCULO EXTRATO → CONTA ----
+    function _nomeBancoComparavel(nome) {
+      var n = normalizarTextoSimples(nome).replace(/^BANCO /, "");
+      if (n === "DO BRASIL" || n === "BRASIL") n = "BB";
+      if (n === "ITAU UNIBANCO") n = "ITAU";
+      return n;
+    }
+
+    function _digitosConta(c) {
+      return String(c || "").replace(/\D/g, "").replace(/^0+/, "");
+    }
+
+    function vincularExtratoAContaViman(ext, arqViman, contasPlanilha) {
+      var empresa = arqViman.empresa;
+      var contaExt = _digitosConta(ext.conta);
+      var bancoExt = _nomeBancoComparavel(ext.banco);
+      var contasEmp = (contasPlanilha || []).filter(function (c) { return empresasEquivalentesFront(c.empresa, empresa) && c.codigoViman; });
+
+      // 1. Nº da conta na planilha de marcação
+      if (contaExt.length >= 4) {
+        var porConta = contasEmp.filter(function (c) {
+          var dc = _digitosConta(c.conta);
+          if (dc.length < 4) return false;
+          return dc === contaExt || dc.slice(0, -1) === contaExt || contaExt.slice(0, -1) === dc;
+        });
+        if (porConta.length === 1) return { codigo: porConta[0].codigoViman, motivo: "nº da conta " + ext.conta + " (planilha de marcação)" };
+        if (porConta.length > 1) return { codigo: "", motivo: "o nº da conta " + ext.conta + " aparece em mais de uma linha da planilha" };
+      }
+      // 2. Nome EXATO do banco no Viman (ITAU ≠ ITAU VINC)
+      if (bancoExt) {
+        var bancos = arqViman.bancosUnicos || [];
+        var exatos = bancos.filter(function (b) { return _nomeBancoComparavel(b.nomeBanco) === bancoExt; });
+        if (exatos.length === 1) return { codigo: exatos[0].codigo, motivo: "nome do banco \"" + ext.banco + "\" no Viman" };
+        if (exatos.length > 1) return { codigo: "", motivo: "há " + exatos.length + " contas \"" + ext.banco + "\" no Viman (cód. " + exatos.map(function (b) { return b.codigo; }).join(", ") + "): preencha o nº da conta na planilha de marcação" };
+        var plan = contasEmp.filter(function (c) { return _nomeBancoComparavel(c.banco) === bancoExt; });
+        if (plan.length === 1) return { codigo: plan[0].codigoViman, motivo: "nome do banco na planilha de marcação" };
+      }
+      return { codigo: "", motivo: "não foi possível saber de qual conta do Viman é este extrato (banco \"" + (ext.banco || "?") + "\", conta \"" + (ext.conta || "?") + "\")" };
+    }
+
+    // ------------------------------------------------------------ CASAMENTO ----
+    function _buscarSubconjunto(alvoCent, cands, maxK) {
+      // cands: [{cent, ref}] todos com o mesmo sinal do alvo
+      var lista = cands.slice().sort(function (a, b) { return Math.abs(b.cent) - Math.abs(a.cent); });
+      var alvoAbs = Math.abs(alvoCent);
+      var passos = 0, achado = null;
+      function dfs(ini, soma, esc) {
+        if (achado || ++passos > 40000) return;
+        if (soma === alvoAbs && esc.length >= 2) { achado = esc.slice(); return; }
+        if (esc.length >= maxK) return;
+        for (var i = ini; i < lista.length; i++) {
+          var v = Math.abs(lista[i].cent);
+          if (soma + v > alvoAbs) continue;
+          esc.push(lista[i]);
+          dfs(i + 1, soma + v, esc);
+          esc.pop();
+          if (achado) return;
+        }
+      }
+      dfs(0, 0, []);
+      return achado;
+    }
+
+    function _cent(v) { return Math.round(Number(v || 0) * 100); }
+
+    function _diasEntreOrdens(a, b) {
+      function dt(o) { return Date.UTC(Math.floor(o / 10000), Math.floor((o % 10000) / 100) - 1, o % 100); }
+      return Math.round(Math.abs(dt(a) - dt(b)) / 86400000);
+    }
+
+    // V e B: lançamentos da MESMA conta. Marca m.par = {tipo, ...}
+    function casarLancamentosConta(V, B) {
+      var porDia = {};
+      V.forEach(function (v) { (porDia[v.ordemData] = porDia[v.ordemData] || { v: [], b: [] }).v.push(v); });
+      B.forEach(function (b) { (porDia[b.ordemData] = porDia[b.ordemData] || { v: [], b: [] }).b.push(b); });
+
+      Object.keys(porDia).forEach(function (o) {
+        var g = porDia[o];
+        // 1:1 valor exato
+        g.v.forEach(function (v) {
+          var b = g.b.find(function (x) { return !x.par && _cent(x.valor) === _cent(v.valor); });
+          if (b) { v.par = { tipo: "1:1", com: [b] }; b.par = { tipo: "1:1", com: [v] }; }
+        });
+        // 1 Viman = soma de N do banco
+        g.v.filter(function (v) { return !v.par; }).forEach(function (v) {
+          var cands = g.b.filter(function (x) { return !x.par && Math.sign(x.valor) === Math.sign(v.valor); })
+            .map(function (x) { return { cent: _cent(x.valor), ref: x }; });
+          var sub = _buscarSubconjunto(_cent(v.valor), cands, CONCILIACAO_CFG.MAX_ITENS_SOMA);
+          if (sub) {
+            var refs = sub.map(function (s) { return s.ref; });
+            v.par = { tipo: "1:N", com: refs };
+            refs.forEach(function (r) { r.par = { tipo: "N:1", com: [v] }; });
+          }
+        });
+        // 1 do banco = soma de N do Viman
+        g.b.filter(function (b) { return !b.par; }).forEach(function (b) {
+          var cands = g.v.filter(function (x) { return !x.par && Math.sign(x.valor) === Math.sign(b.valor); })
+            .map(function (x) { return { cent: _cent(x.valor), ref: x }; });
+          var sub = _buscarSubconjunto(_cent(b.valor), cands, CONCILIACAO_CFG.MAX_ITENS_SOMA);
+          if (sub) {
+            var refs = sub.map(function (s) { return s.ref; });
+            b.par = { tipo: "1:N", com: refs };
+            refs.forEach(function (r) { r.par = { tipo: "N:1", com: [b] }; });
+          }
+        });
+      });
+
+      // Mesmo valor em dias diferentes (lançado na data errada)
+      var sobraV = V.filter(function (v) { return !v.par; });
+      var sobraB = B.filter(function (b) { return !b.par; });
+      sobraV.forEach(function (v) {
+        var melhor = null, dist = 1e9;
+        sobraB.forEach(function (b) {
+          if (b.par || _cent(b.valor) !== _cent(v.valor)) return;
+          var dd = _diasEntreOrdens(v.ordemData, b.ordemData);
+          if (dd > 0 && dd <= CONCILIACAO_CFG.MAX_DIAS_DATA_DIFERENTE && dd < dist) { dist = dd; melhor = b; }
+        });
+        if (melhor) {
+          v.par = { tipo: "DATA_DIFERENTE", com: [melhor] };
+          melhor.par = { tipo: "DATA_DIFERENTE", com: [v] };
+        }
+      });
+    }
+
+    // --------------------------------------------------------------- MOTOR ----
+    function _fmtSinal(v) {
+      return (Number(v) < 0 ? "-" : "") + formatarValorSemSimboloBr(v);
+    }
+
+    function _rotuloMov(m) {
+      var h = String(m.historico || m.descricao || "").replace(/\s+/g, " ").trim();
+      var cp = String(m.contraparte || "").replace(/\s+/g, " ").trim();
+      var txt = h + (cp && h.indexOf(cp) === -1 ? " " + cp : "");
+      return (txt ? txt.slice(0, 80) : (m.valor >= 0 ? "ENTRADA" : "SAÍDA")) + " | " + _fmtSinal(m.valor);
+    }
+
+    function motorConciliacaoBancaria(entrada) {
+      var arquivosViman = entrada.arquivosViman || [];
+      var extratos = entrada.extratos || [];
+      var contasPlanilha = entrada.contasPlanilha || [];
+      var diasPlanilha = entrada.diasPlanilha || [];
+      var op = entrada.opcoes || {};
+      var overrides = entrada.overridesManuais || {};
+      var faturasManual = entrada.faturasMarcadasManual || {};
+      var STATUS = CONCILIACAO_CFG.STATUS_POR_RESPONSAVEL;
+      var ROT = CONCILIACAO_CFG.ROTULO_RESPONSAVEL;
+
+      var mapaBlocos = {};
+      var vinculos = [];
+      var problemasPorMov = {};
+      function problemaViman(mov, msg) {
+        if (!problemasPorMov[mov.uid]) problemasPorMov[mov.uid] = [];
+        if (problemasPorMov[mov.uid].indexOf(msg) === -1) problemasPorMov[mov.uid].push(msg);
+      }
+
+      function bloco(arq, codigo, nomeBancoViman, chaveDia, ordem) {
+        var ch = arq.empresa + "::" + codigo + "::" + chaveDia;
+        if (!mapaBlocos[ch]) {
+          var cv = localizarContaPlanilhaParaBanco(arq.empresa, codigo, nomeBancoViman);
+          mapaBlocos[ch] = {
+            chaveBloco: ch,
+            empresa: cv ? cv.empresa : arq.empresa,
+            linhaPlanilha: cv ? cv.linhaPlanilha : null,
+            tipoConta: cv ? cv.tipo : "",
+            bancoPlanilha: cv ? cv.banco : nomeBancoViman,
+            nomeBancoViman: nomeBancoViman,
+            codigoViman: codigo,
+            chaveDia: chaveDia,
+            ordemData: ordem,
+            movimentos: [],
+            movimentosBanco: [],
+            itens: [],          // { resp, texto }
+            errosAuto: [],
+            temExtrato: false,
+            extratoNome: ""
+          };
+        }
+        return mapaBlocos[ch];
+      }
+      function addItem(b, resp, texto) {
+        if (!b.itens.some(function (i) { return i.texto === texto; })) b.itens.push({ resp: resp, texto: texto });
+      }
+
+      // limpa marcações de casamento de uma execução anterior
+      arquivosViman.forEach(function (a) { a.movimentos.forEach(function (m) { delete m.par; }); });
+      extratos.forEach(function (e) { e.movimentos.forEach(function (m) { delete m.par; delete m.classe; }); });
+
+      arquivosViman.forEach(function (arq) {
+        var movs = arq.movimentos.filter(function (m) { return m.chaveDia && m.ordemData; });
+        if (!movs.length) return;
+        var ordMin = Math.min.apply(null, movs.map(function (m) { return m.ordemData; }));
+        var ordMax = Math.max.apply(null, movs.map(function (m) { return m.ordemData; }));
+        var grupoProprio = _cfgGrupoPorNome(arq.empresa);
+        var nomeBancoPorCod = {};
+        (arq.bancosUnicos || []).forEach(function (b) { nomeBancoPorCod[b.codigo] = b.nomeBanco; });
+
+        // Extratos desta empresa → conta do Viman
+        var extPorCodigo = {};
+        extratos.filter(function (e) { return empresasEquivalentesFront(e.empresa, arq.empresa); }).forEach(function (e) {
+          var vinc = vincularExtratoAContaViman(e, arq, contasPlanilha);
+          var info = {
+            nomeArquivo: e.nomeArquivo, empresa: arq.empresa, codigoViman: vinc.codigo,
+            nomeBancoViman: vinc.codigo ? (nomeBancoPorCod[vinc.codigo] || "") : "",
+            motivo: vinc.motivo, qtdLancamentos: e.movimentos.length,
+            leitura: e.verificacaoSaldo, cobre: [e.ordemIni, e.ordemFim]
+          };
+          vinculos.push(info);
+          if (!vinc.codigo) return;
+          if (extPorCodigo[vinc.codigo]) {
+            info.motivo += " — IGNORADO: já existe outro extrato para esta conta (" + extPorCodigo[vinc.codigo].nomeArquivo + ")";
+            info.codigoViman = "";
+            return;
+          }
+          extPorCodigo[vinc.codigo] = e;
+        });
+
+        // Dias do período (só os do Viman: do 1º ao último dia com lançamento)
+        var diasPeriodo = {};
+        movs.forEach(function (m) { diasPeriodo[m.ordemData] = m.chaveDia; });
+        if (op.contasSemMov) {
+          var anoRef = Math.floor(ordMax / 10000);
+          (diasPlanilha || []).forEach(function (dp) {
+            var pt = String(dp.chaveDia || "").split("/");
+            if (pt.length < 2) return;
+            var o = _ordemDeData(pt[0], pt[1], anoRef);
+            if (o >= ordMin && o <= ordMax) diasPeriodo[o] = dp.chaveDia;
+          });
+        }
+
+        // Contas a conferir
+        var codigos = {};
+        movs.forEach(function (m) { codigos[m.codigo] = true; });
+        Object.keys(extPorCodigo).forEach(function (c) { codigos[c] = true; });
+        if (op.contasSemMov) {
+          var contasEmp = contasPlanilha.length
+            ? contasPlanilha.filter(function (c) { return empresasEquivalentesFront(c.empresa, arq.empresa) && c.codigoViman && !normalizarTextoSimples(c.tipo).includes("APLIC"); })
+            : [];
+          contasEmp.forEach(function (c) { codigos[c.codigoViman] = true; });
+        }
+
+        Object.keys(codigos).forEach(function (cod) {
+          var V = movs.filter(function (m) { return m.codigo === cod; });
+          var ext = extPorCodigo[cod] || null;
+          var nomeB = nomeBancoPorCod[cod] || (ext ? ext.banco : "");
+          var B = ext ? ext.movimentos.filter(function (m) { return m.ordemData >= ordMin && m.ordemData <= ordMax; }) : [];
+          var ordensDaConta = {};
+          Object.keys(diasPeriodo).forEach(function (o) { if (V.some(function (m) { return String(m.ordemData) === o; }) || op.contasSemMov) ordensDaConta[o] = diasPeriodo[o]; });
+          B.forEach(function (m) { ordensDaConta[m.ordemData] = m.chaveDia; });
+
+          // dias cobertos pelo extrato do banco
+          function cobertoPeloExtrato(o) {
+            return !!ext && ext.ordemIni !== null && Number(o) >= ext.ordemIni && Number(o) <= ext.ordemFim;
+          }
+
+          Object.keys(ordensDaConta).forEach(function (o) {
+            var b = bloco(arq, cod, nomeB, ordensDaConta[o], Number(o));
+            if (cobertoPeloExtrato(o)) { b.temExtrato = true; b.extratoNome = ext.nomeArquivo; }
+          });
+          V.forEach(function (m) { bloco(arq, cod, nomeB, m.chaveDia, m.ordemData).movimentos.push(m); });
+
+          if (!ext || !op.divergenciaBanco) return;
+
+          var Vcob = V.filter(function (m) { return cobertoPeloExtrato(m.ordemData); });
+          casarLancamentosConta(Vcob, B);
+          B.forEach(function (m) { bloco(arq, cod, nomeB, m.chaveDia, m.ordemData).movimentosBanco.push(m); });
+
+          // Leitura do PDF não fechou com o saldo do banco nesse dia → não confiar
+          var errLeit = (ext.verificacaoSaldo && ext.verificacaoSaldo.diasComErro) || {};
+          Object.keys(errLeit).forEach(function (o) {
+            if (Number(o) < ordMin || Number(o) > ordMax) return;
+            var bb = bloco(arq, cod, nomeB, String(o).slice(6, 8) + "/" + String(o).slice(4, 6), Number(o));
+            addItem(bb, "CONFERIR", "[CONFERIR] A leitura do extrato do banco não fecha com o saldo do próprio banco neste dia (dif. " + _fmtSinal(errLeit[o]) + "): conferir manualmente");
+          });
+
+          Vcob.forEach(function (m) {
+            var bb = bloco(arq, cod, nomeB, m.chaveDia, m.ordemData);
+            if (!m.par) {
+              addItem(bb, "CONFERIR", "[" + ROT.CONFERIR + "] Está no Viman e não está no banco: " + _rotuloMov(m));
+            } else if (m.par.tipo === "DATA_DIFERENTE") {
+              addItem(bb, "CONFERIR", "[" + ROT.CONFERIR + "] Data diferente: Viman " + m.chaveDia + " × banco " + m.par.com[0].chaveDia + ": " + _rotuloMov(m));
+            }
+          });
+          B.forEach(function (m) {
+            if (m.par && m.par.tipo !== "DATA_DIFERENTE") return;
+            var bb = bloco(arq, cod, nomeB, m.chaveDia, m.ordemData);
+            if (m.par && m.par.tipo === "DATA_DIFERENTE") {
+              addItem(bb, "CONFERIR", "[" + ROT.CONFERIR + "] Data diferente: banco " + m.chaveDia + " × Viman " + m.par.com[0].chaveDia + ": " + _rotuloMov(m));
+              return;
+            }
+            var cl = classificarLancamentoBanco(m, (ext.cnpjTitular || "").substring(0, 8) || (grupoProprio ? grupoProprio.raiz : ""), arq.empresa);
+            m.classe = cl;
+            addItem(bb, cl.resp, "[" + ROT[cl.resp] + " • " + cl.motivo + "] Falta no Viman: " + _rotuloMov(m));
+          });
+
+          // Saldo inicial: Viman × banco no fim do dia anterior ao período
+          var sIniV = arq.saldosIniciais ? arq.saldosIniciais[cod] : undefined;
+          var sIniB = saldoBancoAte(ext, ordMin - 1);
+          if (sIniV !== undefined && sIniB !== null && Math.abs(sIniB - Number(sIniV)) > 0.009) {
+            var b0 = bloco(arq, cod, nomeB, diasPeriodo[ordMin] || V.concat(movs)[0].chaveDia, ordMin);
+            addItem(b0, "CONFERIR", "[CONFERIR] Saldo inicial do Viman (" + _fmtSinal(sIniV) + ") diferente do saldo do banco no dia anterior (" + _fmtSinal(sIniB) + ")");
+          }
+
+          // Fechamento: (saldo final banco − saldo final Viman) = (dif. saldo inicial) + (só no banco − só no Viman)
+          var sFimV = arq.saldosFinais ? arq.saldosFinais[cod] : undefined;
+          var sFimB = saldoBancoAte(ext, ordMax);
+          if (sIniV !== undefined && sFimV !== undefined && sIniB !== null && sFimB !== null && Vcob.length === V.length && ext.ordemFim >= ordMax) {
+            var soBanco = 0, soViman = 0;
+            B.forEach(function (m) { if (!m.par) soBanco += m.valor; });
+            Vcob.forEach(function (m) { if (!m.par) soViman += m.valor; });
+            var difReal = Math.round((sFimB - Number(sFimV)) * 100);
+            var difExplicada = Math.round((sIniB - Number(sIniV)) * 100) + Math.round(soBanco * 100) - Math.round(soViman * 100);
+            if (Math.abs(difReal - difExplicada) > 1) {
+              var bF = bloco(arq, cod, nomeB, diasPeriodo[ordMax] || movs[movs.length - 1].chaveDia, ordMax);
+              addItem(bF, "CONFERIR", "[CONFERIR] Saldo final não fecha: banco " + _fmtSinal(sFimB) + " × Viman " + _fmtSinal(sFimV) + " (diferença sem explicação: " + _fmtSinal((difReal - difExplicada) / 100) + ")");
+            }
+          }
+        });
+
+        // ---- Regras internas do Viman (opcionais, as mesmas de antes) ----
+        var porBancoV = {};
+        movs.forEach(function (m) { (porBancoV[m.codigo] = porBancoV[m.codigo] || []).push(m); });
+        if (op.saldoViman) {
+          Object.keys(porBancoV).forEach(function (cod) {
+            if (arq.saldosIniciais[cod] === undefined) return;
+            var esp = Number(arq.saldosIniciais[cod] || 0);
+            porBancoV[cod].forEach(function (m) {
+              var novo = Math.round((esp + Number(m.valor || 0)) * 100) / 100;
+              var inf = Math.round(Number(m.saldo || 0) * 100) / 100;
+              if (Math.abs(novo - inf) > 0.02) problemaViman(m, "DIFERENÇA DE SALDO VIMAN - " + formatarValorSemSimboloBr(Math.abs(novo - inf)));
+              esp = inf;
+            });
+          });
+        }
+        var porDiaV = {};
+        movs.forEach(function (m) { (porDiaV[m.chaveDia] = porDiaV[m.chaveDia] || []).push(m); });
+        Object.keys(porDiaV).forEach(function (dia) {
+          var lista = porDiaV[dia];
+          if (op.semHist) lista.forEach(function (m) { if (!m.historico) problemaViman(m, (m.valor >= 0 ? "RECEBIMENTO" : "PAGAMENTO") + " SEM HISTÓRICO - " + formatarValorSemSimboloBr(m.valor)); });
+          if (op.tituloZero) lista.forEach(function (m) { if (/Titulo:\s*0-/i.test(m.historico || "")) problemaViman(m, resumirFaturaOuHistoricoParaComentario(m)); });
+          if (op.transf) {
+            var tr = lista.filter(function (m) { return ehTransferenciaEntreContasMesmaEmpresa(m.historico); });
+            var pos = tr.filter(function (m) { return m.valor > 0; }), neg = tr.filter(function (m) { return m.valor < 0; });
+            var usados = {};
+            pos.forEach(function (p) {
+              var j = neg.findIndex(function (n, k) { return !usados[k] && n.codigo !== p.codigo && Math.abs(p.valor + n.valor) <= 0.01; });
+              if (j !== -1) usados[j] = true; else problemaViman(p, "TRANSFERÊNCIA SEM PAR: " + resumirFaturaOuHistoricoParaComentario(p));
+            });
+            neg.forEach(function (n, k) { if (!usados[k]) problemaViman(n, "TRANSFERÊNCIA SEM PAR: " + resumirFaturaOuHistoricoParaComentario(n)); });
+          }
+          if (op.estorno) {
+            var usadosE = {};
+            lista.filter(function (m) { return /\bESTORNO\b/i.test(m.historico || ""); }).forEach(function (est) {
+              var par = lista.find(function (c) { return c.uid !== est.uid && !usadosE[c.uid] && Math.abs(est.valor + c.valor) <= 0.01; });
+              if (par) { usadosE[par.uid] = true; usadosE[est.uid] = true; } else problemaViman(est, "ESTORNO SEM OPOSTO: " + resumirFaturaOuHistoricoParaComentario(est));
+            });
+          }
+        });
+      });
+
+      if (op.adto) {
+        var todos = [];
+        arquivosViman.forEach(function (a) { a.movimentos.forEach(function (m) { todos.push(Object.assign({ empresa: a.empresa }, m)); }); });
+        var carregadas = arquivosViman.map(function (a) { return a.empresa; });
+        var usadosA = {};
+        todos.forEach(function (m) {
+          if (usadosA[m.uid]) return;
+          var dest = extrairEmpresaDestinoAdto(m.historico, m.nomeBanco, m.empresa);
+          if (dest === null) return;
+          if (dest && carregadas.some(function (c) { return empresasEquivalentesFront(c, dest); })) {
+            var par = todos.find(function (c) { return !usadosA[c.uid] && c.chaveDia === m.chaveDia && empresasEquivalentesFront(c.empresa, dest) && Math.abs(c.valor + m.valor) <= 0.01; });
+            if (par) { usadosA[m.uid] = true; usadosA[par.uid] = true; } else problemaViman(m, "ADTO SEM PAR NA OUTRA EMPRESA: " + resumirFaturaOuHistoricoParaComentario(m));
+          } else if (op.adtoTodos) {
+            problemaViman(m, "ADTO: " + resumirFaturaOuHistoricoParaComentario(m));
+          }
+        });
+      }
+
+      // problemas internos + marcações manuais entram nos blocos
+      Object.keys(mapaBlocos).forEach(function (k) {
+        var b = mapaBlocos[k];
+        b.movimentos.forEach(function (m) {
+          (problemasPorMov[m.uid] || []).forEach(function (msg) { addItem(b, "CONFERIR", "[CONFERIR] Viman: " + msg); });
+          if (faturasManual[m.uid]) addItem(b, "CONFERIR", "[CONFERIR] Marcado manualmente: " + resumirFaturaOuHistoricoParaComentario(m));
+        });
+      });
+
+      var lista = Object.keys(mapaBlocos).map(function (k) {
+        var b = mapaBlocos[k];
+        var statusCalc;
+        var temNos = b.itens.some(function (i) { return STATUS[i.resp] === "PENDENTE"; });
+        var temOutro = b.itens.some(function (i) { return STATUS[i.resp] === "EXEC"; });
+        if (temNos) statusCalc = "PENDENTE";
+        else if (temOutro) statusCalc = "EXEC";
+        else if (!b.temExtrato && !op.okSemExtrato) statusCalc = "SEM_EXTRATO";
+        else statusCalc = "OK";
+        // PENDENTE primeiro, depois EXEC
+        b.itens.sort(function (a, c) { return (STATUS[a.resp] === "PENDENTE" ? 0 : 1) - (STATUS[c.resp] === "PENDENTE" ? 0 : 1); });
+        b.errosAuto = b.itens.map(function (i) { return i.texto; });
+        b.statusCalculado = statusCalc;
+        var ov = overrides[b.chaveBloco];
+        b.status = (ov && ov.status) ? ov.status : statusCalc;
+        b.comentario = (ov && ov.comentario !== undefined) ? ov.comentario : (b.status !== "OK" && b.status !== "SEM_EXTRATO" ? b.errosAuto.join("\n") : "");
+        return b;
+      });
+
+      lista.sort(function (a, b) {
+        if (a.empresa !== b.empresa) return a.empresa.localeCompare(b.empresa);
+        if (a.ordemData !== b.ordemData) return a.ordemData - b.ordemData;
+        return Number(a.codigoViman || 0) - Number(b.codigoViman || 0);
+      });
+
+      return { blocos: lista, vinculos: vinculos };
+    }
+
+    function renderizarResumoVinculosExtratos() {
+      var box = document.getElementById("resumoVinculosExtratos");
+      if (!box) return;
+      var v = estadoContabil.vinculosExtratos || [];
+      if (!v.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+      box.classList.remove("hidden");
+      box.innerHTML = '<div class="font-bold text-slate-800">Extratos do banco × contas do Viman</div>' + v.map(function (x) {
+        if (!x.codigoViman) {
+          return '<div>⚠️ <strong>' + escapeHtml(x.nomeArquivo) + '</strong>: <span class="text-rose-700 font-semibold">NÃO CONFERIDO — ' + escapeHtml(x.motivo) + '</span></div>';
+        }
+        var leit = x.leitura || {};
+        var nErr = Object.keys(leit.diasComErro || {}).length;
+        var txtLeit = !leit.temSaldos
+          ? '<span class="text-amber-700">extrato sem saldo diário: leitura não conferida</span>'
+          : (nErr ? '<span class="text-rose-700 font-semibold">⚠️ leitura não fecha com o saldo do banco em ' + nErr + ' dia(s)</span>'
+                  : '<span class="text-emerald-700 font-semibold">leitura conferida com o saldo do banco ✓</span>');
+        return '<div>✓ <strong>' + escapeHtml(x.nomeArquivo) + '</strong> → ' + escapeHtml(x.empresa) + ' • Cód. ' + escapeHtml(x.codigoViman) + ' ' +
+          escapeHtml(x.nomeBancoViman || "") + ' <span class="text-slate-500">(pelo ' + escapeHtml(x.motivo) + ')</span> • ' +
+          x.qtdLancamentos + ' lançamento(s) • ' + txtLeit + '</div>';
+      }).join("") +
+      '<div class="pt-1 text-[11px] text-slate-500"><strong class="text-rose-700">PENDENTE</strong> = nós lançamos (tarifa, IOF, juros, resgate, aplicação, transferência entre contas/empresas do grupo) • ' +
+      '<strong class="text-amber-700">EXEC</strong> = financeiro lança (recebimento/TED/PIX de terceiro, salários, tributos, câmbio) ou é para conferir • ' +
+      '<strong class="text-slate-600">SEM EXTRATO</strong> = conta sem extrato do banco: não é gravada na planilha.</div>';
+    }
+
+    function recalcularConferenciaViman() {
+      if (estadoContabil.arquivosViman.length === 0) {
+        estadoContabil.blocosConferencia = [];
+        estadoContabil.vinculosExtratos = [];
+        renderizarResumoVinculosExtratos();
+        atualizarFiltrosSelectContabil();
+        atualizarMetricasContabil();
+        renderizarTabelaConferenciaViman();
+        return;
+      }
+      function chk(id, padrao) {
+        var el = document.getElementById(id);
+        return el ? el.checked : padrao;
+      }
+      var extratos = (estadoContabil.extratosBancosLocais || []).concat(estadoContabil.driveExtratos || [])
+        .filter(function (e) { return e && e.leituraV2 && Array.isArray(e.movimentos); });
+
+      var r = motorConciliacaoBancaria({
+        arquivosViman: estadoContabil.arquivosViman,
+        extratos: extratos,
+        contasPlanilha: estadoContabil.contasPlanilha || [],
+        diasPlanilha: estadoContabil.diasPlanilha || [],
+        overridesManuais: estadoContabil.overridesManuais,
+        faturasMarcadasManual: estadoContabil.faturasMarcadasManual,
+        opcoes: {
+          divergenciaBanco: chk("chkRegraDivergenciaBancoViman", true),
+          contasSemMov: chk("chkIncluirContasSemMovimento", true),
+          okSemExtrato: chk("chkOkSemExtratoBanco", false),
+          semHist: chk("chkRegraSemHistorico", false),
+          transf: chk("chkRegraTransfEntreContas", false),
+          adto: chk("chkRegraAdtoGrupo", false),
+          adtoTodos: chk("chkRegraAdtoExigirTodos", false),
+          estorno: chk("chkRegraEstornoSemPar", false),
+          saldoViman: chk("chkRegraSaldoViman", false),
+          tituloZero: chk("chkRegraTituloZero", false)
+        }
+      });
+      estadoContabil.vinculosExtratos = r.vinculos;
+      estadoContabil.blocosConferencia = r.blocos;
+      renderizarResumoVinculosExtratos();
+      atualizarFiltrosSelectContabil();
+      atualizarMetricasContabil();
+      renderizarTabelaConferenciaViman();
+    }
 
     function atualizarFiltrosSelectContabil() {
       var selEmp = document.getElementById("filtroEmpresaContabil");
@@ -11273,7 +11412,7 @@ function renderizarBadgeStatusConferencia(r) {
     function atualizarMetricasContabil() {
       var todos = estadoContabil.blocosConferencia;
       var qtdOk = todos.filter(function (b) { return b.status === "OK"; }).length;
-      var qtdExec = todos.filter(function (b) { return b.status === "EXEC"; }).length;
+      var qtdExec = todos.filter(function (b) { return b.status === "EXEC" || b.status === "PENDENTE"; }).length;
       var qtdVinc = todos.filter(function (b) { return Boolean(b.linhaPlanilha); }).length;
 
       document.getElementById("contMetricTotal").textContent = String(todos.length);
@@ -11297,12 +11436,15 @@ function renderizarBadgeStatusConferencia(r) {
         if (fDia && b.chaveDia !== fDia) return false;
 
         if (fStatus === "EXEC" && b.status !== "EXEC") return false;
+        if (fStatus === "PENDENTE" && b.status !== "PENDENTE") return false;
+        if (fStatus === "DIFERENCA" && b.status !== "EXEC" && b.status !== "PENDENTE") return false;
+        if (fStatus === "SEM_EXTRATO" && b.status !== "SEM_EXTRATO") return false;
         if (fStatus === "OK" && b.status !== "OK") return false;
         if (fStatus === "SEM_VINCULO" && b.linhaPlanilha) return false;
 
         if (fBusca) {
-          var textosMov = b.movimentos.map(function (m) {
-            return m.historico + " " + formatarValorSemSimboloBr(m.valor);
+          var textosMov = b.movimentos.concat(b.movimentosBanco || []).map(function (m) {
+            return (m.historico || "") + " " + (m.contraparte || "") + " " + formatarValorSemSimboloBr(m.valor);
           }).join(" ");
           var alvo = [b.empresa, rotBanco, b.chaveDia, b.status, b.comentario, textosMov].join(" ").toLowerCase();
           if (!alvo.includes(fBusca)) return false;
@@ -11314,20 +11456,22 @@ function renderizarBadgeStatusConferencia(r) {
     function alternarStatusManualBloco(idxBloco) {
       var b = estadoContabil.blocosConferencia[idxBloco];
       if (!b) return;
-      var novoSt = b.status === "OK" ? "EXEC" : "OK";
-      var comentarioAtual = b.comentario || (b.errosAuto.length > 0 ? b.errosAuto.join("\n") : "");
+      var ciclo = { OK: "EXEC", EXEC: "PENDENTE", PENDENTE: "OK", SEM_EXTRATO: "OK" };
+      var novoSt = ciclo[b.status] || "OK";
+      var comentarioAtual = b.comentario || ((b.errosAuto || []).length > 0 ? b.errosAuto.join("\n") : "");
       estadoContabil.overridesManuais[b.chaveBloco] = {
         status: novoSt,
-        comentario: novoSt === "EXEC" ? comentarioAtual : ""
+        comentario: novoSt !== "OK" ? comentarioAtual : ""
       };
       b.status = novoSt;
-      b.comentario = novoSt === "EXEC" ? comentarioAtual : "";
+      b.comentario = novoSt !== "OK" ? comentarioAtual : "";
       atualizarMetricasContabil();
       renderizarTabelaConferenciaViman();
     }
 
     function filtrarPorCardContabil(valorStatus) {
       var sel = document.getElementById("filtroStatusContabil");
+      if (valorStatus === "EXEC") valorStatus = "DIFERENCA";
       if (sel) sel.value = (sel.value === valorStatus && valorStatus !== "TODOS") ? "TODOS" : valorStatus;
       _limitesRender.contabil = 200;
       renderizarTabelaConferenciaViman();
@@ -11340,6 +11484,11 @@ function renderizarBadgeStatusConferencia(r) {
 
     function htmlChipsStatusContabil(idxReal, statusBloco) {
       var st = String(statusBloco || "OK").toUpperCase();
+      if (st === "SEM_EXTRATO") {
+        return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Sem extrato do banco desta conta: não é gravado na planilha. Clique para marcar OK manualmente." class="inline-flex items-center gap-1 cursor-pointer">' +
+          '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-slate-200 text-slate-600 border border-slate-300">SEM EXTRATO DO BANCO</span>' +
+        '</button>';
+      }
       if (st === "PENDENTE") {
         return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Falta no Viman (Pendente) • Clique para alternar" class="inline-flex items-center gap-1 cursor-pointer">' +
           '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-rose-600 text-white border border-rose-800">PENDENTE</span>' +
@@ -11366,28 +11515,37 @@ function renderizarBadgeStatusConferencia(r) {
       var b = estadoContabil.blocosConferencia[idxBloco];
       if (!b) return;
       var txt = String(valorTexto || "");
-      var novoSt = txt.trim() ? "EXEC" : (b.errosAuto && b.errosAuto.length > 0 ? "EXEC" : "OK");
-      estadoContabil.overridesManuais[b.chaveBloco] = {
-        status: novoSt,
-        comentario: txt
-      };
+      var novoSt;
+      if (txt.trim()) novoSt = (b.status === "PENDENTE" || b.status === "EXEC") ? b.status : (b.statusCalculado === "PENDENTE" ? "PENDENTE" : "EXEC");
+      else novoSt = (b.statusCalculado === "PENDENTE" || b.statusCalculado === "EXEC") ? b.statusCalculado : (b.statusCalculado || "OK");
+      estadoContabil.overridesManuais[b.chaveBloco] = { status: novoSt, comentario: txt };
       var mudouStatus = b.status !== novoSt;
       b.status = novoSt;
       b.comentario = txt;
       atualizarMetricasContabil();
 
       if (mudouStatus && inputEl) {
-        var ehExec = novoSt === "EXEC";
         var tr = inputEl.closest("tr");
         if (tr) {
-          tr.className = (ehExec ? "bg-amber-50/55 hover:bg-amber-50" : "even:bg-slate-50/70 hover:bg-teal-50/55") + " transition-colors";
+          tr.className = _classeLinhaContabil(novoSt) + " transition-colors";
           var celChips = tr.querySelector("[data-cel-chips]");
-          if (celChips) celChips.innerHTML = htmlChipsStatusContabil(idxBloco, ehExec);
+          if (celChips) celChips.innerHTML = htmlChipsStatusContabil(idxBloco, novoSt);
         }
-        inputEl.className = "w-full rounded-lg border " +
-          (ehExec ? "border-amber-400 bg-white text-amber-950 font-semibold" : "border-slate-200 bg-slate-50/70 text-slate-600") +
-          " px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600";
+        inputEl.className = _classeInputComentarioContabil(novoSt);
       }
+    }
+
+    function _classeLinhaContabil(st) {
+      if (st === "PENDENTE") return "bg-rose-50/80 hover:bg-rose-100/70";
+      if (st === "EXEC") return "bg-amber-50/55 hover:bg-amber-50";
+      if (st === "SEM_EXTRATO") return "bg-slate-50 text-slate-500";
+      return "even:bg-slate-50/70 hover:bg-teal-50/55";
+    }
+
+    function _classeInputComentarioContabil(st) {
+      var cor = st === "PENDENTE" ? "border-rose-400 bg-white text-rose-900 font-bold"
+        : (st === "EXEC" ? "border-amber-400 bg-white text-amber-950 font-semibold" : "border-slate-200 bg-slate-50/70 text-slate-600");
+      return "w-full rounded-lg border " + cor + " px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600";
     }
 
     // --- 4 FUNÇÕES INTERMEDIÁRIAS ORIGINAIS MANTIDAS INTACTAS ---
@@ -11431,7 +11589,7 @@ function renderizarBadgeStatusConferencia(r) {
       if (!tbody) return;
 
       var fStatusAtual = document.getElementById("filtroStatusContabil") ? document.getElementById("filtroStatusContabil").value : "TODOS";
-      var mapaCardsCont = { TODOS: "cardContTotal", OK: "cardContOk", EXEC: "cardContExec", SEM_VINCULO: "cardContSemVinculo" };
+      var mapaCardsCont = { TODOS: "cardContTotal", OK: "cardContOk", DIFERENCA: "cardContExec", SEM_VINCULO: "cardContSemVinculo" };
       Object.keys(mapaCardsCont).forEach(function (k) {
         var el = document.getElementById(mapaCardsCont[k]);
         if (el) {
@@ -11469,9 +11627,7 @@ function renderizarBadgeStatusConferencia(r) {
         var ehPendente = b.status === "PENDENTE";
         var ehExec = b.status === "EXEC";
         var temDestaque = ehPendente || ehExec;
-        var rowCls = ehPendente
-          ? "bg-rose-50/80 hover:bg-rose-100/70"
-          : (ehExec ? "bg-amber-50/55 hover:bg-amber-50" : "even:bg-slate-50/70 hover:bg-teal-50/55");
+        var rowCls = _classeLinhaContabil(b.status);
 
         var badgeLinha = b.linhaPlanilha
           ? '<span class="text-xs font-semibold text-slate-700">' + escapeHtml(b.tipoConta || "CONTA") + '</span> <span class="text-[11px] text-slate-400 tabular-nums">(L' + b.linhaPlanilha + ')</span>'
@@ -11490,48 +11646,81 @@ function renderizarBadgeStatusConferencia(r) {
               escapeHtml(b.bancoPlanilha || b.nomeBancoViman) +
             '</td>' +
             '<td class="px-3 py-2.5 font-mono tabular-nums font-bold text-slate-800 whitespace-nowrap">' + escapeHtml(b.chaveDia) + '</td>' +
-            '<td class="px-3 py-2.5 text-center font-semibold text-slate-700 whitespace-nowrap tabular-nums">' + b.movimentos.length + '</td>' +
+            '<td class="px-3 py-2.5 text-center font-semibold text-slate-700 whitespace-nowrap tabular-nums" title="Viman / Banco">' + b.movimentos.length + ((b.movimentosBanco || []).length ? ' / ' + b.movimentosBanco.length : '') + '</td>' +
             '<td data-cel-chips class="px-3 py-2.5 text-center whitespace-nowrap">' + htmlChipsStatusContabil(idxReal, b.status) + '</td>' +
             '<td class="px-3 py-2 min-w-[270px]">' +
               '<input type="text" value="' + escapeHtml((b.comentario || "").replace(/\n/g, " | ")) + '" ' +
                 'oninput="editarComentarioManualBloco(' + idxReal + ', this.value, this)" ' +
-                'placeholder="' + (ehExec ? "Informe a diferença e valor" : "Sem observações (OK)") + '" ' +
-                (ehPendente ? "border-rose-400 bg-white text-rose-900 font-bold" : (ehExec ? "border-amber-400 bg-white text-amber-950 font-semibold" : "border-slate-200 bg-slate-50/70 text-slate-600")) + ' px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600" />' +
+                'placeholder="' + (temDestaque ? "Informe a diferença e valor" : (b.status === "SEM_EXTRATO" ? "Sem extrato do banco: não será gravado" : "Sem observações (OK)")) + '" ' +
+                'class="' + _classeInputComentarioContabil(b.status) + '" />' +
             '</td>' +
             '<td class="px-3 py-2.5 text-center whitespace-nowrap">' +
               '<button type="button" onclick="alternarExpansaoMovimentosBloco(' + idxReal + ')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer tabular-nums">' +
-                (expandido ? "Ocultar ▲" : ("Ver (" + b.movimentos.length + ") ▼")) +
+                (expandido ? "Ocultar ▲" : ("Ver (" + (b.movimentos.length + (b.movimentosBanco || []).length) + ") ▼")) +
               '</button>' +
             '</td>' +
           '</tr>'
         );
 
         if (expandido) {
-          var subLinhas = b.movimentos.length === 0
-            ? '<div class="text-xs text-slate-500 py-1">Nenhuma movimentação registrada neste banco no dia ' + escapeHtml(b.chaveDia) + ' (dia conferido como OK).</div>'
-            : '<div class="space-y-1.5">' +
-                b.movimentos.map(function (m, idxMov) {
-                  var marcadoManual = Boolean(estadoContabil.faturasMarcadasManual[m.uid]);
-                  var corVal = m.valor >= 0 ? "text-emerald-700" : "text-rose-700";
-                  return (
-                    '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs">' +
-                      '<div class="flex items-center gap-2 truncate max-w-2xl">' +
-                        '<span class="font-mono tabular-nums text-[11px] text-slate-400">L' + m.linhaArquivo + '</span>' +
-                        '<span class="font-medium text-slate-800 truncate">' + escapeHtml(m.historico || "(HISTÓRICO EM BRANCO)") + '</span>' +
-                      '</div>' +
-                      '<div class="flex items-center gap-3">' +
-                        '<span class="font-mono tabular-nums font-bold ' + corVal + '">' + formatarMoeda(m.valor) + '</span>' +
-                        '<span class="font-mono tabular-nums text-slate-400">Saldo: ' + formatarMoeda(m.saldo) + '</span>' +
-                        '<button type="button" onclick="alternarErroManualPorIndice(' + idxReal + ', ' + idxMov + ')" ' +
-                          'class="px-2 py-0.5 rounded text-[11px] font-bold border cursor-pointer ' +
-                          (marcadoManual ? "bg-rose-600 text-white border-rose-700" : "bg-slate-100 hover:bg-amber-100 text-slate-700 border-slate-300") + '">' +
-                          (marcadoManual ? "✕ Remover erro" : "⚑ Marcar EXEC nesta fatura") +
-                        '</button>' +
-                      '</div>' +
-                    '</div>'
-                  );
-                }).join("") +
-              '</div>';
+          var chipMini = function (txt, cls) { return '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ' + cls + '">' + escapeHtml(txt) + '</span>'; };
+          var linhasV = b.movimentos.map(function (m, idxMov) {
+            var marcadoManual = Boolean(estadoContabil.faturasMarcadasManual[m.uid]);
+            var corVal = m.valor >= 0 ? "text-emerald-700" : "text-rose-700";
+            var tag = "";
+            if (b.temExtrato) {
+              if (!m.par) tag = chipMini("✗ não está no banco", "bg-amber-100 text-amber-900 border border-amber-300");
+              else if (m.par.tipo === "DATA_DIFERENTE") tag = chipMini("data diferente (banco " + m.par.com[0].chaveDia + ")", "bg-amber-100 text-amber-900 border border-amber-300");
+              else tag = chipMini("✓ no banco" + (m.par.tipo !== "1:1" ? " (soma)" : ""), "bg-emerald-100 text-emerald-800 border border-emerald-300");
+            }
+            return (
+              '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs">' +
+                '<div class="flex items-center gap-2 truncate max-w-2xl">' +
+                  '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-700 text-white">VIMAN</span>' +
+                  '<span class="font-mono tabular-nums text-[11px] text-slate-400">L' + m.linhaArquivo + '</span>' +
+                  '<span class="font-medium text-slate-800 truncate">' + escapeHtml(m.historico || "(HISTÓRICO EM BRANCO)") + '</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-3">' + tag +
+                  '<span class="font-mono tabular-nums font-bold ' + corVal + '">' + formatarMoeda(m.valor) + '</span>' +
+                  '<span class="font-mono tabular-nums text-slate-400">Saldo: ' + formatarMoeda(m.saldo) + '</span>' +
+                  '<button type="button" onclick="alternarErroManualPorIndice(' + idxReal + ', ' + idxMov + ')" ' +
+                    'class="px-2 py-0.5 rounded text-[11px] font-bold border cursor-pointer ' +
+                    (marcadoManual ? "bg-rose-600 text-white border-rose-700" : "bg-slate-100 hover:bg-amber-100 text-slate-700 border-slate-300") + '">' +
+                    (marcadoManual ? "✕ Remover erro" : "⚑ Marcar EXEC nesta fatura") +
+                  '</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+          var linhasB = (b.movimentosBanco || []).map(function (m) {
+            var corVal = m.valor >= 0 ? "text-emerald-700" : "text-rose-700";
+            var tag;
+            if (!m.par) {
+              var cl = m.classe || { resp: "CONFERIR", motivo: "" };
+              var clsCl = CONCILIACAO_CFG.STATUS_POR_RESPONSAVEL[cl.resp] === "PENDENTE" ? "bg-rose-600 text-white" : "bg-amber-100 text-amber-900 border border-amber-300";
+              tag = chipMini("✗ falta no Viman • " + CONCILIACAO_CFG.ROTULO_RESPONSAVEL[cl.resp] + (cl.motivo ? ": " + cl.motivo : ""), clsCl);
+            } else if (m.par.tipo === "DATA_DIFERENTE") {
+              tag = chipMini("data diferente (Viman " + m.par.com[0].chaveDia + ")", "bg-amber-100 text-amber-900 border border-amber-300");
+            } else {
+              tag = chipMini("✓ no Viman" + (m.par.tipo !== "1:1" ? " (soma)" : ""), "bg-emerald-100 text-emerald-800 border border-emerald-300");
+            }
+            var desc = (m.historico || "") + (m.contraparte ? " • " + m.contraparte : "");
+            return (
+              '<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs">' +
+                '<div class="flex items-center gap-2 truncate max-w-2xl">' +
+                  '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-white">BANCO</span>' +
+                  '<span class="font-medium text-slate-800 truncate">' + escapeHtml(desc || "(sem descrição)") + '</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-3">' + tag +
+                  '<span class="font-mono tabular-nums font-bold ' + corVal + '">' + formatarMoeda(m.valor) + '</span>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
+          var subLinhas = (linhasV || linhasB)
+            ? '<div class="space-y-1.5">' + linhasV + linhasB + '</div>'
+            : '<div class="text-xs text-slate-500 py-1">Nenhuma movimentação neste banco no dia ' + escapeHtml(b.chaveDia) +
+              (b.temExtrato ? ' (conferido com o extrato do banco).' : ' (sem extrato do banco para conferir).') + '</div>';
 
           htmlRows.push(
             '<tr class="bg-slate-100/80">' +
@@ -11567,9 +11756,11 @@ function renderizarBadgeStatusConferencia(r) {
         return;
       }
 
-      var blocosAlvo = obterBlocosContabilFiltrados();
+      var blocosVisiveis = obterBlocosContabilFiltrados();
+      var blocosAlvo = blocosVisiveis.filter(function (b) { return b.status !== "SEM_EXTRATO"; });
+      var qtdSemExtrato = blocosVisiveis.length - blocosAlvo.length;
       if (blocosAlvo.length === 0) {
-        mostrarAlerta("Nenhum bloco visível nos filtros atuais para marcar na planilha.", "warn");
+        mostrarAlerta(qtdSemExtrato ? "Os blocos visíveis estão sem extrato do banco: nada para marcar." : "Nenhum bloco visível nos filtros atuais para marcar na planilha.", "warn");
         return;
       }
 
@@ -11581,7 +11772,7 @@ function renderizarBadgeStatusConferencia(r) {
           banco: b.bancoPlanilha || b.nomeBancoViman,
           chaveDia: b.chaveDia,
           status: b.status,
-          comentario: b.status === "EXEC" ? String(b.comentario || "").replace(/\s*\|\s*/g, "\n").trim() : ""
+          comentario: b.status !== "OK" ? String(b.comentario || "").replace(/\s*\|\s*/g, "\n").trim() : ""
         };
       });
 
@@ -11658,7 +11849,8 @@ function renderizarBadgeStatusConferencia(r) {
         var msgSucesso =
           "Planilha marcada com sucesso (" + (jsonFinal.abaNome || "") + "): " +
           jsonFinal.blocosDiaAtualizados + " bloco(s) (" +
-          jsonFinal.diasOk + " em OK e " + jsonFinal.diasExec + " em EXEC com comentário na coluna CONC).";
+          jsonFinal.diasOk + " em OK e " + jsonFinal.diasExec + " em EXEC/PENDENTE com comentário na coluna CONC)." +
+          (qtdSemExtrato ? " " + qtdSemExtrato + " bloco(s) sem extrato do banco não foram gravados." : "");
 
         if (Array.isArray(jsonFinal.naoMapeados) && jsonFinal.naoMapeados.length > 0) {
           msgSucesso += " Obs.: " + jsonFinal.naoMapeados.length + " item(ns) sem linha/data correspondente na aba.";
