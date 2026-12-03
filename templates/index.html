@@ -10670,469 +10670,470 @@ function renderizarBadgeStatusConferencia(r) {
   }
 
     function recalcularConferenciaViman() {
-      if (estadoContabil.arquivosViman.length === 0) {
-        estadoContabil.blocosConferencia = [];
-        atualizarFiltrosSelectContabil();
-        atualizarMetricasContabil();
-        renderizarTabelaConferenciaViman();
-        return;
-      }
+  if (estadoContabil.arquivosViman.length === 0) {
+    estadoContabil.blocosConferencia = [];
+    atualizarFiltrosSelectContabil();
+    atualizarMetricasContabil();
+    renderizarTabelaConferenciaViman();
+    return;
+  }
 
-      var elDivBancoViman = document.getElementById("chkRegraDivergenciaBancoViman");
-      var chkDivBancoViman = elDivBancoViman ? elDivBancoViman.checked : true;
-      var chkSemHist = document.getElementById("chkRegraSemHistorico").checked;
-      var chkTransf = document.getElementById("chkRegraTransfEntreContas").checked;
-      var chkAdto = document.getElementById("chkRegraAdtoGrupo").checked;
-      var chkAdtoTodos = document.getElementById("chkRegraAdtoExigirTodos").checked;
-      var chkEstorno = document.getElementById("chkRegraEstornoSemPar").checked;
-      var chkSaldo = document.getElementById("chkRegraSaldoViman").checked;
-      var chkTitZero = document.getElementById("chkRegraTituloZero").checked;
-      var chkContasSemMov = document.getElementById("chkIncluirContasSemMovimento").checked;
+  var elDivBancoViman = document.getElementById("chkRegraDivergenciaBancoViman");
+  var chkDivBancoViman = elDivBancoViman ? elDivBancoViman.checked : true;
+  var chkSemHist = document.getElementById("chkRegraSemHistorico").checked;
+  var chkTransf = document.getElementById("chkRegraTransfEntreContas").checked;
+  var chkAdto = document.getElementById("chkRegraAdtoGrupo").checked;
+  var chkAdtoTodos = document.getElementById("chkRegraAdtoExigirTodos").checked;
+  var chkEstorno = document.getElementById("chkRegraEstornoSemPar").checked;
+  var chkSaldo = document.getElementById("chkRegraSaldoViman").checked;
+  var chkTitZero = document.getElementById("chkRegraTituloZero").checked;
+  var chkContasSemMov = document.getElementById("chkIncluirContasSemMovimento").checked;
 
-      var problemasPorMov = {};
-      function registrarProblemaMov(mov, msg) {
-        if (!problemasPorMov[mov.uid]) problemasPorMov[mov.uid] = [];
-        if (problemasPorMov[mov.uid].indexOf(msg) === -1) {
-          problemasPorMov[mov.uid].push(msg);
+  var problemasPorMov = {};
+  function registrarProblemaMov(mov, msg) {
+    if (!problemasPorMov[mov.uid]) problemasPorMov[mov.uid] = [];
+    if (problemasPorMov[mov.uid].indexOf(msg) === -1) {
+      problemasPorMov[mov.uid].push(msg);
+    }
+  }
+
+  // Coleta todos os extratos de cada banco (anexados na tela + pasta MANHÃ do Drive + planilhas extras)
+  var extratosBancos = [];
+  (estadoContabil.extratosBancosLocais || []).forEach(function (arqL) {
+    (arqL.movimentos || []).forEach(function (mL) {
+      extratosBancos.push({
+        empresa: mL.empresa || arqL.empresa || "",
+        banco: mL.banco || arqL.banco || "",
+        conta: mL.conta || arqL.conta || "",
+        chaveDia: mL.chaveDia || "",
+        descricao: mL.descricao || "",
+        valor: Number(mL.valor || 0),
+        casado: false
+      });
+    });
+  });
+  (estadoContabil.driveExtratos || []).forEach(function (arqD) {
+    (arqD.movimentos || []).forEach(function (mExt) {
+      extratosBancos.push({
+        empresa: mExt.empresa || arqD.empresa || "",
+        banco: mExt.banco || arqD.banco || "",
+        conta: mExt.conta || arqD.conta || "",
+        chaveDia: mExt.chaveDia || "",
+        descricao: mExt.descricao || "",
+        valor: Number(mExt.valor || 0),
+        casado: false
+      });
+    });
+  });
+  (estadoContabil.planilhasExtras || []).forEach(function (plE) {
+    (plE.movimentos || []).forEach(function (mP) {
+      extratosBancos.push({
+        empresa: "",
+        banco: mP.banco || "",
+        conta: "",
+        chaveDia: mP.chaveDia || "",
+        descricao: mP.descricao || "",
+        valor: Number(mP.valor || 0),
+        casado: false
+      });
+    });
+  });
+
+  var empresasComExtratoCarregado = estadoContabil.arquivosViman.map(function (a) { return a.empresa; });
+  var todosMovsComEmpresa = [];
+  estadoContabil.arquivosViman.forEach(function (arq) {
+    arq.movimentos.forEach(function (m) {
+      todosMovsComEmpresa.push(Object.assign({ empresa: arq.empresa }, m));
+    });
+  });
+
+  estadoContabil.arquivosViman.forEach(function (arq) {
+    var movsArq = arq.movimentos;
+    var contasEmpV = estadoContabil.contasPlanilha.filter(function (c) {
+      return empresasEquivalentesFront(c.empresa, arq.empresa);
+    });
+
+    // 1. Conferência principal (Mão Dupla): Extrato de cada banco × Extrato do Viman
+    if (chkDivBancoViman && extratosBancos.length > 0) {
+      movsArq.forEach(function (mV) {
+        if (!mV.valor || !mV.chaveDia) return;
+        var contaPlan = contasEmpV.find(function (c) { return c.codigoViman === mV.codigo; }) || null;
+
+        // Verifica se existe extrato bancário carregado para esta conta específica
+        var temExtratoDaConta = extratosBancos.some(function (ex) {
+          return _extratoBancoCombinaComConta(ex, arq.empresa, contaPlan, mV.nomeBanco);
+        });
+        if (!temExtratoDaConta) return;
+
+        var candBancoDia = extratosBancos.filter(function (ex) {
+          return !ex.casado && ex.chaveDia === mV.chaveDia && _extratoBancoCombinaComConta(ex, arq.empresa, contaPlan, mV.nomeBanco);
+        });
+
+        var vMovCentavos = Math.round(Number(mV.valor || 0) * 100);
+        var parExato = candBancoDia.find(function (ex) {
+          return Math.round(Number(ex.valor || 0) * 100) === vMovCentavos;
+        });
+
+        if (parExato) {
+          parExato.casado = true;
+        } else {
+          registrarProblemaMov(mV, "SÓ NO VIMAN: " + resumirFaturaOuHistoricoParaComentario(mV));
         }
-      }
+      });
+    }
 
-      // Coleta todos os extratos de cada banco (anexados na tela + pasta MANHÃ do Drive + planilhas extras)
-      var extratosBancos = [];
-      (estadoContabil.extratosBancosLocais || []).forEach(function (arqL) {
-        (arqL.movimentos || []).forEach(function (mL) {
-          extratosBancos.push({
-            empresa: mL.empresa || arqL.empresa || "",
-            banco: mL.banco || arqL.banco || "",
-            conta: mL.conta || arqL.conta || "",
-            chaveDia: mL.chaveDia || "",
-            descricao: mL.descricao || "",
-            valor: Number(mL.valor || 0),
-            casado: false
-          });
+    // 2. Saldo progressivo do Viman (opcional)
+    if (chkSaldo) {
+      var porBanco = {};
+      movsArq.forEach(function (m) {
+        if (!porBanco[m.codigo]) porBanco[m.codigo] = [];
+        porBanco[m.codigo].push(m);
+      });
+      Object.keys(porBanco).forEach(function (cod) {
+        if (arq.saldosIniciais[cod] === undefined) return;
+        var saldoEsperado = Number(arq.saldosIniciais[cod] || 0);
+        porBanco[cod].forEach(function (m) {
+          var novoEsperado = Math.round((saldoEsperado + Number(m.valor || 0)) * 100) / 100;
+          var saldoInformado = Math.round(Number(m.saldo || 0) * 100) / 100;
+          if (Math.abs(novoEsperado - saldoInformado) > 0.02) {
+            var diff = Math.abs(novoEsperado - saldoInformado);
+            registrarProblemaMov(m, "DIFERENÇA DE SALDO VIMAN - " + formatarValorSemSimboloBr(diff));
+          }
+          saldoEsperado = saldoInformado;
         });
       });
-      (estadoContabil.driveExtratos || []).forEach(function (arqD) {
-        (arqD.movimentos || []).forEach(function (mExt) {
-          extratosBancos.push({
-            empresa: mExt.empresa || arqD.empresa || "",
-            banco: mExt.banco || arqD.banco || "",
-            conta: mExt.conta || arqD.conta || "",
-            chaveDia: mExt.chaveDia || "",
-            descricao: mExt.descricao || "",
-            valor: Number(mExt.valor || 0),
-            casado: false
-          });
-        });
-      });
-      (estadoContabil.planilhasExtras || []).forEach(function (plE) {
-        (plE.movimentos || []).forEach(function (mP) {
-          extratosBancos.push({
-            empresa: "",
-            banco: mP.banco || "",
-            conta: "",
-            chaveDia: mP.chaveDia || "",
-            descricao: mP.descricao || "",
-            valor: Number(mP.valor || 0),
-            casado: false
-          });
-        });
-      });
+    }
 
-      var empresasComExtratoCarregado = estadoContabil.arquivosViman.map(function (a) { return a.empresa; });
-      var todosMovsComEmpresa = [];
-      estadoContabil.arquivosViman.forEach(function (arq) {
-        arq.movimentos.forEach(function (m) {
-          todosMovsComEmpresa.push(Object.assign({ empresa: arq.empresa }, m));
-        });
-      });
+    var porDia = {};
+    movsArq.forEach(function (m) {
+      if (!porDia[m.chaveDia]) porDia[m.chaveDia] = [];
+      porDia[m.chaveDia].push(m);
+    });
 
-      estadoContabil.arquivosViman.forEach(function (arq) {
-        var movsArq = arq.movimentos;
-        var contasEmpV = estadoContabil.contasPlanilha.filter(function (c) {
-          return empresasEquivalentesFront(c.empresa, arq.empresa);
-        });
+    Object.keys(porDia).forEach(function (dia) {
+      var listaDia = porDia[dia];
 
-        // 1. Conferência principal (Mão Dupla): Extrato de cada banco × Extrato do Viman
-      if (chkDivBancoViman && extratosBancos.length > 0) {
-        movsArq.forEach(function (mV) {
-          if (!mV.valor || !mV.chaveDia) return;
-          var contaPlan = contasEmpV.find(function (c) { return c.codigoViman === mV.codigo; }) || null;
-
-          // Verifica se existe extrato bancário carregado para esta conta específica
-          var temExtratoDaConta = extratosBancos.some(function (ex) {
-            return _extratoBancoCombinaComConta(ex, arq.empresa, contaPlan, mV.nomeBanco);
-          });
-          if (!temExtratoDaConta) return;
-
-          var candBancoDia = extratosBancos.filter(function (ex) {
-            return !ex.casado && ex.chaveDia === mV.chaveDia && _extratoBancoCombinaComConta(ex, arq.empresa, contaPlan, mV.nomeBanco);
-          });
-
-          var vMovCentavos = Math.round(Number(mV.valor || 0) * 100);
-          var parExato = candBancoDia.find(function (ex) {
-            return Math.round(Number(ex.valor || 0) * 100) === vMovCentavos;
-          });
-
-          if (parExato) {
-            parExato.casado = true;
-          } else {
-            registrarProblemaMov(mV, "SÓ NO VIMAN: " + resumirFaturaOuHistoricoParaComentario(mV));
+      if (chkSemHist) {
+        listaDia.forEach(function (m) {
+          if (!m.historico) {
+            var tipoMov = m.valor >= 0 ? "RECEBIMENTO" : "PAGAMENTO";
+            registrarProblemaMov(m, tipoMov + " - " + formatarValorSemSimboloBr(m.valor));
           }
         });
       }
 
-        // 2. Saldo progressivo do Viman (opcional)
-        if (chkSaldo) {
-          var porBanco = {};
-          movsArq.forEach(function (m) {
-            if (!porBanco[m.codigo]) porBanco[m.codigo] = [];
-            porBanco[m.codigo].push(m);
-          });
-          Object.keys(porBanco).forEach(function (cod) {
-            if (arq.saldosIniciais[cod] === undefined) return;
-            var saldoEsperado = Number(arq.saldosIniciais[cod] || 0);
-            porBanco[cod].forEach(function (m) {
-              var novoEsperado = Math.round((saldoEsperado + Number(m.valor || 0)) * 100) / 100;
-              var saldoInformado = Math.round(Number(m.saldo || 0) * 100) / 100;
-              if (Math.abs(novoEsperado - saldoInformado) > 0.02) {
-                var diff = Math.abs(novoEsperado - saldoInformado);
-                registrarProblemaMov(m, "DIFERENÇA DE SALDO VIMAN - " + formatarValorSemSimboloBr(diff));
-              }
-              saldoEsperado = saldoInformado;
-            });
-          });
-        }
-
-        var porDia = {};
-        movsArq.forEach(function (m) {
-          if (!porDia[m.chaveDia]) porDia[m.chaveDia] = [];
-          porDia[m.chaveDia].push(m);
-        });
-
-        Object.keys(porDia).forEach(function (dia) {
-          var listaDia = porDia[dia];
-
-          if (chkSemHist) {
-            listaDia.forEach(function (m) {
-              if (!m.historico) {
-                var tipoMov = m.valor >= 0 ? "RECEBIMENTO" : "PAGAMENTO";
-                registrarProblemaMov(m, tipoMov + " - " + formatarValorSemSimboloBr(m.valor));
-              }
-            });
-          }
-
-          if (chkTitZero) {
-            listaDia.forEach(function (m) {
-              if (/Titulo:\s*0-/i.test(m.historico || "")) {
-                registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
-              }
-            });
-          }
-
-          if (chkTransf) {
-            var transfs = listaDia.filter(function (m) { return ehTransferenciaEntreContasMesmaEmpresa(m.historico); });
-            var posT = transfs.filter(function (m) { return m.valor > 0; });
-            var negT = transfs.filter(function (m) { return m.valor < 0; });
-            var usadosNeg = {};
-
-            posT.forEach(function (p) {
-              var parIdx = -1;
-              for (var j = 0; j < negT.length; j++) {
-                if (!usadosNeg[j] && negT[j].codigo !== p.codigo && Math.abs(p.valor + negT[j].valor) <= 0.01) {
-                  parIdx = j;
-                  break;
-                }
-              }
-              if (parIdx !== -1) {
-                usadosNeg[parIdx] = true;
-              } else {
-                registrarProblemaMov(p, resumirFaturaOuHistoricoParaComentario(p));
-              }
-            });
-
-            negT.forEach(function (n, j) {
-              if (!usadosNeg[j]) {
-                registrarProblemaMov(n, resumirFaturaOuHistoricoParaComentario(n));
-              }
-            });
-          }
-
-          if (chkEstorno) {
-            var estornos = listaDia.filter(function (m) {
-              return /\bESTORNO\b/i.test(m.historico || "");
-            });
-            var usadosOpostos = {};
-            estornos.forEach(function (est) {
-              var achouOposto = false;
-              for (var k = 0; k < listaDia.length; k++) {
-                var cand = listaDia[k];
-                if (cand.uid === est.uid || usadosOpostos[cand.uid]) continue;
-                if (Math.abs(est.valor + cand.valor) <= 0.01) {
-                  usadosOpostos[cand.uid] = true;
-                  usadosOpostos[est.uid] = true;
-                  achouOposto = true;
-                  break;
-                }
-              }
-              if (!achouOposto) {
-                registrarProblemaMov(est, resumirFaturaOuHistoricoParaComentario(est));
-              }
-            });
-          }
-        });
-      });
-
-      if (chkAdto) {
-        var usadosAdtoGlobal = {};
-        todosMovsComEmpresa.forEach(function (m) {
-          if (usadosAdtoGlobal[m.uid]) return;
-          var empDest = extrairEmpresaDestinoAdto(m.historico, m.nomeBanco, m.empresa);
-          if (empDest === null) return;
-
-          if (empDest) {
-            var outraCarregada = empresasComExtratoCarregado.some(function (ec) {
-              return empresasEquivalentesFront(ec, empDest);
-            });
-            if (outraCarregada) {
-              var parEmpresa = todosMovsComEmpresa.find(function (cand) {
-                return !usadosAdtoGlobal[cand.uid] &&
-                  cand.chaveDia === m.chaveDia &&
-                  empresasEquivalentesFront(cand.empresa, empDest) &&
-                  Math.abs(cand.valor + m.valor) <= 0.01;
-              });
-              if (parEmpresa) {
-                usadosAdtoGlobal[m.uid] = true;
-                usadosAdtoGlobal[parEmpresa.uid] = true;
-              } else {
-                registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
-              }
-            } else if (chkAdtoTodos) {
-              registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
-            }
-          } else if (chkAdtoTodos) {
+      if (chkTitZero) {
+        listaDia.forEach(function (m) {
+          if (/Titulo:\s*0-/i.test(m.historico || "")) {
             registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
           }
         });
       }
 
-      var mapaBlocos = {};
-      var diasPorEmpresa = {};
+      if (chkTransf) {
+        var transfs = listaDia.filter(function (m) { return ehTransferenciaEntreContasMesmaEmpresa(m.historico); });
+        var posT = transfs.filter(function (m) { return m.valor > 0; });
+        var negT = transfs.filter(function (m) { return m.valor < 0; });
+        var usadosNeg = {};
 
-      estadoContabil.arquivosViman.forEach(function (arq) {
-        if (!diasPorEmpresa[arq.empresa]) diasPorEmpresa[arq.empresa] = {};
+        posT.forEach(function (p) {
+          var parIdx = -1;
+          for (var j = 0; j < negT.length; j++) {
+            if (!usadosNeg[j] && negT[j].codigo !== p.codigo && Math.abs(p.valor + negT[j].valor) <= 0.01) {
+              parIdx = j;
+              break;
+            }
+          }
+          if (parIdx !== -1) {
+            usadosNeg[parIdx] = true;
+          } else {
+            registrarProblemaMov(p, resumirFaturaOuHistoricoParaComentario(p));
+          }
+        });
 
-        arq.movimentos.forEach(function (m) {
-          diasPorEmpresa[arq.empresa][m.chaveDia] = m.ordemData || 0;
-          var chaveBloco = arq.empresa + "::" + m.codigo + "::" + m.chaveDia;
-          if (!mapaBlocos[chaveBloco]) {
-            var contaVinc = localizarContaPlanilhaParaBanco(arq.empresa, m.codigo, m.nomeBanco);
-            mapaBlocos[chaveBloco] = {
-              chaveBloco: chaveBloco,
-              empresa: contaVinc ? contaVinc.empresa : arq.empresa,
-              linhaPlanilha: contaVinc ? contaVinc.linhaPlanilha : null,
-              tipoConta: contaVinc ? contaVinc.tipo : "",
-              bancoPlanilha: contaVinc ? contaVinc.banco : m.nomeBanco,
-              nomeBancoViman: m.nomeBanco,
-              codigoViman: m.codigo,
-              chaveDia: m.chaveDia,
-              ordemData: m.ordemData || 0,
+        negT.forEach(function (n, j) {
+          if (!usadosNeg[j]) {
+            registrarProblemaMov(n, resumirFaturaOuHistoricoParaComentario(n));
+          }
+        });
+      }
+
+      if (chkEstorno) {
+        var estornos = listaDia.filter(function (m) {
+          return /\bESTORNO\b/i.test(m.historico || "");
+        });
+        var usadosOpostos = {};
+        estornos.forEach(function (est) {
+          var achouOposto = false;
+          for (var k = 0; k < listaDia.length; k++) {
+            var cand = listaDia[k];
+            if (cand.uid === est.uid || usadosOpostos[cand.uid]) continue;
+            if (Math.abs(est.valor + cand.valor) <= 0.01) {
+              usadosOpostos[cand.uid] = true;
+              usadosOpostos[est.uid] = true;
+              achouOposto = true;
+              break;
+            }
+          }
+          if (!achouOposto) {
+            registrarProblemaMov(est, resumirFaturaOuHistoricoParaComentario(est));
+          }
+        });
+      }
+    });
+  });
+
+  if (chkAdto) {
+    var usadosAdtoGlobal = {};
+    todosMovsComEmpresa.forEach(function (m) {
+      if (usadosAdtoGlobal[m.uid]) return;
+      var empDest = extrairEmpresaDestinoAdto(m.historico, m.nomeBanco, m.empresa);
+      if (empDest === null) return;
+
+      if (empDest) {
+        var outraCarregada = empresasComExtratoCarregado.some(function (ec) {
+          return empresasEquivalentesFront(ec, empDest);
+        });
+        if (outraCarregada) {
+          var parEmpresa = todosMovsComEmpresa.find(function (cand) {
+            return !usadosAdtoGlobal[cand.uid] &&
+              cand.chaveDia === m.chaveDia &&
+              empresasEquivalentesFront(cand.empresa, empDest) &&
+              Math.abs(cand.valor + m.valor) <= 0.01;
+          });
+          if (parEmpresa) {
+            usadosAdtoGlobal[m.uid] = true;
+            usadosAdtoGlobal[parEmpresa.uid] = true;
+          } else {
+            registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
+          }
+        } else if (chkAdtoTodos) {
+          registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
+        }
+      } else if (chkAdtoTodos) {
+        registrarProblemaMov(m, resumirFaturaOuHistoricoParaComentario(m));
+      }
+    });
+  }
+
+  var mapaBlocos = {};
+  var diasPorEmpresa = {};
+
+  estadoContabil.arquivosViman.forEach(function (arq) {
+    if (!diasPorEmpresa[arq.empresa]) diasPorEmpresa[arq.empresa] = {};
+
+    arq.movimentos.forEach(function (m) {
+      diasPorEmpresa[arq.empresa][m.chaveDia] = m.ordemData || 0;
+      var chaveBloco = arq.empresa + "::" + m.codigo + "::" + m.chaveDia;
+      if (!mapaBlocos[chaveBloco]) {
+        var contaVinc = localizarContaPlanilhaParaBanco(arq.empresa, m.codigo, m.nomeBanco);
+        mapaBlocos[chaveBloco] = {
+          chaveBloco: chaveBloco,
+          empresa: contaVinc ? contaVinc.empresa : arq.empresa,
+          linhaPlanilha: contaVinc ? contaVinc.linhaPlanilha : null,
+          tipoConta: contaVinc ? contaVinc.tipo : "",
+          bancoPlanilha: contaVinc ? contaVinc.banco : m.nomeBanco,
+          nomeBancoViman: m.nomeBanco,
+          codigoViman: m.codigo,
+          chaveDia: m.chaveDia,
+          ordemData: m.ordemData || 0,
+          movimentos: [],
+          errosAuto: []
+        };
+      }
+      mapaBlocos[chaveBloco].movimentos.push(m);
+      var errs = problemasPorMov[m.uid] || [];
+      errs.forEach(function (er) {
+        if (mapaBlocos[chaveBloco].errosAuto.indexOf(er) === -1) {
+          mapaBlocos[chaveBloco].errosAuto.push(er);
+        }
+      });
+      if (estadoContabil.faturasMarcadasManual[m.uid]) {
+        var txtManualFatura = resumirFaturaOuHistoricoParaComentario(m);
+        if (mapaBlocos[chaveBloco].errosAuto.indexOf(txtManualFatura) === -1) {
+          mapaBlocos[chaveBloco].errosAuto.push(txtManualFatura);
+        }
+      }
+    });
+
+    if (chkContasSemMov) {
+      // 1. Descobre o intervalo completo de datas coberto pelo extrato (inclui dias sem nenhuma movimentação!)
+      var mapaDiasCompletos = Object.assign({}, diasPorEmpresa[arq.empresa] || {});
+
+      // Inclui também dias que apareceram nos extratos bancários desta empresa
+      extratosBancos.forEach(function (ex) {
+        if (ex.chaveDia && (!ex.empresa || empresasEquivalentesFront(ex.empresa, arq.empresa))) {
+          if (mapaDiasCompletos[ex.chaveDia] === undefined) {
+            var pEx = ex.chaveDia.split("/");
+            mapaDiasCompletos[ex.chaveDia] = 20260000 + Number(pEx[1] || 0) * 100 + Number(pEx[0] || 0);
+          }
+        }
+      });
+
+      // Preenche todos os dias da planilha entre o 1º dia do mês (01/MM) e o maior dia conferido no extrato
+      var ordensExistentes = Object.keys(mapaDiasCompletos).map(function (d) {
+        var partes = d.split("/");
+        var ordSalva = mapaDiasCompletos[d];
+        if (ordSalva && ordSalva > 19000000) return ordSalva;
+        return 20260000 + Number(partes[1] || 0) * 100 + Number(partes[0] || 0);
+      });
+
+      if (ordensExistentes.length > 0) {
+        var maxOrdem = Math.max.apply(null, ordensExistentes);
+        var anoRef = Math.floor(maxOrdem / 10000) || new Date().getFullYear();
+        var mesRef = Math.floor((maxOrdem % 10000) / 100);
+        // Começa do dia 01 do mês do extrato até o último dia presente no extrato (evita marcar dias futuros do mês!)
+        var minOrdemMes = anoRef * 10000 + mesRef * 100 + 1;
+        var minOrdem = Math.min.apply(null, ordensExistentes.concat([minOrdemMes]));
+
+        if (estadoContabil.diasPlanilha && estadoContabil.diasPlanilha.length > 0) {
+          estadoContabil.diasPlanilha.forEach(function (dPlan) {
+            var chDia = dPlan.chaveDia;
+            if (!chDia) return;
+            var pt = chDia.split("/");
+            var dd = Number(pt[0] || 0), mm = Number(pt[1] || 0);
+            var ordCand = anoRef * 10000 + mm * 100 + dd;
+            if (ordCand >= minOrdem && ordCand <= maxOrdem && mapaDiasCompletos[chDia] === undefined) {
+              mapaDiasCompletos[chDia] = ordCand;
+            }
+          });
+        } else {
+          // Fallback caso a planilha ainda não tenha sido sincronizada: gera os dias corridos até maxOrdem
+          var diaMaxMes = maxOrdem % 100;
+          for (var dCorr = 1; dCorr <= diaMaxMes; dCorr++) {
+            var chGerada = ("0" + dCorr).slice(-2) + "/" + ("0" + mesRef).slice(-2);
+            if (mapaDiasCompletos[chGerada] === undefined) {
+              mapaDiasCompletos[chGerada] = anoRef * 10000 + mesRef * 100 + dCorr;
+            }
+          }
+        }
+      }
+
+      diasPorEmpresa[arq.empresa] = mapaDiasCompletos;
+
+      // 2. Monta a lista de contas MOV./VINC. (da planilha ou, se não carregada, dos bancos do próprio Viman)
+      var contasDaEmp = [];
+      if (estadoContabil.contasPlanilha.length > 0) {
+        contasDaEmp = estadoContabil.contasPlanilha.filter(function (c) {
+          if (!empresasEquivalentesFront(c.empresa, arq.empresa)) return false;
+          var t = normalizarTextoSimples(c.tipo);
+          if (t.includes("APLIC")) return false;
+          return Boolean(c.codigoViman || c.banco);
+        });
+      } else {
+        contasDaEmp = (arq.bancosUnicos || []).map(function (b) {
+          return {
+            empresa: arq.empresa,
+            linhaPlanilha: null,
+            tipo: "MOV.",
+            banco: b.nomeBanco,
+            codigoViman: b.codigo
+          };
+        });
+      }
+
+      // 3. Garante que toda conta tenha bloco "OK" em todos os dias do período (mesmo nos dias com 0 transferências)
+      Object.keys(mapaDiasCompletos).forEach(function (diaAtivo) {
+        var ordDia = mapaDiasCompletos[diaAtivo];
+        contasDaEmp.forEach(function (cPlan) {
+          var idContaChave = cPlan.codigoViman || ("L" + cPlan.linhaPlanilha);
+          var chB = arq.empresa + "::" + idContaChave + "::" + diaAtivo;
+          var chAlt = cPlan.codigoViman ? (arq.empresa + "::" + cPlan.codigoViman + "::" + diaAtivo) : chB;
+          if (!mapaBlocos[chB] && !mapaBlocos[chAlt]) {
+            mapaBlocos[chB] = {
+              chaveBloco: chB,
+              empresa: cPlan.empresa,
+              linhaPlanilha: cPlan.linhaPlanilha,
+              tipoConta: cPlan.tipo,
+              bancoPlanilha: cPlan.banco,
+              nomeBancoViman: cPlan.banco,
+              codigoViman: cPlan.codigoViman || "",
+              chaveDia: diaAtivo,
+              ordemData: ordDia,
               movimentos: [],
               errosAuto: []
             };
           }
-          mapaBlocos[chaveBloco].movimentos.push(m);
-          var errs = problemasPorMov[m.uid] || [];
-          errs.forEach(function (er) {
-            if (mapaBlocos[chaveBloco].errosAuto.indexOf(er) === -1) {
-              mapaBlocos[chaveBloco].errosAuto.push(er);
-            }
-          });
-          if (estadoContabil.faturasMarcadasManual[m.uid]) {
-            var txtManualFatura = resumirFaturaOuHistoricoParaComentario(m);
-            if (mapaBlocos[chaveBloco].errosAuto.indexOf(txtManualFatura) === -1) {
-              mapaBlocos[chaveBloco].errosAuto.push(txtManualFatura);
-            }
-          }
         });
-
-        if (chkContasSemMov) {
-          // 1. Descobre o intervalo completo de datas coberto pelo extrato (inclui dias sem nenhuma movimentação!)
-          var mapaDiasCompletos = Object.assign({}, diasPorEmpresa[arq.empresa] || {});
-
-          // Inclui também dias que apareceram nos extratos bancários desta empresa
-          extratosBancos.forEach(function (ex) {
-            if (ex.chaveDia && (!ex.empresa || empresasEquivalentesFront(ex.empresa, arq.empresa))) {
-              if (mapaDiasCompletos[ex.chaveDia] === undefined) {
-                var pEx = ex.chaveDia.split("/");
-                mapaDiasCompletos[ex.chaveDia] = 20260000 + Number(pEx[1] || 0) * 100 + Number(pEx[0] || 0);
-              }
-            }
-          });
-
-          // Preenche todos os dias da planilha entre o 1º dia do mês (01/MM) e o maior dia conferido no extrato
-          var ordensExistentes = Object.keys(mapaDiasCompletos).map(function (d) {
-            var partes = d.split("/");
-            var ordSalva = mapaDiasCompletos[d];
-            if (ordSalva && ordSalva > 19000000) return ordSalva;
-            return 20260000 + Number(partes[1] || 0) * 100 + Number(partes[0] || 0);
-          });
-
-          if (ordensExistentes.length > 0) {
-            var maxOrdem = Math.max.apply(null, ordensExistentes);
-            var anoRef = Math.floor(maxOrdem / 10000) || new Date().getFullYear();
-            var mesRef = Math.floor((maxOrdem % 10000) / 100);
-            // Começa do dia 01 do mês do extrato até o último dia presente no extrato (evita marcar dias futuros do mês!)
-            var minOrdemMes = anoRef * 10000 + mesRef * 100 + 1;
-            var minOrdem = Math.min.apply(null, ordensExistentes.concat([minOrdemMes]));
-
-            if (estadoContabil.diasPlanilha && estadoContabil.diasPlanilha.length > 0) {
-              estadoContabil.diasPlanilha.forEach(function (dPlan) {
-                var chDia = dPlan.chaveDia;
-                if (!chDia) return;
-                var pt = chDia.split("/");
-                var dd = Number(pt[0] || 0), mm = Number(pt[1] || 0);
-                var ordCand = anoRef * 10000 + mm * 100 + dd;
-                if (ordCand >= minOrdem && ordCand <= maxOrdem && mapaDiasCompletos[chDia] === undefined) {
-                  mapaDiasCompletos[chDia] = ordCand;
-                }
-              });
-            } else {
-              // Fallback caso a planilha ainda não tenha sido sincronizada: gera os dias corridos até maxOrdem
-              var diaMaxMes = maxOrdem % 100;
-              for (var dCorr = 1; dCorr <= diaMaxMes; dCorr++) {
-                var chGerada = ("0" + dCorr).slice(-2) + "/" + ("0" + mesRef).slice(-2);
-                if (mapaDiasCompletos[chGerada] === undefined) {
-                  mapaDiasCompletos[chGerada] = anoRef * 10000 + mesRef * 100 + dCorr;
-                }
-              }
-            }
-          }
-
-          diasPorEmpresa[arq.empresa] = mapaDiasCompletos;
-
-          // 2. Monta a lista de contas MOV./VINC. (da planilha ou, se não carregada, dos bancos do próprio Viman)
-          var contasDaEmp = [];
-          if (estadoContabil.contasPlanilha.length > 0) {
-            contasDaEmp = estadoContabil.contasPlanilha.filter(function (c) {
-              if (!empresasEquivalentesFront(c.empresa, arq.empresa)) return false;
-              var t = normalizarTextoSimples(c.tipo);
-              if (t.includes("APLIC")) return false;
-              return Boolean(c.codigoViman || c.banco);
-            });
-          } else {
-            contasDaEmp = (arq.bancosUnicos || []).map(function (b) {
-              return {
-                empresa: arq.empresa,
-                linhaPlanilha: null,
-                tipo: "MOV.",
-                banco: b.nomeBanco,
-                codigoViman: b.codigo
-              };
-            });
-          }
-
-          // 3. Garante que toda conta tenha bloco "OK" em todos os dias do período (mesmo nos dias com 0 transferências)
-          Object.keys(mapaDiasCompletos).forEach(function (diaAtivo) {
-            var ordDia = mapaDiasCompletos[diaAtivo];
-            contasDaEmp.forEach(function (cPlan) {
-              var idContaChave = cPlan.codigoViman || ("L" + cPlan.linhaPlanilha);
-              var chB = arq.empresa + "::" + idContaChave + "::" + diaAtivo;
-              var chAlt = cPlan.codigoViman ? (arq.empresa + "::" + cPlan.codigoViman + "::" + diaAtivo) : chB;
-              if (!mapaBlocos[chB] && !mapaBlocos[chAlt]) {
-                mapaBlocos[chB] = {
-                  chaveBloco: chB,
-                  empresa: cPlan.empresa,
-                  linhaPlanilha: cPlan.linhaPlanilha,
-                  tipoConta: cPlan.tipo,
-                  bancoPlanilha: cPlan.banco,
-                  nomeBancoViman: cPlan.banco,
-                  codigoViman: cPlan.codigoViman || "",
-                  chaveDia: diaAtivo,
-                  ordemData: ordDia,
-                  movimentos: [],
-                  errosAuto: []
-                };
-              }
-            });
-          });
-        }
-      
-    // Sinaliza lançamentos presentes no Extrato do Banco que NÃO estão no Viman
-    if (chkDivBancoViman && extratosBancos.length > 0) {
-      extratosBancos.forEach(function (ex) {
-        if (ex.casado || !ex.valor || !ex.chaveDia) return;
-        var arqAlvo = estadoContabil.arquivosViman.find(function (a) {
-          return !ex.empresa || empresasEquivalentesFront(ex.empresa, a.empresa);
-        });
-        if (!arqAlvo) return;
-
-        var diasVimanEmp = diasPorEmpresa[arqAlvo.empresa] || {};
-        if (Object.keys(diasVimanEmp).length > 0 && diasVimanEmp[ex.chaveDia] === undefined) return;
-
-        var contaAlvo = estadoContabil.contasPlanilha.find(function (c) {
-          return empresasEquivalentesFront(c.empresa, arqAlvo.empresa) &&
-            _extratoBancoCombinaComConta(ex, arqAlvo.empresa, c, c.banco);
-        }) || null;
-
-        var bViman = !contaAlvo ? (arqAlvo.bancosUnicos || []).find(function (b) {
-          return _extratoBancoCombinaComConta(ex, arqAlvo.empresa, null, b.nomeBanco);
-        }) : null;
-
-        var codV = contaAlvo ? contaAlvo.codigoViman : (bViman ? bViman.codigo : "");
-        if (!codV) return;
-
-        var chBloco = arqAlvo.empresa + "::" + codV + "::" + ex.chaveDia;
-        if (!mapaBlocos[chBloco]) {
-          mapaBlocos[chBloco] = {
-            chaveBloco: chBloco,
-            empresa: contaAlvo ? contaAlvo.empresa : arqAlvo.empresa,
-            linhaPlanilha: contaAlvo ? contaAlvo.linhaPlanilha : null,
-            tipoConta: contaAlvo ? contaAlvo.tipo : "",
-            bancoPlanilha: contaAlvo ? contaAlvo.banco : (bViman ? bViman.nomeBanco : ex.banco),
-            nomeBancoViman: bViman ? bViman.nomeBanco : ex.banco,
-            codigoViman: codV,
-            chaveDia: ex.chaveDia,
-            ordemData: diasVimanEmp[ex.chaveDia] || 0,
-            movimentos: [],
-            errosAuto: []
-          };
-        }
-        var msgFalta = "FALTA NO VIMAN: " + resumirFaturaOuHistoricoParaComentario(ex);
-        if (mapaBlocos[chBloco].errosAuto.indexOf(msgFalta) === -1) {
-          mapaBlocos[chBloco].errosAuto.push(msgFalta);
-        }
       });
     }
-      
-      var listaFinal = Object.keys(mapaBlocos).map(function (k) {
-        var b = mapaBlocos[k];
-        var ov = estadoContabil.overridesManuais[b.chaveBloco];
-        var statusCalc = b.errosAuto.length > 0 ? "EXEC" : "OK";
-        var comentarioCalc = b.errosAuto.join("\n");
+  });
 
-        b.status = (ov && ov.status) ? ov.status : statusCalc;
-        b.comentario = (ov && ov.comentario !== undefined) ? ov.comentario : (b.status === "EXEC" ? comentarioCalc : "");
-        return b;
-      }).filter(function (b) {
-        var ehAplic = normalizarTextoSimples(b.tipoConta).includes("APLIC");
-        if (ehAplic && b.status === "OK" && !estadoContabil.overridesManuais[b.chaveBloco]) {
-          return false;
-        }
-        return true;
+  // Sinaliza lançamentos presentes no Extrato do Banco que NÃO estão no Viman
+  if (chkDivBancoViman && extratosBancos.length > 0) {
+    extratosBancos.forEach(function (ex) {
+      if (ex.casado || !ex.valor || !ex.chaveDia) return;
+      var arqAlvo = estadoContabil.arquivosViman.find(function (a) {
+        return !ex.empresa || empresasEquivalentesFront(ex.empresa, a.empresa);
       });
+      if (!arqAlvo) return;
 
-      listaFinal.sort(function (a, b) {
-        if (a.empresa !== b.empresa) return a.empresa.localeCompare(b.empresa);
-        if (a.ordemData !== b.ordemData) return a.ordemData - b.ordemData;
-        return Number(a.codigoViman || 0) - Number(b.codigoViman || 0);
-      });
+      var diasVimanEmp = diasPorEmpresa[arqAlvo.empresa] || {};
+      if (Object.keys(diasVimanEmp).length > 0 && diasVimanEmp[ex.chaveDia] === undefined) return;
 
-      estadoContabil.blocosConferencia = listaFinal;
-      atualizarFiltrosSelectContabil();
-      atualizarMetricasContabil();
-      renderizarTabelaConferenciaViman();
+      var contaAlvo = estadoContabil.contasPlanilha.find(function (c) {
+        return empresasEquivalentesFront(c.empresa, arqAlvo.empresa) &&
+          _extratoBancoCombinaComConta(ex, arqAlvo.empresa, c, c.banco);
+      }) || null;
+
+      var bViman = !contaAlvo ? (arqAlvo.bancosUnicos || []).find(function (b) {
+        return _extratoBancoCombinaComConta(ex, arqAlvo.empresa, null, b.nomeBanco);
+      }) : null;
+
+      var codV = contaAlvo ? contaAlvo.codigoViman : (bViman ? bViman.codigo : "");
+      if (!codV) return;
+
+      var chBloco = arqAlvo.empresa + "::" + codV + "::" + ex.chaveDia;
+      if (!mapaBlocos[chBloco]) {
+        mapaBlocos[chBloco] = {
+          chaveBloco: chBloco,
+          empresa: contaAlvo ? contaAlvo.empresa : arqAlvo.empresa,
+          linhaPlanilha: contaAlvo ? contaAlvo.linhaPlanilha : null,
+          tipoConta: contaAlvo ? contaAlvo.tipo : "",
+          bancoPlanilha: contaAlvo ? contaAlvo.banco : (bViman ? bViman.nomeBanco : ex.banco),
+          nomeBancoViman: bViman ? bViman.nomeBanco : ex.banco,
+          codigoViman: codV,
+          chaveDia: ex.chaveDia,
+          ordemData: diasVimanEmp[ex.chaveDia] || 0,
+          movimentos: [],
+          errosAuto: []
+        };
+      }
+      var msgFalta = "FALTA NO VIMAN: " + resumirFaturaOuHistoricoParaComentario(ex);
+      if (mapaBlocos[chBloco].errosAuto.indexOf(msgFalta) === -1) {
+        mapaBlocos[chBloco].errosAuto.push(msgFalta);
+      }
+    });
+  }
+
+  var listaFinal = Object.keys(mapaBlocos).map(function (k) {
+    var b = mapaBlocos[k];
+    var ov = estadoContabil.overridesManuais[b.chaveBloco];
+    var statusCalc = b.errosAuto.length > 0 ? "EXEC" : "OK";
+    var comentarioCalc = b.errosAuto.join("\n");
+
+    b.status = (ov && ov.status) ? ov.status : statusCalc;
+    b.comentario = (ov && ov.comentario !== undefined) ? ov.comentario : (b.status === "EXEC" ? comentarioCalc : "");
+    return b;
+  }).filter(function (b) {
+    var ehAplic = normalizarTextoSimples(b.tipoConta).includes("APLIC");
+    if (ehAplic && b.status === "OK" && !estadoContabil.overridesManuais[b.chaveBloco]) {
+      return false;
     }
+    return true;
+  });
+
+  listaFinal.sort(function (a, b) {
+    if (a.empresa !== b.empresa) return a.empresa.localeCompare(b.empresa);
+    if (a.ordemData !== b.ordemData) return a.ordemData - b.ordemData;
+    return Number(a.codigoViman || 0) - Number(b.codigoViman || 0);
+  });
+
+  estadoContabil.blocosConferencia = listaFinal;
+  atualizarFiltrosSelectContabil();
+  atualizarMetricasContabil();
+  renderizarTabelaConferenciaViman();
+}
 
     function atualizarFiltrosSelectContabil() {
       var selEmp = document.getElementById("filtroEmpresaContabil");
