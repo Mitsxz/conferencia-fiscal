@@ -9987,30 +9987,27 @@ function renderizarBadgeStatusConferencia(r) {
 
     var BANCOS_CONHECIDOS_EXTRATO = ["ITAU", "BRADESCO", "SANTANDER", "SICOOB", "SICREDI", "BB", "BRASIL", "CAIXA", "CEF", "ABC", "C6", "DAYCOVAL", "UNIPRIME", "INTER", "SAFRA", "BTG", "NUBANK", "SOFISA", "BS2"];
 
-    // Aceita "EMPRESA - BANCO - CONTA.pdf" e "EMPRESA_NOME_BANCO_CONTA.pdf"
+    // Aceita: "EMPRESA - BANCO - CONTA.pdf", "EMPRESA - BANCO 0051968-5.pdf", "EMPRESA- BANCO C6 VINCULADA.pdf",
+    // "ALPINE MEDICAL, ITAU, 0099748-8.pdf" e "ALPINE_MEDICAL_ITAU_0099748-8.pdf"
     function parseMetaNomeExtratoBanco(nomeArq) {
       var limpo = String(nomeArq || "").replace(/\.[^.]+$/, "").trim();
-      var partes = limpo.split(/\s+-\s+/).map(function (p) { return p.trim(); }).filter(Boolean);
-      if (partes.length >= 2) {
-        return {
-          empresa: partes[0].toUpperCase(),
-          banco: partes[1].toUpperCase(),
-          conta: partes.length >= 3 ? partes.slice(2).join(" - ").trim() : ""
-        };
-      }
-      var toks = limpo.split(/[_\s]+/).filter(Boolean);
-      var idxBanco = -1;
+      var empresa = "", resto = limpo;
+      var mHifen = limpo.match(/^(.*?)\s*-\s+(.*)$|^(.*?)\s+-\s*(.*)$/);
+      if (mHifen) { empresa = mHifen[1] !== undefined ? mHifen[1] : mHifen[3]; resto = mHifen[2] !== undefined ? mHifen[2] : mHifen[4]; }
+      else if (limpo.indexOf(",") !== -1) { empresa = limpo.split(",")[0]; resto = limpo.split(",").slice(1).join(" "); }
+      var toks = resto.split(/[_\s,]+|\s+-\s+/).filter(Boolean);
+      var banco = "", idxBanco = -1;
       for (var i = 0; i < toks.length; i++) {
-        if (BANCOS_CONHECIDOS_EXTRATO.indexOf(normalizarTextoSimples(toks[i])) !== -1) { idxBanco = i; break; }
+        var tn = normalizarTextoSimples(toks[i]);
+        if (BANCOS_CONHECIDOS_EXTRATO.indexOf(tn) !== -1) { banco = tn; idxBanco = i; break; }
       }
       var conta = "";
       for (var k = toks.length - 1; k >= 0; k--) {
         if (/^\d[\d.\-]*[\dXx]$/.test(toks[k]) && toks[k].replace(/\D/g, "").length >= 5) { conta = toks[k]; break; }
       }
-      var banco = idxBanco !== -1 ? normalizarTextoSimples(toks[idxBanco]) : "";
+      if (!empresa) empresa = idxBanco > 0 ? toks.slice(0, idxBanco).join(" ") : detectarEmpresaExtratoViman(nomeArq, []);
       if (banco === "BRASIL") banco = "BB";
-      var empresa = idxBanco > 0 ? toks.slice(0, idxBanco).join(" ") : detectarEmpresaExtratoViman(nomeArq, []);
-      return { empresa: String(empresa || "").toUpperCase(), banco: banco, conta: conta };
+      return { empresa: String(empresa || "").trim().toUpperCase(), banco: banco, conta: conta };
     }
 
     function parseMovimentosDeTextoExtratoBanco(textoBruto, meta) {
@@ -10906,32 +10903,66 @@ function renderizarBadgeStatusConferencia(r) {
       return String(c || "").replace(/\D/g, "").replace(/^0+/, "");
     }
 
+    // Só contas de MOVIMENTO e VINCULADAS entram na conciliação (APLIC., CAPIT., adiantamentos etc. ficam de fora)
+    function _ehContaMovOuVinc(c) {
+      var t = normalizarTextoSimples(c && c.tipo);
+      return t.indexOf("MOV") === 0 || t.indexOf("VINC") === 0;
+    }
+
+    function _tipoContaPlanilha(c) {
+      return normalizarTextoSimples(c && c.tipo).indexOf("VINC") === 0 ? "VINC" : "MOV";
+    }
+
     function vincularExtratoAContaViman(ext, arqViman, contasPlanilha) {
       var empresa = arqViman.empresa;
       var contaExt = _digitosConta(ext.conta);
       var bancoExt = _nomeBancoComparavel(ext.banco);
-      var contasEmp = (contasPlanilha || []).filter(function (c) { return empresasEquivalentesFront(c.empresa, empresa) && c.codigoViman; });
+      var nomeNorm = normalizarTextoSimples(ext.nomeArquivo);
+      var dicaTipo = /\bVINC(ULADA|ULADO)?\b/.test(nomeNorm) ? "VINC" : "";
+      var contasEmp = (contasPlanilha || []).filter(function (c) {
+        return empresasEquivalentesFront(c.empresa, empresa) && c.codigoViman && _ehContaMovOuVinc(c);
+      });
 
-      // 1. Nº da conta na planilha de marcação
+      if (!ext.movimentos.length && !Object.keys(ext.saldosDia || {}).length && !ext.saldoAtual) {
+        return { codigo: "", motivo: "não consegui ler nenhum lançamento nem saldo neste PDF (layout diferente?): me mande este PDF para ajustar o leitor" };
+      }
+
+      // 1. Nº da conta (nome do arquivo ou cabeçalho do PDF) × coluna CONTA da planilha (só MOV./VINC.)
       if (contaExt.length >= 4) {
         var porConta = contasEmp.filter(function (c) {
           var dc = _digitosConta(c.conta);
           if (dc.length < 4) return false;
           return dc === contaExt || dc.slice(0, -1) === contaExt || contaExt.slice(0, -1) === dc;
         });
-        if (porConta.length === 1) return { codigo: porConta[0].codigoViman, motivo: "nº da conta " + ext.conta + " (planilha de marcação)" };
-        if (porConta.length > 1) return { codigo: "", motivo: "o nº da conta " + ext.conta + " aparece em mais de uma linha da planilha" };
+        if (porConta.length > 1 && dicaTipo) porConta = porConta.filter(function (c) { return _tipoContaPlanilha(c) === dicaTipo; });
+        if (porConta.length === 1) return { codigo: porConta[0].codigoViman, motivo: "nº da conta " + ext.conta + " (planilha de marcação, " + porConta[0].tipo + ")" };
+        if (porConta.length > 1) return { codigo: "", motivo: "o nº da conta " + ext.conta + " aparece em mais de uma linha MOV./VINC. da planilha (cód. " + porConta.map(function (c) { return c.codigoViman; }).join(", ") + ")" };
       }
-      // 2. Nome EXATO do banco no Viman (ITAU ≠ ITAU VINC)
+
+      // 2. Nome do banco: Viman e planilha (ITAU ≠ ITAU VINC). Se houver 2 contas do mesmo banco,
+      //    decide pelo tipo: arquivo com "VINCULADA" no nome → VINC.; senão → MOV.
       if (bancoExt) {
         var bancos = arqViman.bancosUnicos || [];
-        var exatos = bancos.filter(function (b) { return _nomeBancoComparavel(b.nomeBanco) === bancoExt; });
-        if (exatos.length === 1) return { codigo: exatos[0].codigo, motivo: "nome do banco \"" + ext.banco + "\" no Viman" };
-        if (exatos.length > 1) return { codigo: "", motivo: "há " + exatos.length + " contas \"" + ext.banco + "\" no Viman (cód. " + exatos.map(function (b) { return b.codigo; }).join(", ") + "): preencha o nº da conta na planilha de marcação" };
-        var plan = contasEmp.filter(function (c) { return _nomeBancoComparavel(c.banco) === bancoExt; });
-        if (plan.length === 1) return { codigo: plan[0].codigoViman, motivo: "nome do banco na planilha de marcação" };
+        var exatos = bancos.filter(function (b) { return _nomeBancoComparavel(b.nomeBanco) === bancoExt; }).map(function (b) { return b.codigo; });
+        var planMesmoBanco = contasEmp.filter(function (c) {
+          return _nomeBancoComparavel(c.banco) === bancoExt || exatos.indexOf(c.codigoViman) !== -1;
+        });
+        if (contasEmp.length) {
+          if (planMesmoBanco.length === 1) return { codigo: planMesmoBanco[0].codigoViman, motivo: "banco \"" + ext.banco + "\" (única conta MOV./VINC. desse banco na planilha)" };
+          if (planMesmoBanco.length > 1) {
+            var tipoAlvo = dicaTipo || "MOV";
+            var doTipo = planMesmoBanco.filter(function (c) { return _tipoContaPlanilha(c) === tipoAlvo; });
+            if (doTipo.length === 1) {
+              return { codigo: doTipo[0].codigoViman, motivo: "banco \"" + ext.banco + "\" + conta " + tipoAlvo + "." + (dicaTipo ? " (\"VINCULADA\" no nome do arquivo)" : " (o nome do arquivo não diz VINCULADA)") };
+            }
+            return { codigo: "", motivo: "há " + planMesmoBanco.length + " contas " + tipoAlvo + ". do banco \"" + ext.banco + "\" na planilha (cód. " + planMesmoBanco.map(function (c) { return c.codigoViman; }).join(", ") + "): coloque o nº da conta no nome do arquivo" };
+          }
+        } else {
+          if (exatos.length === 1) return { codigo: exatos[0], motivo: "nome do banco \"" + ext.banco + "\" no Viman" };
+          if (exatos.length > 1) return { codigo: "", motivo: "há " + exatos.length + " contas \"" + ext.banco + "\" no Viman (cód. " + exatos.join(", ") + "): sincronize a planilha de marcação" };
+        }
       }
-      return { codigo: "", motivo: "não foi possível saber de qual conta do Viman é este extrato (banco \"" + (ext.banco || "?") + "\", conta \"" + (ext.conta || "?") + "\")" };
+      return { codigo: "", motivo: "não achei a conta " + (ext.conta || "?") + " do banco " + (ext.banco || "?") + " nas linhas MOV./VINC. da planilha" };
     }
 
     // ------------------------------------------------------------ CASAMENTO ----
@@ -11123,16 +11154,19 @@ function renderizarBadgeStatusConferencia(r) {
           });
         }
 
-        // Contas a conferir
-        var codigos = {};
-        movs.forEach(function (m) { codigos[m.codigo] = true; });
-        Object.keys(extPorCodigo).forEach(function (c) { codigos[c] = true; });
-        if (op.contasSemMov) {
-          var contasEmp = contasPlanilha.length
-            ? contasPlanilha.filter(function (c) { return empresasEquivalentesFront(c.empresa, arq.empresa) && c.codigoViman && !normalizarTextoSimples(c.tipo).includes("APLIC"); })
-            : [];
-          contasEmp.forEach(function (c) { codigos[c.codigoViman] = true; });
+        // Contas a conferir: só MOV. e VINC. da planilha (se a planilha estiver sincronizada)
+        var contasMovVinc = contasPlanilha.filter(function (c) {
+          return empresasEquivalentesFront(c.empresa, arq.empresa) && c.codigoViman && _ehContaMovOuVinc(c);
+        });
+        var permitidos = null;
+        if (contasMovVinc.length) {
+          permitidos = {};
+          contasMovVinc.forEach(function (c) { permitidos[c.codigoViman] = true; });
         }
+        var codigos = {};
+        movs.forEach(function (m) { if (!permitidos || permitidos[m.codigo]) codigos[m.codigo] = true; });
+        Object.keys(extPorCodigo).forEach(function (c) { codigos[c] = true; });
+        if (op.contasSemMov) contasMovVinc.forEach(function (c) { codigos[c.codigoViman] = true; });
 
         Object.keys(codigos).forEach(function (cod) {
           var V = movs.filter(function (m) { return m.codigo === cod; });
