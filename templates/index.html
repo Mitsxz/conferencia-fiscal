@@ -11074,18 +11074,22 @@ function renderizarBadgeStatusConferencia(r) {
 
     function ehLancamentoPendenteViman(exItem, empAtual) {
       var txt = normalizarTextoSimples((exItem.descricao || "") + " " + (exItem.banco || ""));
-      // 1. Outra empresa do grupo na operação (ex.: RECEBIMENTO RENOVA, TED ALPINE)
+
+      // 1. Outra empresa do grupo na contraparte/descrição (ex.: RECEBIMENTO RENOVA, TED ALPINE)
       var temOutraEmpresaGrupo = empresasGrupoLista.some(function (empG) {
         if (empAtual && empresasEquivalentesFront(empG, empAtual)) return false;
         return new RegExp("(^| )" + empG + "( |$)").test(txt);
       });
       if (temOutraEmpresaGrupo) return true;
 
-      // 2. Impostos / tributos / encargos bancários que vocês fazem (ex.: IOF)
-      if (/\b(IOF|IRRF|PIS|COFINS|CSLL|ISS|INSS|FGTS|TARIFA|IOF)\b/.test(txt)) return true;
+      // 2. Impostos / tributos que vocês fazem (ex.: IOF, IRRF, PIS, COFINS, CSLL, ISS, INSS, FGTS)
+      if (/\b(IOF|IRRF|PIS|COFINS|CSLL|ISS|INSS|FGTS)\b/.test(txt)) return true;
 
-      // 3. Transferências entre contas (ex.: TED RECEBIDA, TRANSF ENTRE CONTAS)
-      if (/\b(TED|DOC|TRANSF|TRANSFERENCIA)\b/.test(txt)) return true;
+      // 3. Transferência entre contas próprias / do grupo (ex.: TRANSF ENTRE CONTAS ou TED/DOC citando empresa/banco)
+      if (/\b(TRANSF|TRANSFERENCIA)\b/.test(txt) && txt.includes("CONTA")) return true;
+      if (/\b(TED|DOC)\b/.test(txt) && empresasGrupoLista.some(function (empG) {
+        return new RegExp("(^| )" + empG + "( |$)").test(txt);
+      })) return true;
 
       return false;
     }
@@ -11093,16 +11097,20 @@ function renderizarBadgeStatusConferencia(r) {
     extratosBancos.forEach(function (ex) {
       if (ex.casado || !ex.valor || !ex.chaveDia) return;
 
+      // Exige que exista extrato do Viman carregado para a empresa desse lançamento
       var arqAlvo = null;
       if (ex.empresa) {
         arqAlvo = estadoContabil.arquivosViman.find(function (a) {
           return empresasEquivalentesFront(ex.empresa, a.empresa);
         }) || null;
-      }
-      if (!arqAlvo && estadoContabil.arquivosViman.length > 0) {
+      } else if (estadoContabil.arquivosViman.length === 1) {
         arqAlvo = estadoContabil.arquivosViman[0];
       }
       if (!arqAlvo) return;
+
+      // Só aponta falta no Viman para dias que realmente existem no extrato do Viman carregado
+      var diasVimanEmp = diasPorEmpresa[arqAlvo.empresa] || {};
+      if (diasVimanEmp[ex.chaveDia] === undefined) return;
 
       var contaAlvo = estadoContabil.contasPlanilha.find(function (c) {
         return empresasEquivalentesFront(c.empresa, arqAlvo.empresa) &&
@@ -11113,29 +11121,8 @@ function renderizarBadgeStatusConferencia(r) {
         return _extratoBancoCombinaComConta(ex, arqAlvo.empresa, null, b.nomeBanco);
       }) : null;
 
-      // Se ainda não achou conta específica, usa a primeira conta MOV. da empresa no Viman ou planilha
-      if (!contaAlvo && !bViman) {
-        var contaEmpQualquer = estadoContabil.contasPlanilha.find(function (c) {
-          return empresasEquivalentesFront(c.empresa, arqAlvo.empresa) &&
-            !normalizarTextoSimples(c.tipo).includes("APLIC") &&
-            Boolean(c.codigoViman);
-        });
-        if (contaEmpQualquer) {
-          contaAlvo = contaEmpQualquer;
-        } else if (arqAlvo.bancosUnicos && arqAlvo.bancosUnicos.length > 0) {
-          bViman = arqAlvo.bancosUnicos[0];
-        }
-      }
-
       var codV = contaAlvo ? contaAlvo.codigoViman : (bViman ? bViman.codigo : "");
       if (!codV) return;
-
-      var diasVimanEmp = diasPorEmpresa[arqAlvo.empresa] || {};
-      var ordDiaFalta = diasVimanEmp[ex.chaveDia];
-      if (!ordDiaFalta) {
-        var ptF = ex.chaveDia.split("/");
-        ordDiaFalta = 20260000 + Number(ptF[1] || 0) * 100 + Number(ptF[0] || 0);
-      }
 
       var chBloco = arqAlvo.empresa + "::" + codV + "::" + ex.chaveDia;
       if (!mapaBlocos[chBloco]) {
@@ -11148,7 +11135,7 @@ function renderizarBadgeStatusConferencia(r) {
           nomeBancoViman: bViman ? bViman.nomeBanco : ex.banco,
           codigoViman: codV,
           chaveDia: ex.chaveDia,
-          ordemData: ordDiaFalta,
+          ordemData: diasVimanEmp[ex.chaveDia] || 0,
           movimentos: [],
           errosAuto: [],
           pendenciasViman: []
