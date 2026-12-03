@@ -11524,9 +11524,6 @@ function renderizarBadgeStatusConferencia(r) {
               ? '<span class="text-amber-700">extrato sem saldo diário: leitura não conferida</span>'
               : (nErr ? '<span class="text-rose-700 font-semibold">⚠️ leitura não fecha com o saldo do banco em ' + nErr + ' dia(s)</span>'
                       : '<span class="text-emerald-700 font-semibold">leitura conferida com o saldo do banco ✓</span>'));
-          ? '<span class="text-amber-700">extrato sem saldo diário: leitura não conferida</span>'
-          : (nErr ? '<span class="text-rose-700 font-semibold">⚠️ leitura não fecha com o saldo do banco em ' + nErr + ' dia(s)</span>'
-                  : '<span class="text-emerald-700 font-semibold">leitura conferida com o saldo do banco ✓</span>');
         return '<div>✓ <strong>' + escapeHtml(x.nomeArquivo) + '</strong> → ' + escapeHtml(x.empresa) + ' • Cód. ' + escapeHtml(x.codigoViman) + ' ' +
           escapeHtml(x.nomeBancoViman || "") + ' <span class="text-slate-500">(pelo ' + escapeHtml(x.motivo) + ')</span> • ' +
           x.qtdLancamentos + ' lançamento(s) • ' + txtLeit + '</div>';
