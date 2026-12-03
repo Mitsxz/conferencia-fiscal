@@ -11275,6 +11275,7 @@ function renderizarBadgeStatusConferencia(r) {
             nomeArquivo: e.nomeArquivo, empresa: arq.empresa, codigoViman: vinc.codigo,
             nomeBancoViman: vinc.codigo ? (nomeBancoPorCod[vinc.codigo] || "") : "",
             motivo: vinc.motivo, qtdLancamentos: e.movimentos.length,
+            semMovimentoOk: !!e.extratoSemMovimentoOk,
             leitura: e.verificacaoSaldo, cobre: [e.ordemIni, e.ordemFim]
           };
           vinculos.push(info);
@@ -11323,9 +11324,11 @@ function renderizarBadgeStatusConferencia(r) {
           Object.keys(diasPeriodo).forEach(function (o) { if (V.some(function (m) { return String(m.ordemData) === o; }) || op.contasSemMov) ordensDaConta[o] = diasPeriodo[o]; });
           B.forEach(function (m) { ordensDaConta[m.ordemData] = m.chaveDia; });
 
-          // dias cobertos pelo extrato do banco
+          // dias cobertos pelo extrato do banco (inclui extrato lido com sucesso sem lançamentos)
           function cobertoPeloExtrato(o) {
-            return !!ext && ext.ordemIni !== null && Number(o) >= ext.ordemIni && Number(o) <= ext.ordemFim;
+            if (!ext) return false;
+            if (ext.extratoSemMovimentoOk) return true;
+            return ext.ordemIni !== null && Number(o) >= ext.ordemIni && Number(o) <= ext.ordemFim;
           }
 
           Object.keys(ordensDaConta).forEach(function (o) {
@@ -11515,7 +11518,12 @@ function renderizarBadgeStatusConferencia(r) {
         }
         var leit = x.leitura || {};
         var nErr = Object.keys(leit.diasComErro || {}).length;
-        var txtLeit = !leit.temSaldos
+        var txtLeit = x.semMovimentoOk
+          ? '<span class="text-emerald-700 font-semibold">sem lançamentos no extrato (OK) ✓</span>'
+          : (!leit.temSaldos
+              ? '<span class="text-amber-700">extrato sem saldo diário: leitura não conferida</span>'
+              : (nErr ? '<span class="text-rose-700 font-semibold">⚠️ leitura não fecha com o saldo do banco em ' + nErr + ' dia(s)</span>'
+                      : '<span class="text-emerald-700 font-semibold">leitura conferida com o saldo do banco ✓</span>'));
           ? '<span class="text-amber-700">extrato sem saldo diário: leitura não conferida</span>'
           : (nErr ? '<span class="text-rose-700 font-semibold">⚠️ leitura não fecha com o saldo do banco em ' + nErr + ' dia(s)</span>'
                   : '<span class="text-emerald-700 font-semibold">leitura conferida com o saldo do banco ✓</span>');
