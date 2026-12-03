@@ -10251,7 +10251,7 @@ function renderizarBadgeStatusConferencia(r) {
               ? paginas.map(function (p) { return typeof p === "string" ? p : (p && p.texto ? p.texto : ""); }).join(" ").trim()
               : String(paginas || "").trim();
 
-            if (textoExtraido.length < 30 || !ext.movimentos || ext.movimentos.length === 0) {
+            if (!ext.movimentos || ext.movimentos.length === 0) {
               if (fontesBox) {
                 fontesBox.innerHTML =
                   '🤖 Lendo PDF em imagem via Gemini (' + (i + 1) + '/' + arquivosRecebidos.length + '): <strong>' +
