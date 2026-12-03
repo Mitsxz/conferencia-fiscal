@@ -10471,8 +10471,9 @@ function renderizarBadgeStatusConferencia(r) {
       { grupo: true },
       { re: /^TAR/, resp: "NOS", motivo: "Tarifa" },
       { re: /\bIOF\b/, resp: "NOS", motivo: "Tarifa (IOF)" },
-      { re: /\bJUROS LIMITE\b/, resp: "NOS", motivo: "Tarifa (juros limite da conta)" },
+      { re: /\bJUROS (LIMITE|CHEQUE)\b/, resp: "NOS", motivo: "Tarifa (juros limite / cheque especial)" },
       { re: /\bTEG EX GAR\b/, resp: "NOS", motivo: "Transferência entre contas (mesmo banco e empresa)" },
+      { re: /\bTRANSF(ERENCIA)? ENTRE (C C|CC|CONTAS)\b|\bMESMA TIT(ULARIDADE)?\b/, resp: "NOS", motivo: "Transferência entre contas da própria empresa" },
       { re: /\bINT RESGATE\b|\bRESG\b|\bRESGATE\b/, resp: "NOS", motivo: "Resgate" },
       { re: /\bAPLIC\b|\bAPLICACAO\b/, resp: "NOS", motivo: "Aplicação" },
       { re: /\bSISPAG SALARIOS?\b/, resp: "FINANCEIRO", motivo: "Salários" },
@@ -10686,14 +10687,9 @@ function renderizarBadgeStatusConferencia(r) {
           if (/^SALDO\b/.test(normSemValor) || /^S A L D O\b/.test(normSemValor)) {
             var vSaldo = valores.length ? valores[valores.length - 1].v : null;
             var dSaldo = info || dataAtual;
-            if (vSaldo !== null && dSaldo) {
-              var ordS = _ordemDeData(dSaldo.dd, dSaldo.mm, dSaldo.aaaa);
-              if (/SALDO EM CONTA|SALDO ATUAL|SALDO DISPONIVEL ATUAL/.test(normSemValor) && !/DIA/.test(normSemValor)) {
-                res.saldoAtual = { ordem: ordS, valor: vSaldo };
-              } else if (/ANTERIOR|DIA|FINAL|DO DIA/.test(normSemValor)) {
-                res.saldosDia[ordS] = vSaldo;
-              }
-            }
+            if (vSaldo !== null && dSaldo) { _registrarLinhaSaldo(res, normSemValor, _ordemDeData(dSaldo.dd, dSaldo.mm, dSaldo.aaaa), vSaldo); return; }
+            // "Saldo do dia" sem valor na mesma linha: é a descrição do valor da linha de cima/baixo
+            if (!info && valores.length === 0) { contsPg.push(ln); return; }
             return;
           }
 
@@ -10766,11 +10762,17 @@ function renderizarBadgeStatusConferencia(r) {
               if (RE_DINHEIRO_TOKEN.test(t.t)) return;
               var mCn = t.t.match(/^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/);
               if (mCn) { cnpjs.push(t.t.replace(/\D/g, "")); return; }
+              if (/^\d{14}$/.test(t.t) && _raizEhDoGrupoOuPropria(t.t.substring(0, 8), res.cnpjTitular)) cnpjs.push(t.t);
               if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(t.t)) return;
               if (cab && cab.razaoX !== null && t.x >= cab.razaoX - 3 && (cab.cnpjX === null || t.x < cab.cnpjX - 3)) razao.push(t.t);
               else hist.push(t.t);
             });
           });
+          var histNormE = normalizarTextoSimples(hist.join(" ") + " " + razao.join(" "));
+          if (/^(SALDO|S A L D O)\b/.test(histNormE)) {
+            _registrarLinhaSaldo(res, histNormE, a.ordem, a.valor);
+            return;
+          }
           seq++;
           res.movimentos.push({
             uid: (nomeArquivo || "EXTRATO") + "_B" + seq,
@@ -10787,6 +10789,7 @@ function renderizarBadgeStatusConferencia(r) {
         });
       });
 
+      _ajustarSaldoAnterior(res);
       var ordensMov = res.movimentos.map(function (m) { return m.ordemData; })
         .concat(Object.keys(res.saldosDia).map(Number));
       if (ordensMov.length) {
@@ -10797,9 +10800,93 @@ function renderizarBadgeStatusConferencia(r) {
       return res;
     }
 
+    function _raizEhDoGrupoOuPropria(raiz, cnpjTitular) {
+      if (cnpjTitular && String(cnpjTitular).substring(0, 8) === raiz) return true;
+      return CONCILIACAO_CFG.GRUPO.some(function (g) { return g.raiz && g.raiz === raiz; });
+    }
+
+    // Converte o JSON lido pela IA (PDF em imagem) para o mesmo formato do leitor de PDF
+    function _extratoDeLeituraIa(nomeArq, meta, j) {
+      j = j || {};
+      function dt(d) {
+        var m = String(d || "").match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+        if (!m) return null;
+        var aaaa = m[3] ? (m[3].length === 2 ? "20" + m[3] : m[3]) : String(new Date().getFullYear());
+        var dd = ("0" + m[1]).slice(-2), mm = ("0" + m[2]).slice(-2);
+        return { o: _ordemDeData(dd, mm, aaaa), ch: dd + "/" + mm, dc: dd + "/" + mm + "/" + aaaa };
+      }
+      function num(v) { var n = typeof v === "number" ? v : parseFloat(String(v || "").replace(/[^\d.\-]/g, "")); return isFinite(n) ? Math.round(n * 100) / 100 : null; }
+      var res = {
+        nomeArquivo: nomeArq, empresa: meta.empresa, banco: meta.banco || normalizarTextoSimples(j.banco || ""),
+        conta: meta.conta || String(j.conta || ""), agencia: String(j.agencia || ""),
+        cnpjTitular: String(j.cnpj_titular || "").replace(/\D/g, ""),
+        movimentos: [], saldosDia: {}, saldoAtual: null, ordemIni: null, ordemFim: null,
+        avisosLeitura: ["PDF em imagem: lido pela IA"], lidoPorIa: true, leituraV2: true
+      };
+      (Array.isArray(j.lancamentos) ? j.lancamentos : []).forEach(function (l, i) {
+        var d = dt(l.data), v = num(l.valor);
+        if (!d || v === null || v === 0) return;
+        var hist = String(l.historico || "").replace(/\s+/g, " ").trim();
+        if (/^(SALDO|S A L D O)\b/.test(normalizarTextoSimples(hist))) return;
+        var cnpjs = [];
+        var cj = String(l.cnpj || "").replace(/\D/g, "");
+        if (cj.length === 14) cnpjs.push(cj);
+        (hist.match(/\b\d{14}\b/g) || []).forEach(function (c) { if (_raizEhDoGrupoOuPropria(c.substring(0, 8), res.cnpjTitular)) cnpjs.push(c); });
+        res.movimentos.push({
+          uid: nomeArq + "_IA" + (i + 1), linhaArquivo: i + 1, chaveDia: d.ch, dataCompleta: d.dc, ordemData: d.o,
+          valor: v, historico: hist, contraparte: String(l.contraparte || "").replace(/\s+/g, " ").trim(),
+          cnpjs: cnpjs, temColunaRazao: !!l.contraparte
+        });
+      });
+      var sa = j.saldo_anterior && dt(j.saldo_anterior.data);
+      if (sa && num(j.saldo_anterior.valor) !== null) res.saldoAnterior = { ordem: sa.o, valor: num(j.saldo_anterior.valor) };
+      (Array.isArray(j.saldos_dia) ? j.saldos_dia : []).forEach(function (x) { var d = dt(x.data), v = num(x.valor); if (d && v !== null) res.saldosDia[d.o] = v; });
+      var sf = j.saldo_final && dt(j.saldo_final.data);
+      if (sf && num(j.saldo_final.valor) !== null && res.saldosDia[sf.o] === undefined) res.saldosDia[sf.o] = num(j.saldo_final.valor);
+      _ajustarSaldoAnterior(res);
+      var pi = dt(j.periodo_inicio), pf = dt(j.periodo_fim);
+      var ords = res.movimentos.map(function (m) { return m.ordemData; }).concat(Object.keys(res.saldosDia).map(Number));
+      res.ordemIni = pi ? pi.o : (ords.length ? Math.min.apply(null, ords) : null);
+      res.ordemFim = pf ? pf.o : (ords.length ? Math.max.apply(null, ords) : null);
+      res.verificacaoSaldo = verificarLeituraPeloSaldo(res);
+      return res;
+    }
+
+    function _registrarLinhaSaldo(res, textoNorm, ordem, valor) {
+      if (/BLOQUEAD|APLICAD|INVEST|LIMITE|VINCULADO|RDC/.test(textoNorm)) return; // não é o saldo da conta corrente
+      if (/ANTERIOR|INICIAL/.test(textoNorm)) {
+        res.saldoAnterior = { ordem: ordem, valor: valor };
+      } else if (/SALDO EM CONTA|SALDO ATUAL/.test(textoNorm) && !/DIA/.test(textoNorm)) {
+        res.saldoAtual = { ordem: ordem, valor: valor };
+      } else if (/DIA|FINAL|TOTAL|DISPONIVEL/.test(textoNorm)) {
+        res.saldosDia[ordem] = valor;
+      }
+    }
+
+    function _diaAnterior(ordem) {
+      var dt = new Date(Date.UTC(Math.floor(ordem / 10000), Math.floor((ordem % 10000) / 100) - 1, ordem % 100) - 86400000);
+      return dt.getUTCFullYear() * 10000 + (dt.getUTCMonth() + 1) * 100 + dt.getUTCDate();
+    }
+
+    // "Saldo anterior" às vezes vem com a data do 1º lançamento: vira o saldo do fim do dia anterior
+    function _ajustarSaldoAnterior(res) {
+      if (!res.saldoAnterior) return;
+      var o = res.saldoAnterior.ordem;
+      var temMovNoDiaOuAntes = res.movimentos.some(function (m) { return m.ordemData <= o; });
+      var chave = temMovNoDiaOuAntes ? _diaAnterior(Math.min.apply(null, res.movimentos.map(function (m) { return m.ordemData; }))) : o;
+      if (res.saldosDia[chave] === undefined) res.saldosDia[chave] = res.saldoAnterior.valor;
+    }
+
     // Confere: saldo(dia anterior) + lançamentos(dia) = saldo(dia). Pega erro de leitura do PDF.
     function verificarLeituraPeloSaldo(ext) {
       var dias = Object.keys(ext.saldosDia).map(Number).sort(function (a, b) { return a - b; });
+      if (ext.saldoAtual && dias.length === 1 && ext.saldoAtual.ordem > dias[dias.length - 1] && !ext.movimentos.some(function (m) { return m.ordemData > ext.saldoAtual.ordem; })) {
+        var ultimoDiaMov = ext.movimentos.length ? Math.max.apply(null, ext.movimentos.map(function (m) { return m.ordemData; })) : 0;
+        if (ultimoDiaMov <= dias[dias.length - 1]) {
+          ext.saldosDia[ext.saldoAtual.ordem] = ext.saldoAtual.valor;
+          dias.push(ext.saldoAtual.ordem);
+        }
+      }
       var somaPorDia = {};
       ext.movimentos.forEach(function (m) {
         somaPorDia[m.ordemData] = Math.round(((somaPorDia[m.ordemData] || 0) + m.valor) * 100) / 100;
@@ -11222,12 +11309,27 @@ function renderizarBadgeStatusConferencia(r) {
             addItem(bb, cl.resp, "[" + ROT[cl.resp] + " • " + cl.motivo + "] Falta no Viman: " + _rotuloMov(m));
           });
 
+          // PDF em imagem lido pela IA sem saldo para provar a leitura: não confia
+          if (ext.lidoPorIa && !(ext.verificacaoSaldo && ext.verificacaoSaldo.temSaldos)) {
+            B.forEach(function (m) {
+              addItem(bloco(arq, cod, nomeB, m.chaveDia, m.ordemData), "CONFERIR", "[CONFERIR] Extrato em imagem lido pela IA sem saldo para conferir a leitura: confira os valores no PDF");
+            });
+          }
+
           // Saldo inicial: Viman × banco no fim do dia anterior ao período
           var sIniV = arq.saldosIniciais ? arq.saldosIniciais[cod] : undefined;
           var sIniB = saldoBancoAte(ext, ordMin - 1);
+          var b0 = function () { return bloco(arq, cod, nomeB, diasPeriodo[ordMin] || V.concat(movs)[0].chaveDia, ordMin); };
           if (sIniV !== undefined && sIniB !== null && Math.abs(sIniB - Number(sIniV)) > 0.009) {
-            var b0 = bloco(arq, cod, nomeB, diasPeriodo[ordMin] || V.concat(movs)[0].chaveDia, ordMin);
-            addItem(b0, "CONFERIR", "[CONFERIR] Saldo inicial do Viman (" + _fmtSinal(sIniV) + ") diferente do saldo do banco no dia anterior (" + _fmtSinal(sIniB) + ")");
+            addItem(b0(), "CONFERIR", "[CONFERIR] Saldo inicial do Viman (" + _fmtSinal(sIniV) + ") diferente do saldo do banco no dia anterior (" + _fmtSinal(sIniB) + ")");
+          }
+          if (sIniB !== null && Math.abs(sIniB) > 0.009 && (sIniV === undefined || Math.abs(sIniB - Number(sIniV)) > 0.009)) {
+            var outrosCod = Object.keys(arq.saldosIniciais || {}).filter(function (c) {
+              return c !== cod && Math.abs(Number(arq.saldosIniciais[c]) - sIniB) <= 0.009;
+            });
+            if (outrosCod.length) {
+              addItem(b0(), "CONFERIR", "[CONFERIR] O saldo do banco no dia anterior (" + _fmtSinal(sIniB) + ") bate com o cód. " + outrosCod.join("/") + " do Viman, mas esta conta está ligada ao cód. " + cod + ": confira o código na planilha de marcação");
+            }
           }
 
           // Fechamento: (saldo final banco − saldo final Viman) = (dif. saldo inicial) + (só no banco − só no Viman)
