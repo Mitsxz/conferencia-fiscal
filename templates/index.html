@@ -10176,6 +10176,32 @@ function renderizarBadgeStatusConferencia(r) {
       renderizarExtratosBancosLocais();
       recalcularConferenciaViman();
     }
+    async function lerPdfImagemViaGeminiNoAppsScript(arq) {
+      var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
+      var emailLogado = (localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+      if (!urlAtivaContabil || !emailLogado || !arq || !arq.id) return null;
+
+      var resp = await fetch(urlAtivaContabil, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "ler_pdf_extrato_gemini",
+          email: emailLogado,
+          fileId: arq.id,
+          nomeArquivo: arq.nomeArquivo || "",
+          empresa: arq.empresa || "",
+          banco: arq.banco || "",
+          conta: arq.conta || ""
+        })
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      var json = await resp.json();
+      if (!json || json.ok === false) {
+        throw new Error(json && json.error ? json.error : "Falha na leitura via Gemini.");
+      }
+      return json;
+    }
+    
     async function baixarELerExtratosDriveParaEmpresa(empresaAlvo) {
       var emp = String(empresaAlvo || "").trim();
       var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
@@ -10219,8 +10245,36 @@ function renderizarBadgeStatusConferencia(r) {
             var meta = parseMetaNomeExtratoBanco(arq.nomeArquivo);
             meta.empresa = emp; // o servidor já filtrou os arquivos desta empresa
             var ext = lerExtratoBancarioPdf(paginas, meta, arq.nomeArquivo);
+
+            // Se o PDF for imagem/print (sem texto extraível pelo PDF.js), aciona o Gemini no Apps Script
+            var textoExtraido = Array.isArray(paginas)
+              ? paginas.map(function (p) { return typeof p === "string" ? p : (p && p.texto ? p.texto : ""); }).join(" ").trim()
+              : String(paginas || "").trim();
+
+            if (textoExtraido.length < 30 || !ext.movimentos || ext.movimentos.length === 0) {
+              if (fontesBox) {
+                fontesBox.innerHTML =
+                  '🤖 Lendo PDF em imagem via Gemini (' + (i + 1) + '/' + arquivosRecebidos.length + '): <strong>' +
+                  escapeHtml(arq.nomeArquivo) + '</strong>...';
+              }
+              try {
+                var resIa = await lerPdfImagemViaGeminiNoAppsScript(arq);
+                if (resIa && Array.isArray(resIa.movimentos) && resIa.movimentos.length > 0) {
+                  ext.movimentos = resIa.movimentos;
+                  if (!ext.conta && resIa.conta) ext.conta = resIa.conta;
+                  if (!ext.banco && resIa.banco) ext.banco = resIa.banco;
+                  if (Array.isArray(resIa.saldosDiarios) && resIa.saldosDiarios.length > 0) {
+                    ext.saldosDiarios = resIa.saldosDiarios;
+                  }
+                  ext.lidoViaGemini = true;
+                }
+              } catch (errIa) {
+                falhas.push(arq.nomeArquivo + " (Gemini: " + errIa.message + ")");
+              }
+            }
+
             ext.leituraV2 = true;
-            totalMovsLidos += ext.movimentos.length;
+            totalMovsLidos += (ext.movimentos ? ext.movimentos.length : 0);
             novosExtratos.push(ext);
           } catch (eArq) {
             falhas.push(arq.nomeArquivo + " (" + eArq.message + ")");
