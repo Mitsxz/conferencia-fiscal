@@ -10261,11 +10261,26 @@ function renderizarBadgeStatusConferencia(r) {
               try {
                 var resIa = await lerPdfImagemViaGeminiNoAppsScript(arq);
                 if (resIa && resIa.ok) {
-                  ext.movimentos = Array.isArray(resIa.movimentos) ? resIa.movimentos : [];
+                  var anoAtual = new Date().getFullYear();
+                  ext.movimentos = (Array.isArray(resIa.movimentos) ? resIa.movimentos : []).map(function (m) {
+                    var pt = String(m.chaveDia || m.data || "").split("/");
+                    var ord = pt.length >= 2 ? (anoAtual * 10000 + Number(pt[1]) * 100 + Number(pt[0])) : 0;
+                    return Object.assign({}, m, {
+                      historico: m.descricao || m.historico || "",
+                      ordemData: ord
+                    });
+                  });
                   if (!ext.conta && resIa.conta) ext.conta = resIa.conta;
                   if (!ext.banco && resIa.banco) ext.banco = resIa.banco;
+
+                  var ordensIa = ext.movimentos.map(function (m) { return m.ordemData; }).filter(Boolean);
+                  if (ordensIa.length > 0) {
+                    ext.ordemIni = Math.min.apply(null, ordensIa);
+                    ext.ordemFim = Math.max.apply(null, ordensIa);
+                  }
                   if (Array.isArray(resIa.saldosDiarios) && resIa.saldosDiarios.length > 0) {
                     ext.saldosDiarios = resIa.saldosDiarios;
+                    ext.verificacaoSaldo = { temSaldos: true, diasComErro: {} };
                   }
                   ext.lidoViaGemini = true;
                   if (ext.movimentos.length === 0) ext.extratoSemMovimentoOk = true;
@@ -11069,7 +11084,7 @@ function renderizarBadgeStatusConferencia(r) {
         return empresasEquivalentesFront(c.empresa, empresa) && c.codigoViman && _ehContaMovOuVinc(c);
       });
 
-      if (!ext.movimentos.length && !Object.keys(ext.saldosDia || {}).length && !ext.saldoAtual) {
+      if (!ext.movimentos.length && !Object.keys(ext.saldosDia || {}).length && !ext.saldoAtual && !ext.extratoSemMovimentoOk) {
         return { codigo: "", motivo: "não consegui ler nenhum lançamento nem saldo neste PDF (layout diferente?): me mande este PDF para ajustar o leitor" };
       }
 
