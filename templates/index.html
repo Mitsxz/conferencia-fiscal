@@ -7113,6 +7113,20 @@ function executarConferencia() {
   atualizarResumoComparativoConferencia(notasBase);
   renderizarResultadoConferencia();
 
+  var resumoEmpConf = empresasAlvo.size <= 3
+    ? Array.from(empresasAlvo).join(", ")
+    : (empresasAlvo.size + " empresas");
+  var resumoMesConf = (mesesAlvo && mesesAlvo.size > 0)
+    ? ("Mês " + Array.from(mesesAlvo).join(","))
+    : "Todos os meses";
+  registrarExecucaoArea(
+    "fiscal",
+    "Conferiu Livro Fiscal (" + resumoEmpConf + " • " + resumoMesConf + "): " +
+      itensLivro.length + " no livro × " + notasBase.length + " na planilha" +
+      (divergentes ? " (" + divergentes + " diverg.)" : ""),
+    "CONFERÊNCIA"
+  );
+
   // Prova de leitura: soma do que foi lido × "TOTAL ICMS MENSAL" impresso no livro
   var somaLivro = todosItensLivro.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0);
   var totalDeclarado = _totalDeclaradoLivro(textoLivro);
@@ -7782,20 +7796,23 @@ function renderizarBadgeStatusConferencia(r) {
       } catch (e) {}
     }
 
-    function registrarExecucaoArea(setor, acaoDescricao) {
+    function registrarExecucaoArea(setor, acaoDescricao, tipoExecucao) {
       var area = setor === "contabil" ? "contabil" : "fiscal";
       var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
       var nomePessoa = obterNomeExibicaoUsuario(emailAtual);
       var infoCargo = identificarAreaECargoUsuario(emailAtual);
+      var agora = new Date();
       var registro = {
         pessoa: nomePessoa,
         cargo: infoCargo.cargoLabel,
+        tipo: String(tipoExecucao || "OPERAÇÃO").trim(),
         acao: String(acaoDescricao || "Executou operação").trim(),
-        hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+        data: agora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+        hora: agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
       };
       execucoesPorArea[area].unshift(registro);
-      if (execucoesPorArea[area].length > 40) {
-        execucoesPorArea[area] = execucoesPorArea[area].slice(0, 40);
+      if (execucoesPorArea[area].length > 80) {
+        execucoesPorArea[area] = execucoesPorArea[area].slice(0, 80);
       }
       try {
         localStorage.setItem(STORAGE_KEY_EXECUCOES_AREA, JSON.stringify(execucoesPorArea));
@@ -7859,6 +7876,31 @@ function renderizarBadgeStatusConferencia(r) {
       return lista;
     }
 
+    function obterClasseCorCargo(cargo) {
+      var c = String(cargo || "").trim().toUpperCase();
+      if (c === "CONTROLADORIA") {
+        return "bg-slate-950 text-white border-slate-950"; // Preto
+      }
+      if (c === "CONTÁBIL" || c === "CONTABIL") {
+        return "bg-emerald-100 text-emerald-900 border-emerald-400"; // Verde
+      }
+      if (c === "FISCAL") {
+        return "bg-yellow-200 text-yellow-950 border-yellow-400"; // Amarelo
+      }
+      return "bg-slate-100 text-slate-800 border-slate-300";
+    }
+
+    function obterClasseTipoExecucao(tipo) {
+      var t = String(tipo || "").toUpperCase();
+      if (t.indexOf("VERIFICA") !== -1 || t.indexOf("ABA 3") !== -1) {
+        return "bg-indigo-50 text-indigo-800 border-indigo-200";
+      }
+      if (t.indexOf("CONFER") !== -1) {
+        return "bg-teal-50 text-teal-900 border-teal-200";
+      }
+      return "bg-slate-100 text-slate-700 border-slate-200";
+    }
+
     function renderizarConteudoGavetaArea(setor) {
       var area = setor === "contabil" ? "contabil" : "fiscal";
       var titEl = document.getElementById("gavetaTituloArea");
@@ -7872,7 +7914,10 @@ function renderizarBadgeStatusConferencia(r) {
 
       if (titEl) titEl.textContent = area === "contabil" ? "SETOR CONTÁBIL" : "SETOR FISCAL";
       if (subEl) subEl.textContent = area === "contabil" ? "Conferência Viman & Planilha" : "Notas, Livro Fiscal & Verificadas";
-      if (cargoBadge) cargoBadge.textContent = "Seu perfil: " + infoAtual.cargoLabel;
+      if (cargoBadge) {
+        cargoBadge.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-full border " + obterClasseCorCargo(infoAtual.cargoLabel);
+        cargoBadge.textContent = infoAtual.cargoLabel;
+      }
 
       if (execBox) {
         var logs = execucoesPorArea[area] || [];
@@ -7880,14 +7925,23 @@ function renderizarBadgeStatusConferencia(r) {
           execBox.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-3">Nenhuma execução registrada nesta área ainda.</div>';
         } else {
           execBox.innerHTML = logs.map(function (item) {
+            var badgeCargoLog = obterClasseCorCargo(item.cargo);
+            var tagTipoHtml = item.tipo
+              ? '<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded border ' + obterClasseTipoExecucao(item.tipo) + '">' + escapeHtml(item.tipo) + '</span>'
+              : '';
+            var dataHoraTxt = item.data ? (item.data + " • " + item.hora) : item.hora;
+
             return (
-              '<div class="rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-[11px] space-y-0.5">' +
+              '<div class="rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-[11px] space-y-1 shadow-2xs">' +
                 '<div class="flex items-center justify-between gap-1">' +
-                  '<span class="font-bold text-slate-900">' + escapeHtml(item.pessoa) + '</span>' +
-                  '<span class="text-[10px] font-mono text-slate-400">' + escapeHtml(item.hora) + '</span>' +
+                  '<span class="font-bold text-slate-900 truncate">' + escapeHtml(item.pessoa) + '</span>' +
+                  '<span class="text-[10px] font-mono text-slate-400 shrink-0">' + escapeHtml(dataHoraTxt) + '</span>' +
                 '</div>' +
-                '<div class="text-slate-600">' + escapeHtml(item.acao) + '</div>' +
-                '<div class="text-[10px] font-semibold text-[#0d7369]">Perfil: ' + escapeHtml(item.cargo) + '</div>' +
+                '<div class="text-slate-700 leading-snug">' + escapeHtml(item.acao) + '</div>' +
+                '<div class="flex items-center justify-between gap-1 pt-0.5">' +
+                  '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full border ' + badgeCargoLog + '">' + escapeHtml(item.cargo) + '</span>' +
+                  tagTipoHtml +
+                '</div>' +
               '</div>'
             );
           }).join("");
@@ -7897,11 +7951,7 @@ function renderizarBadgeStatusConferencia(r) {
       if (timeBox) {
         var membros = montarTimeParaSetor(area);
         timeBox.innerHTML = membros.map(function (m) {
-          var badgeCls = m.cargo === "CONTROLADORIA"
-            ? "bg-amber-100 text-amber-900 border-amber-300"
-            : (m.cargo === "CONTÁBIL"
-              ? "bg-teal-100 text-teal-900 border-teal-300"
-              : "bg-slate-100 text-slate-800 border-slate-300");
+          var badgeCls = obterClasseCorCargo(m.cargo);
           return (
             '<div class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 flex items-center justify-between gap-2">' +
               '<span class="text-xs font-bold text-slate-800 truncate">' + escapeHtml(m.nome) + '</span>' +
@@ -8260,24 +8310,34 @@ function renderizarBadgeStatusConferencia(r) {
     }
 
     function salvarMarcacaoNota(nota, marca) {
-      var key = chaveMarcacaoNota(nota);
-      if (!key) return;
-      var atual = estado.verificacoesNotas[key] || "";
-      var novoValor = (atual === marca) ? "" : marca;
+   var key = chaveMarcacaoNota(nota);
+   if (!key) return;
+   var atual = estado.verificacoesNotas[key] || "";
+   var novoValor = (atual === marca) ? "" : marca;
 
-      if (novoValor) {
-        estado.verificacoesNotas[key] = novoValor;
-      } else {
-        delete estado.verificacoesNotas[key];
-      }
+   if (novoValor) {
+     estado.verificacoesNotas[key] = novoValor;
+   } else {
+     delete estado.verificacoesNotas[key];
+   }
 
-      persistirVerificacoesLocais();
-      renderizarNotasVerificadas();
+   persistirVerificacoesLocais();
+   renderizarNotasVerificadas();
 
-      var delta = {};
-      delta[key] = novoValor;
-      sincronizarMarcacoesServidor(delta);
-    }
+   var numFmt = formatarNumeroNota(nota.numero);
+   var empTxt = nota.empresa || "Empresa";
+   if (novoValor === "V") {
+     registrarExecucaoArea("fiscal", "Verificou NF " + numFmt + " (" + empTxt + ") como Certa (✓)", "ABA 3 • VERIFICAÇÃO");
+   } else if (novoValor === "X") {
+     registrarExecucaoArea("fiscal", "Verificou NF " + numFmt + " (" + empTxt + ") como Errada (✕)", "ABA 3 • VERIFICAÇÃO");
+   } else {
+     registrarExecucaoArea("fiscal", "Removeu verificação da NF " + numFmt + " (" + empTxt + ")", "ABA 3 • VERIFICAÇÃO");
+   }
+
+   var delta = {};
+   delta[key] = novoValor;
+   sincronizarMarcacoesServidor(delta);
+ }
 
     function sincronizarFiltroEmpresaVerificadas() {
       var sel = document.getElementById("filtroEmpresaVerificadas");
@@ -8349,6 +8409,11 @@ function renderizarBadgeStatusConferencia(r) {
         persistirVerificacoesLocais();
         renderizarNotasVerificadas();
         sincronizarMarcacoesServidor(delta);
+        registrarExecucaoArea(
+          "fiscal",
+          "Verificou " + (fim - ini + 1) + " notas em lote (Shift+Clique) como " + (marca === "V" ? "Certas (✓)" : "Erradas (✕)"),
+          "ABA 3 • VERIFICAÇÃO"
+        );
         mostrarAlerta((fim - ini + 1) + " notas marcadas em lote com Shift+Clique.", "success");
         return;
       }
@@ -8630,6 +8695,11 @@ function renderizarBadgeStatusConferencia(r) {
 
       var rotuloTipo = marca === "V" ? "Certas (✓ / V)" : "Erradas (✕ / X)";
       if (afetadas > 0) {
+        registrarExecucaoArea(
+          "fiscal",
+          "Verificou " + afetadas + " nota(s) (" + faixaTexto + (empresa ? " • " + empresa : "") + ") como " + rotuloTipo,
+          "ABA 3 • VERIFICAÇÃO"
+        );
         mostrarAlerta(afetadas + " nota(s) (" + faixaTexto + ") marcadas como " + rotuloTipo + ".", "success");
       } else {
         mostrarAlerta("Nenhuma nota encontrada (" + faixaTexto + ") com os filtros atuais.", "warn");
@@ -8672,6 +8742,7 @@ function renderizarBadgeStatusConferencia(r) {
       persistirVerificacoesLocais();
       renderizarNotasVerificadas();
       sincronizarMarcacoesServidor(delta);
+      registrarExecucaoArea("fiscal", "Desmarcou todas as " + chavesMarcadas.length + " notas verificadas", "ABA 3 • VERIFICAÇÃO");
       mostrarAlerta("Todas as " + chavesMarcadas.length + " marcações foram removidas com sucesso.", "success");
     }
 
@@ -8787,6 +8858,7 @@ function renderizarBadgeStatusConferencia(r) {
       persistirVerificacoesLocais();
       renderizarNotasVerificadas();
       sincronizarMarcacoesServidor(delta);
+      registrarExecucaoArea("fiscal", "Desmarcou " + removidas + " nota(s) filtrada(s)", "ABA 3 • VERIFICAÇÃO");
       mostrarAlerta(removidas + " marcação(ões) exibida(s) removida(s).", "success");
     });
 
@@ -10346,6 +10418,11 @@ function renderizarBadgeStatusConferencia(r) {
       if (adicionados > 0) {
         renderizarExtratosBancosLocais();
         recalcularConferenciaViman();
+        registrarExecucaoArea(
+          "contabil",
+          "Cruzou " + adicionados + " extrato(s) bancário(s) contra o Viman",
+          "CONFERÊNCIA"
+        );
         mostrarAlerta(adicionados + " extrato(s) de banco anexado(s) para conferência com o Viman!", "success");
       }
     });
@@ -10422,6 +10499,11 @@ function renderizarBadgeStatusConferencia(r) {
       if (adicionados > 0) {
         renderizarListaArquivosViman();
         recalcularConferenciaViman();
+        registrarExecucaoArea(
+          "contabil",
+          "Executou conferência Viman (" + adicionados + " arquivo(s) • " + estadoContabil.blocosConferencia.length + " blocos Banco × Dia)",
+          "CONFERÊNCIA"
+        );
         mostrarAlerta(adicionados + " extrato(s) do Viman processado(s) com sucesso!", "success");
       }
     });
@@ -11349,6 +11431,12 @@ function renderizarBadgeStatusConferencia(r) {
         if (Array.isArray(jsonFinal.naoMapeados) && jsonFinal.naoMapeados.length > 0) {
           msgSucesso += " Obs.: " + jsonFinal.naoMapeados.length + " item(ns) sem linha/data correspondente na aba.";
         }
+        registrarExecucaoArea(
+          "contabil",
+          "Marcou conferência na planilha (" + (jsonFinal.abaNome || "Aba ativa") + "): " +
+            jsonFinal.diasOk + " OK e " + jsonFinal.diasExec + " EXEC",
+          "CONFERÊNCIA"
+        );
         mostrarAlerta(msgSucesso, "success");
       } catch (err) {
         mostrarAlerta("Erro ao marcar na planilha contábil: " + err.message, "error");
