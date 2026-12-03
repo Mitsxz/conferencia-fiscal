@@ -10251,7 +10251,8 @@ function renderizarBadgeStatusConferencia(r) {
               ? paginas.map(function (p) { return typeof p === "string" ? p : (p && p.texto ? p.texto : ""); }).join(" ").trim()
               : String(paginas || "").trim();
 
-            if (!ext.movimentos || ext.movimentos.length === 0) {
+            if (textoExtraido.length < 30) {
+              // PDF em imagem/print: lê via Gemini
               if (fontesBox) {
                 fontesBox.innerHTML =
                   '🤖 Lendo PDF em imagem via Gemini (' + (i + 1) + '/' + arquivosRecebidos.length + '): <strong>' +
@@ -10259,18 +10260,22 @@ function renderizarBadgeStatusConferencia(r) {
               }
               try {
                 var resIa = await lerPdfImagemViaGeminiNoAppsScript(arq);
-                if (resIa && Array.isArray(resIa.movimentos) && resIa.movimentos.length > 0) {
-                  ext.movimentos = resIa.movimentos;
+                if (resIa && resIa.ok) {
+                  ext.movimentos = Array.isArray(resIa.movimentos) ? resIa.movimentos : [];
                   if (!ext.conta && resIa.conta) ext.conta = resIa.conta;
                   if (!ext.banco && resIa.banco) ext.banco = resIa.banco;
                   if (Array.isArray(resIa.saldosDiarios) && resIa.saldosDiarios.length > 0) {
                     ext.saldosDiarios = resIa.saldosDiarios;
                   }
                   ext.lidoViaGemini = true;
+                  if (ext.movimentos.length === 0) ext.extratoSemMovimentoOk = true;
                 }
               } catch (errIa) {
                 falhas.push(arq.nomeArquivo + " (Gemini: " + errIa.message + ")");
               }
+            } else if (!ext.movimentos || ext.movimentos.length === 0) {
+              // PDF com texto selecionável e sem lançamentos no período -> válido como OK
+              ext.extratoSemMovimentoOk = true;
             }
 
             ext.leituraV2 = true;
