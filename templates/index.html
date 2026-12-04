@@ -11341,11 +11341,9 @@ function renderizarBadgeStatusConferencia(r) {
           Object.keys(diasPeriodo).forEach(function (o) { if (V.some(function (m) { return String(m.ordemData) === o; }) || op.contasSemMov) ordensDaConta[o] = diasPeriodo[o]; });
           B.forEach(function (m) { ordensDaConta[m.ordemData] = m.chaveDia; });
 
-          // dias cobertos pelo extrato do banco (inclui extrato lido com sucesso sem lançamentos)
+          // Se o extrato da conta foi lido e vinculado, cobre todos os dias do período
           function cobertoPeloExtrato(o) {
-            if (!ext) return false;
-            if (ext.extratoSemMovimentoOk) return true;
-            return ext.ordemIni !== null && Number(o) >= ext.ordemIni && Number(o) <= ext.ordemFim;
+            return Boolean(ext);
           }
 
           Object.keys(ordensDaConta).forEach(function (o) {
