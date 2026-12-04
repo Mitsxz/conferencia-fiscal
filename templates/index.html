@@ -11731,8 +11731,8 @@ function renderizarBadgeStatusConferencia(r) {
     function htmlChipsStatusContabil(idxReal, statusBloco) {
       var st = String(statusBloco || "OK").toUpperCase();
       if (st === "SEM_EXTRATO") {
-        return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Sem extrato do banco desta conta: não é gravado na planilha. Clique para marcar OK manualmente." class="inline-flex items-center gap-1 cursor-pointer">' +
-          '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-slate-200 text-slate-600 border border-slate-300">SEM EXTRATO DO BANCO</span>' +
+        return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Sem extrato do banco • Clique para alternar" class="inline-flex items-center gap-1 cursor-pointer">' +
+          '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-slate-200 text-slate-700 border border-slate-300">SEM EXTRATO DO BANCO</span>' +
         '</button>';
       }
       if (st === "PENDENTE") {
@@ -11743,17 +11743,12 @@ function renderizarBadgeStatusConferencia(r) {
         '</button>';
       }
       if (st === "EXEC") {
-        return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Clique para alternar entre EXEC e OK" class="inline-flex items-center gap-1 cursor-pointer">' +
+        return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Clique para alternar" class="inline-flex items-center gap-1 cursor-pointer">' +
           '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-200 text-amber-950 border border-amber-400">EXEC</span>' +
           '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-200 text-amber-950 border border-amber-400">EXEC</span>' +
           '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-300 text-amber-950 border border-amber-500">EXEC 💬</span>' +
         '</button>';
       }
-      return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Clique para alternar entre OK e EXEC" class="inline-flex items-center gap-1 cursor-pointer">' +
-        '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
-        '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
-        '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
-      '</button>';
       if (st === "SEM_LANCAMENTO") {
         return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Sem lançamento no dia • Clique para alternar" class="inline-flex items-center gap-1 cursor-pointer">' +
           '<span class="px-2.5 py-0.5 rounded text-xs font-extrabold bg-sky-600 text-white border border-sky-800">SEM LANÇAMENTO</span>' +
@@ -11764,6 +11759,11 @@ function renderizarBadgeStatusConferencia(r) {
           '<span class="px-2.5 py-0.5 rounded text-xs font-extrabold bg-pink-600 text-white border border-pink-800">SALDO IGUAL</span>' +
         '</button>';
       }
+      return '<button type="button" onclick="alternarStatusManualBloco(' + idxReal + ')" title="Clique para alternar" class="inline-flex items-center gap-1 cursor-pointer">' +
+        '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
+        '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
+        '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-[#11734b] text-white">OK</span>' +
+      '</button>';
     }
 
     // Atualiza em memória a cada tecla (oninput) e ajusta só a badge/borda da linha sem recriar a tabela
