@@ -11879,6 +11879,7 @@ function renderizarBadgeStatusConferencia(r) {
 
       var htmlRows = [];
       lote.forEach(function (b) {
+        var idxReal = estadoContabil.blocosConferencia.indexOf(b);
         var ehPendente = b.status === "PENDENTE";
         var ehExec = b.status === "EXEC";
         var ehSemLanc = b.status === "SEM_LANCAMENTO";
