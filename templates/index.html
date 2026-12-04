@@ -5728,7 +5728,7 @@
       livrosSalvos: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_LIVROS_FISCAIS) || "{}") || {}; } catch (e) { return {}; } })(),
       modo: localStorage.getItem(STORAGE_KEY_MODE) || "webapp",
       webappUrl: localStorage.getItem(STORAGE_KEY_URL) || FIXED_WEBAPP_URL,
-      fonteDados: "",          // "" = planilha do robô | "2026" = banco de dados daquele ano
+      fonteDados: (function () { try { return localStorage.getItem("controle_fiscal_fonte_dados_v1") || ""; } catch (e) { return ""; } })(), // "" = planilha | "2026" = banco
       competenciasBanco: [],   // [{competencia: "2026-10", notas: 123}]
       _livrosLocais: null      // livros do navegador guardados enquanto o banco está aberto
     };
@@ -6048,6 +6048,21 @@
 
     // ================= BANCO DE DADOS (MESES ARQUIVADOS) =================
     var _competenciasBancoCarregadas = false;
+    var _seqCarga = 0;            // cada leitura ganha um número; leituras antigas são ignoradas
+    var _controladorCarga = null; // permite cancelar a leitura em andamento ao trocar de fonte
+
+    // Abrindo direto no banco: os livros do navegador ficam guardados até voltar para a planilha
+    if (estado.fonteDados) {
+      estado._livrosLocais = estado.livrosSalvos;
+      estado.livrosSalvos = {};
+    }
+
+    function _lembrarFonteDados() {
+      try {
+        if (estado.fonteDados) localStorage.setItem("controle_fiscal_fonte_dados_v1", estado.fonteDados);
+        else localStorage.removeItem("controle_fiscal_fonte_dados_v1");
+      } catch (e) {}
+    }
 
     function _urlWebAppFiscal() {
       return (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
@@ -6086,9 +6101,16 @@
         var resp = await fetch(urlAtiva + sep + "action=competencias_banco&token=" + encodeURIComponent(token) + "&_t=" + Date.now());
         var json = await resp.json();
         if (json && json.ok && Array.isArray(json.competencias)) {
+          var primeiraVez = !_competenciasBancoCarregadas;
           estado.competenciasBanco = json.competencias;
           _competenciasBancoCarregadas = true;
           _renderizarSeletorFonte();
+          if (primeiraVez && estado.fonteDados) {
+            var mesesIni = json.competencias
+              .filter(function (c) { return String(c.competencia).indexOf(estado.fonteDados + "-") === 0; })
+              .map(function (c) { return String(c.competencia).slice(5, 7); });
+            if (mesesIni.length) { estado.mesesSelecionados = new Set(mesesIni); sincronizarControlesEmpresa(); }
+          }
         }
       } catch (e) {
         console.warn("Banco de dados indisponível (Web App sem Banco.gs?)", e);
@@ -6110,6 +6132,7 @@
         estado.livrosSalvos = {};                         // trocou de um ano do banco para outro
       }
       estado.fonteDados = novo;
+      _lembrarFonteDados();
 
       if (novo) {
         var mesesDoAno = (estado.competenciasBanco || [])
@@ -6251,13 +6274,14 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     return;
   }
 
-  if (_cargaPlanilhaEmAndamento) return;
+  if (!_competenciasBancoCarregadas) carregarCompetenciasBanco(); // lista do banco em paralelo, sem esperar a planilha
+  var meuSeq = ++_seqCarga;
+  if (_controladorCarga) { try { _controladorCarga.abort(); } catch (e) {} } // cancela leitura anterior (ex.: planilha ao trocar p/ banco)
   _cargaPlanilhaEmAndamento = true;
 
   var btnAtualizar = document.getElementById("btnAtualizarDados");
   if (btnAtualizar) { btnAtualizar.disabled = true; btnAtualizar.textContent = "Atualizando..."; }
   var selFonte = document.getElementById("seletorFonteDados");
-  if (selFonte) selFonte.disabled = true;
   var fonteBanco = estado.fonteDados || "";
   var chaveCache = _chaveCacheFonte(urlAtiva);
 
@@ -6278,6 +6302,7 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
   mostrarAlerta("", "info");
 
   var controlador = typeof AbortController !== "undefined" ? new AbortController() : null;
+  _controladorCarga = controlador;
   var timer = controlador ? setTimeout(function () { controlador.abort(); }, 120000) : null;
 
   try {
@@ -6287,6 +6312,7 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     var resp = await fetch(urlComToken, { method: "GET", signal: controlador ? controlador.signal : undefined });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     var json = await resp.json();
+    if (meuSeq !== _seqCarga) return; // outra leitura começou depois desta
 
     if (json && json.authError) {
       limparSessaoLocal();
@@ -6325,7 +6351,6 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     }
     _aplicarPayloadNotas(payload);
     _gravarCacheLocalNotas(chaveCache, payload);
-    if (!_competenciasBancoCarregadas) carregarCompetenciasBanco();
     _primeiraCargaPlanilha = false; // daqui em diante "Atualizar Planilha" força releitura
 
     var totalEntradas = estado.notas.filter(function (n) { return n.ehEntradaDestinatario; }).length;
@@ -6338,8 +6363,19 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
       mostrarAlerta("Planilha sincronizada: " + totalEntradas + " notas de entrada identificadas em " + estado.empresas.length + " empresas.", "success");
     }
   } catch (err) {
+    if (meuSeq !== _seqCarga) return; // cancelada de propósito (trocou de fonte)
     console.error(err);
     var motivo = err && err.name === "AbortError" ? "tempo esgotado (2 min)" : (err && err.message ? err.message : String(err));
+    if (fonteBanco) {
+      estado.fonteDados = "";
+      _lembrarFonteDados();
+      estado.livrosSalvos = estado._livrosLocais || estado.livrosSalvos;
+      estado._livrosLocais = null;
+      _renderizarSeletorFonte();
+      mostrarAlerta("Não consegui ler o banco " + fonteBanco + " (" + motivo + "). Voltei para a planilha.", "warn");
+      setTimeout(function () { carregarDadosPlanilha(true); }, 0);
+      return;
+    }
     if (mostrouCache || estado.notas.length > 0) {
       statusEl.textContent = "Sem conexão com o Web App • exibindo os últimos dados salvos";
       mostrarAlerta("Não foi possível atualizar (" + motivo + "). Mantive os últimos dados carregados.", "warn");
@@ -6358,9 +6394,11 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     }
   } finally {
     if (timer) clearTimeout(timer);
-    _cargaPlanilhaEmAndamento = false;
-    if (btnAtualizar) { btnAtualizar.disabled = false; btnAtualizar.textContent = estado.fonteDados ? "Atualizar Banco" : "Atualizar Planilha"; }
-    if (selFonte) selFonte.disabled = false;
+    if (meuSeq === _seqCarga) {
+      _cargaPlanilhaEmAndamento = false;
+      _controladorCarga = null;
+      if (btnAtualizar) { btnAtualizar.disabled = false; btnAtualizar.textContent = estado.fonteDados ? "Atualizar Banco" : "Atualizar Planilha"; }
+    }
   }
 }
 
