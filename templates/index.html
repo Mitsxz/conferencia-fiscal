@@ -398,6 +398,15 @@
           Atualizar Planilha
         </button>
         <button
+          id="btnAbrirAcessos"
+          type="button"
+          onclick="abrirPainelAcessos()"
+          title="Gerenciar e-mails com acesso ao site"
+          class="hidden px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 shadow-sm transition cursor-pointer"
+        >
+          🔐 Acessos
+        </button>
+        <button
           id="btnAbrirFonteDados"
           type="button"
           class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 transition cursor-pointer"
@@ -1000,6 +1009,44 @@
         </div>
       </div>
     </section>
+
+    <!-- ACESSOS: e-mails permitidos (só administradores) -->
+    <div id="painelAcessos" class="hidden fixed inset-0 z-[85] bg-slate-950/55 backdrop-blur-[2px] flex items-start justify-center p-4 overflow-y-auto">
+      <div class="w-full max-w-4xl mt-8 rounded-2xl bg-white shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 bg-gradient-to-r from-[#064e46] to-[#0d7a6f] text-white flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-teal-200">Administração</div>
+            <div class="text-lg font-extrabold">🔐 E-mails com acesso ao site</div>
+          </div>
+          <button type="button" onclick="fecharPainelAcessos()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-bold cursor-pointer">✕</button>
+        </div>
+        <div class="p-5 space-y-5">
+          <div class="rounded-xl border border-teal-200 bg-teal-50/60 p-4">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#064e46] mb-3">Liberar novo e-mail</div>
+            <div class="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_170px_auto] gap-2">
+              <input id="acessoNovoEmail" type="email" placeholder="nome@medic.com.br" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              <input id="acessoNovoNome" type="text" placeholder="Nome (opcional)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              <select id="acessoNovaArea" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+                <option value="FISCAL">Fiscal</option>
+                <option value="CONTÁBIL">Contábil</option>
+                <option value="CONTROLADORIA">Controladoria (os dois)</option>
+              </select>
+              <button id="btnAdicionarAcesso" type="button" onclick="adicionarAcesso()" class="px-4 py-2 text-sm font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer disabled:opacity-50">+ Liberar</button>
+            </div>
+            <p class="mt-2 text-[11px] text-slate-600">A pessoa já consegue pedir o código de 6 dígitos em até 5 minutos. A área define se ela vê o setor Fiscal, o Contábil ou os dois.</p>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Quem tem acesso</div>
+              <input id="acessoFiltro" type="text" oninput="renderizarListaAcessos()" placeholder="Buscar e-mail ou nome..." class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+            <div id="listaAcessos" class="rounded-xl border border-slate-200 overflow-hidden text-sm">
+              <div class="px-4 py-6 text-center text-xs text-slate-400">Carregando...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- GAVETA: RESUMO POR CFOP -->
     <style>
@@ -7266,6 +7313,146 @@ function _ajustarPeriodoPeloLivro(itens, empresasAlvo, mesesAlvo) {
   return "Seleção ajustada ao período do livro: " + Array.from(emps).join(", ") + " • mês " + Array.from(meses).join(", ") + ". ";
 }
 
+// ================= ACESSOS (e-mails permitidos) — só administradores =================
+var ADMINS_ACESSOS = ["controladoria5@medic.com.br", "contabil6@surgilog.com.br", "contabil6@medic.com.br"];
+var _dadosAcessos = { fixos: [], extras: [] };
+
+function _souAdminAcessos() {
+  return ADMINS_ACESSOS.indexOf(String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase()) !== -1;
+}
+
+function atualizarBotaoAcessos() {
+  var b = document.getElementById("btnAbrirAcessos");
+  if (b) b.classList.toggle("hidden", !(_souAdminAcessos() && obterTokenSessaoValido()));
+}
+setInterval(atualizarBotaoAcessos, 5000);
+setTimeout(atualizarBotaoAcessos, 500);
+
+async function _chamarAcessos(params, metodoPost) {
+  var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+  var token = obterTokenSessaoValido();
+  var sep = urlAtiva.includes("?") ? "&" : "?";
+  var resp;
+  if (metodoPost) {
+    resp = await fetch(urlAtiva + sep + "_t=" + Date.now(), {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ token: token }, params))
+    });
+  } else {
+    var qs = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
+    resp = await fetch(urlAtiva + sep + qs + "&token=" + encodeURIComponent(token) + "&_t=" + Date.now());
+  }
+  return resp.json();
+}
+
+async function abrirPainelAcessos() {
+  if (!_souAdminAcessos()) { mostrarAlerta("Apenas os administradores podem gerenciar acessos.", "warn"); return; }
+  document.getElementById("painelAcessos").classList.remove("hidden");
+  await carregarAcessos();
+}
+
+function fecharPainelAcessos() {
+  document.getElementById("painelAcessos").classList.add("hidden");
+}
+
+async function carregarAcessos() {
+  var lista = document.getElementById("listaAcessos");
+  try {
+    var json = await _chamarAcessos({ action: "listar_acessos" });
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida (Banco.gs implantado?)");
+    _dadosAcessos = { fixos: json.fixos || [], extras: json.extras || [] };
+    renderizarListaAcessos();
+  } catch (e) {
+    lista.innerHTML = '<div class="px-4 py-6 text-center text-xs text-rose-600">Não consegui carregar: ' + escapeHtml(e.message || String(e)) + '</div>';
+  }
+}
+
+function _rotuloArea(a) {
+  a = String(a || "").toUpperCase();
+  return a === "CONTROLADORIA" ? "Controladoria" : (a === "CONTÁBIL" || a === "CONTABIL" ? "Contábil" : (a === "FISCAL" ? "Fiscal" : "—"));
+}
+
+function renderizarListaAcessos() {
+  var lista = document.getElementById("listaAcessos");
+  var filtro = String((document.getElementById("acessoFiltro") || {}).value || "").trim().toLowerCase();
+  var porEmail = {};
+  _dadosAcessos.fixos.forEach(function (f) { porEmail[f.email] = Object.assign({ ativo: true }, f); });
+  _dadosAcessos.extras.forEach(function (x) {
+    var base = porEmail[x.email];
+    porEmail[x.email] = base ? Object.assign({}, base, { nome: x.nome || base.nome, area: x.area || base.area }) : x;
+  });
+  var itens = Object.keys(porEmail).map(function (k) { return porEmail[k]; })
+    .filter(function (x) { return !filtro || (x.email + " " + (x.nome || "")).toLowerCase().indexOf(filtro) !== -1; })
+    .sort(function (a, b) { return (b.ativo ? 1 : 0) - (a.ativo ? 1 : 0) || a.email.localeCompare(b.email); });
+  if (!itens.length) { lista.innerHTML = '<div class="px-4 py-6 text-center text-xs text-slate-400">Nenhum e-mail encontrado.</div>'; return; }
+  window._itensAcessosRender = itens;
+  lista.innerHTML =
+    '<div class="grid grid-cols-[1.5fr_1fr_160px_150px] gap-2 px-4 py-2 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">' +
+      '<span>E-mail</span><span>Nome</span><span>Área</span><span class="text-right">Situação</span></div>' +
+    itens.map(function (x, i) {
+      var admin = ADMINS_ACESSOS.indexOf(x.email) !== -1;
+      var area = String(x.area || "").toUpperCase().replace("CONTABIL", "CONTÁBIL");
+      return '<div class="grid grid-cols-[1.5fr_1fr_160px_150px] gap-2 px-4 py-2.5 items-center border-b border-slate-100 ' + (x.ativo ? "" : "bg-slate-50 opacity-60") + '">' +
+        '<div class="min-w-0"><div class="font-semibold text-slate-800 truncate">' + escapeHtml(x.email) + '</div>' +
+          '<div class="text-[10px] text-slate-500">' + (admin ? "👑 administrador • " : "") + (x.fixo ? "fixo no código" : "liberado pelo site" + (x.adicionadoPor ? " por " + escapeHtml(x.adicionadoPor.split("@")[0]) : "")) + '</div></div>' +
+        '<div class="text-xs text-slate-700 truncate">' + escapeHtml(x.nome || "—") + '</div>' +
+        '<select onchange="alterarAreaAcesso(' + i + ', this.value)" class="rounded-md border border-slate-300 px-2 py-1 text-xs bg-white">' +
+          ["FISCAL", "CONTÁBIL", "CONTROLADORIA"].map(function (a) { return '<option value="' + a + '"' + (area === a ? " selected" : "") + '>' + _rotuloArea(a) + '</option>'; }).join("") +
+          (area ? "" : '<option value="" selected>Automática</option>') +
+        '</select>' +
+        '<div class="text-right">' +
+          (x.fixo || admin
+            ? '<span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">Ativo</span>'
+            : (x.ativo
+                ? '<button type="button" onclick="alternarAtivoAcesso(' + i + ', false)" class="px-2.5 py-1 rounded-md text-[11px] font-bold border border-rose-300 text-rose-700 hover:bg-rose-50 cursor-pointer">Remover acesso</button>'
+                : '<button type="button" onclick="alternarAtivoAcesso(' + i + ', true)" class="px-2.5 py-1 rounded-md text-[11px] font-bold border border-emerald-300 text-emerald-700 hover:bg-emerald-50 cursor-pointer">Reativar</button>')) +
+        '</div>' +
+      '</div>';
+    }).join("");
+}
+
+async function _salvarAcesso(dados, msgOk) {
+  try {
+    var json = await _chamarAcessos(Object.assign({ action: "salvar_acesso" }, dados), true);
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
+    try { salvarAreaUsuarioEmail(json.email, json.area); if (dados.nome) salvarNomeConhecidoEmail(json.email, dados.nome); } catch (e) {}
+    mostrarAlerta(msgOk, "success");
+    try { registrarExecucaoArea("fiscal", msgOk, "ACESSOS"); } catch (e) {}
+    await carregarAcessos();
+    return true;
+  } catch (e) {
+    mostrarAlerta("Não salvou: " + (e.message || e), "error");
+    await carregarAcessos();
+    return false;
+  }
+}
+
+async function adicionarAcesso() {
+  var email = String(document.getElementById("acessoNovoEmail").value || "").trim().toLowerCase();
+  var nome = String(document.getElementById("acessoNovoNome").value || "").trim();
+  var area = document.getElementById("acessoNovaArea").value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { mostrarAlerta("Digite um e-mail válido.", "warn"); return; }
+  var btn = document.getElementById("btnAdicionarAcesso");
+  btn.disabled = true;
+  var ok = await _salvarAcesso({ email: email, nome: nome, area: area, ativo: "S" }, "Acesso liberado para " + email + " (" + _rotuloArea(area) + ").");
+  btn.disabled = false;
+  if (ok) { document.getElementById("acessoNovoEmail").value = ""; document.getElementById("acessoNovoNome").value = ""; }
+}
+
+async function alterarAreaAcesso(i, area) {
+  var x = (window._itensAcessosRender || [])[i];
+  if (!x || !area) return;
+  await _salvarAcesso({ email: x.email, nome: x.nome || "", area: area, ativo: x.ativo === false ? "N" : "S" }, "Área de " + x.email + " alterada para " + _rotuloArea(area) + ".");
+}
+
+async function alternarAtivoAcesso(i, ativar) {
+  var x = (window._itensAcessosRender || [])[i];
+  if (!x) return;
+  if (!ativar && !window.confirm("Remover o acesso de " + x.email + "?\n\nA pessoa perde o acesso em até 5 minutos (inclusive se já estiver logada).")) return;
+  await _salvarAcesso({ email: x.email, nome: x.nome || "", area: x.area || "FISCAL", ativo: ativar ? "S" : "N" },
+    (ativar ? "Acesso reativado para " : "Acesso removido de ") + x.email + ".");
+}
+
 // ================= RESUMO POR CFOP (gaveta lateral) =================
 var _cfopsSelecionados = [];
 
@@ -7356,6 +7543,31 @@ function copiarResumoCfop() {
     .catch(function () { el.select(); document.execCommand("copy"); mostrarAlerta("Resumo do CFOP copiado.", "success"); });
 }
 
+function _chaveCfopOk(r) {
+  var ch = String(r.chave || "").replace(/\D/g, "");
+  var id = ch.length === 44 ? ch : (normalizarNumeroNotaCanonica(r.numero) + "@" + String(r.data || ""));
+  return "CFOPOK::" + String(r.empresa || "").toUpperCase() + "::" + id + "::" + (r.cfopsPlanilha || []).join("+") + ">" + r.cfopLivro;
+}
+
+function alternarCfopJustificado(i) {
+  var r = (window._trocadosRender || [])[i];
+  if (!r) return;
+  var k = _chaveCfopOk(r);
+  var novo = estado.verificacoesNotas[k] === "V" ? "" : "V";
+  if (novo) estado.verificacoesNotas[k] = "V"; else delete estado.verificacoesNotas[k];
+  persistirVerificacoesLocais();
+  var delta = {}; delta[k] = novo;
+  sincronizarMarcacoesServidor(delta);
+  renderizarPainelCfop();
+}
+
+function _resumoCfopTrocados() {
+  var lista = (estado.resultadosConferencia || []).filter(function (r) {
+    return r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1;
+  });
+  return { total: lista.length, justificadas: lista.filter(function (r) { return estado.verificacoesNotas[_chaveCfopOk(r)] === "V"; }).length };
+}
+
 function renderizarPainelCfop() {
   var esc = _escopoCfop();
   var escEl = document.getElementById("escopoPainelCfop");
@@ -7375,13 +7587,32 @@ function renderizarPainelCfop() {
   var lista = Object.keys(grupos).map(function (k) { return grupos[k]; })
     .sort(function (a, b) { return (b.valPlan + b.valLivro) - (a.valPlan + a.valLivro); });
 
+  var trocados = (estado.resultadosConferencia || []).filter(function (r) {
+    return r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1 &&
+      esc.empresas.indexOf(String(r.empresa || "").toUpperCase()) !== -1;
+  });
+  // parte da diferença de cada CFOP que já foi marcada como "não faz diferença"
+  var justificadoPorCfop = {};
+  trocados.forEach(function (r) {
+    if (estado.verificacoesNotas[_chaveCfopOk(r)] !== "V") return;
+    var vLiv = Number(r.valorLivro !== undefined ? r.valorLivro : r.valor) || 0;
+    var vPlan = Number(r.valorPlanilha !== undefined ? r.valorPlanilha : vLiv) || 0;
+    justificadoPorCfop[r.cfopLivro] = (justificadoPorCfop[r.cfopLivro] || 0) - vLiv;        // livro tem, planilha não
+    if (r.cfopsPlanilha.length === 1) justificadoPorCfop[r.cfopsPlanilha[0]] = (justificadoPorCfop[r.cfopsPlanilha[0]] || 0) + vPlan;
+  });
   var totPlan = lista.reduce(function (a, x) { return a + x.valPlan; }, 0);
   var totLivro = lista.reduce(function (a, x) { return a + x.valLivro; }, 0);
   var colunas = esc.temLivro ? "grid-cols-[58px_1fr_1fr_1fr]" : "grid-cols-[58px_1fr]";
-  function celDif(v) {
-    var tem = Math.abs(v) > 0.05;
-    return '<span class="block text-right text-xs font-bold font-mono tabular-nums ' + (tem ? "text-rose-700" : "text-emerald-700") + '">' +
-      (tem ? escapeHtml(formatarMoeda(v)) : "✓ 0,00") + '</span>';
+  function celDif(v, justificado) {
+    var just = Number(justificado || 0);
+    var resto = v - just;
+    if (Math.abs(v) <= 0.05) return '<span class="block text-right text-xs font-bold font-mono tabular-nums text-emerald-700">✓ 0,00</span>';
+    if (Math.abs(just) > 0.05 && Math.abs(resto) <= 0.05) {
+      return '<span class="block text-right"><span class="block text-xs font-bold text-emerald-700">✓ justificada</span>' +
+        '<span class="block text-[10px] font-mono text-slate-400 line-through">' + escapeHtml(formatarMoeda(v)) + '</span></span>';
+    }
+    return '<span class="block text-right"><span class="block text-xs font-bold font-mono tabular-nums text-rose-700">' + escapeHtml(formatarMoeda(resto)) + '</span>' +
+      (Math.abs(just) > 0.05 ? '<span class="block text-[10px] text-emerald-700">' + escapeHtml(formatarMoeda(Math.abs(just))) + ' justif.</span>' : "") + '</span>';
   }
 
   if (!lista.length) {
@@ -7401,7 +7632,7 @@ function renderizarPainelCfop() {
           (esc.temLivro
             ? '<span class="text-right"><span class="block text-xs font-bold font-mono tabular-nums text-slate-800">' + escapeHtml(formatarMoeda(x.valLivro)) + '</span>' +
                 '<span class="block text-[10px] text-slate-500">' + x.qtdLivro + ' linha(s)</span></span>' +
-              celDif(x.valPlan - x.valLivro)
+              celDif(x.valPlan - x.valLivro, justificadoPorCfop[x.cfop])
             : "") +
         '</button>';
       }).join("") +
@@ -7414,23 +7645,33 @@ function renderizarPainelCfop() {
       '</div>';
   }
 
-  // Notas casadas cujo CFOP do livro é diferente do CFOP da planilha (explica as diferenças por CFOP)
-  var trocados = (estado.resultadosConferencia || []).filter(function (r) {
-    return r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1 &&
-      esc.empresas.indexOf(String(r.empresa || "").toUpperCase()) !== -1;
-  });
+  // (marcar uma troca de CFOP como "não faz diferença" fica salvo para todos, junto das marcações ✓/✕)
   var trocadosVisiveis = _cfopsSelecionados.length
     ? trocados.filter(function (r) { return _bateCfop(r.cfopLivro, _cfopsSelecionados) || r.cfopsPlanilha.some(function (c) { return _bateCfop(c, _cfopsSelecionados); }); })
     : trocados;
+  window._trocadosRender = trocadosVisiveis.slice(0, 120);
+  var qtdJust = trocadosVisiveis.filter(function (r) { return estado.verificacoesNotas[_chaveCfopOk(r)] === "V"; }).length;
+  var todasJust = trocadosVisiveis.length && qtdJust === trocadosVisiveis.length;
   var htmlTrocados = !esc.temLivro ? "" : (trocadosVisiveis.length
-    ? '<div class="rounded-xl border border-rose-200 bg-rose-50/60 p-3 space-y-2">' +
-        '<div class="text-xs font-extrabold text-rose-800">⚠️ ' + trocadosVisiveis.length + ' nota(s) com CFOP diferente entre livro e planilha</div>' +
-        '<div class="text-[11px] text-rose-900/80">O valor é o mesmo; só muda o CFOP. Por isso um CFOP fica com sobra e outro com falta, e o total continua batendo.</div>' +
-        '<div class="rounded-lg border border-rose-200 bg-white divide-y divide-rose-100">' + trocadosVisiveis.slice(0, 80).map(function (r) {
-          return '<div class="px-2.5 py-1.5 flex items-center justify-between gap-2">' +
+    ? '<div class="rounded-xl border p-3 space-y-2 ' + (todasJust ? "border-emerald-200 bg-emerald-50/60" : "border-rose-200 bg-rose-50/60") + '">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="text-xs font-extrabold ' + (todasJust ? "text-emerald-800" : "text-rose-800") + '">' + (todasJust ? "✓ " : "⚠️ ") +
+            trocadosVisiveis.length + ' nota(s) com CFOP diferente entre livro e planilha</div>' +
+          '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md ' + (todasJust ? "bg-emerald-100 text-emerald-800" : "bg-white text-slate-600 border border-slate-200") + '">' +
+            qtdJust + '/' + trocadosVisiveis.length + ' justificadas</span>' +
+        '</div>' +
+        '<div class="text-[11px] text-slate-700">O valor é o mesmo; só muda o CFOP. Dê ✓ nas que <b>não fazem diferença</b> — a diferença do CFOP passa a contar como justificada (fica salvo para toda a equipe).</div>' +
+        '<div class="rounded-lg border border-slate-200 bg-white divide-y divide-slate-100">' + window._trocadosRender.map(function (r, i) {
+          var ok = estado.verificacoesNotas[_chaveCfopOk(r)] === "V";
+          return '<div class="px-2.5 py-1.5 flex items-center justify-between gap-2 ' + (ok ? "bg-emerald-50/70" : "") + '">' +
             '<div class="min-w-0"><div class="text-xs font-bold text-slate-800">Nº ' + escapeHtml(formatarNumeroNota(r.numero)) + '</div>' +
               '<div class="text-[11px] text-slate-600">Planilha <b class="font-mono">' + escapeHtml(r.cfopsPlanilha.map(formatarCfop).join(" + ")) + '</b> → Livro <b class="font-mono">' + escapeHtml(formatarCfop(r.cfopLivro)) + '</b></div></div>' +
-            '<div class="text-xs font-bold font-mono tabular-nums shrink-0">' + escapeHtml(formatarMoeda(r.valorLivro !== undefined ? r.valorLivro : r.valor)) + '</div>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+              '<span class="text-xs font-bold font-mono tabular-nums">' + escapeHtml(formatarMoeda(r.valorLivro !== undefined ? r.valorLivro : r.valor)) + '</span>' +
+              '<button type="button" onclick="alternarCfopJustificado(' + i + ')" title="' + (ok ? "Desmarcar" : "Marcar: essa diferença de CFOP não faz diferença") + '" ' +
+                'class="w-8 h-8 rounded-lg border-2 text-sm font-extrabold transition cursor-pointer ' +
+                (ok ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700" : "bg-white border-slate-300 text-slate-300 hover:border-emerald-500 hover:text-emerald-600") + '">✓</button>' +
+            '</div>' +
           '</div>';
         }).join("") + '</div>' +
       '</div>'
@@ -7831,13 +8072,19 @@ async function enviarConferenciaConcluida() {
     valorNotasEscopo: Math.round(valorNotas * 100) / 100,
     diferenca: Math.round((Number(d.somaPlanCasada || 0) - Number(d.somaLivroTexto || 0)) * 100) / 100
   };
+  var cf = _resumoCfopTrocados();
+  resumo.qtdCfopDiferente = cf.total;
+  resumo.qtdCfopJustificado = cf.justificadas;
 
   var msg = "Enviar para controladoria8@medic.com.br que as notas de\n\n" + rot + "\n\nestão CONFERIDAS por " + _meuNome() + "?\n\n" +
     "• Livro: " + resumo.qtdLivro + " nota(s) • " + formatarMoeda(resumo.valorLivro) + "\n" +
     "• Encontradas na planilha: " + resumo.qtdAmbos + "\n" +
     "• Só no livro (faltando): " + resumo.qtdSoLivro + "\n" +
     "• Com diferença de valor: " + resumo.qtdDifValor;
-  if (resumo.qtdSoLivro > 0) msg += "\n\n⚠️ Ainda há " + resumo.qtdSoLivro + " nota(s) do livro sem correspondência na planilha. Enviar mesmo assim?";
+  if (cf.total) msg += "\n• CFOP diferente livro × planilha: " + cf.total + " (" + cf.justificadas + " justificadas)";
+  if (resumo.qtdSoLivro > 0) msg += "\n\n⚠️ Ainda há " + resumo.qtdSoLivro + " nota(s) do livro sem correspondência na planilha.";
+  if (cf.total > cf.justificadas) msg += "\n\n⚠️ " + (cf.total - cf.justificadas) + " diferença(s) de CFOP ainda sem ✓ (Resumo por CFOP).";
+  if (resumo.qtdSoLivro > 0 || cf.total > cf.justificadas) msg += "\n\nEnviar mesmo assim?";
   if (!window.confirm(msg)) return;
 
   var btn = document.getElementById("btnEnviarConferido");
@@ -9861,7 +10108,7 @@ function renderizarBadgeStatusConferencia(r) {
     // --- ETAPA 3 DO PASSO 9 (COM MODAL PRÓPRIO) ---
     async function desmarcarTodasNotasVerificadas() {
       var chavesMarcadas = Object.keys(estado.verificacoesNotas || {}).filter(function (k) {
-        return Boolean(estado.verificacoesNotas[k]);
+        return Boolean(estado.verificacoesNotas[k]) && k.indexOf("CFOPOK::") !== 0;
       });
 
       if (chavesMarcadas.length === 0) {
