@@ -6711,6 +6711,30 @@ function _empresaDoTrechoLivro(trecho) {
   return "";
 }
 
+// Livro colado/carregado 2x: as mesmas linhas aparecem repetidas e a soma dobra.
+// Só remove as repetidas quando isso faz a soma bater com o TOTAL ICMS MENSAL
+// (ou, sem total impresso, quando o livro inteiro está repetido igualzinho).
+function _removerLivroDuplicado(itens, texto) {
+  if (!itens || itens.length < 2) return itens || [];
+  var cont = {};
+  var unicos = [];
+  itens.forEach(function (it) {
+    var k = String(it.empresa || "") + "|" + String(it.raw || "").replace(/\s+/g, " ").trim() + "|" + Number(it.valor || 0).toFixed(2);
+    cont[k] = (cont[k] || 0) + 1;
+    if (cont[k] === 1) unicos.push(it);
+  });
+  if (unicos.length === itens.length) return itens;
+  var soma = function (arr) { return Math.round(arr.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0) * 100) / 100; };
+  var total = _totalDeclaradoLivro(texto);
+  if (total !== null) {
+    if (Math.abs(soma(itens) - total) > 0.05 && Math.abs(soma(unicos) - total) <= 0.05) return unicos;
+    return itens;
+  }
+  var vezes = Object.keys(cont).map(function (k) { return cont[k]; });
+  var todasIguais = vezes.every(function (v) { return v === vezes[0]; });
+  return (todasIguais && vezes[0] >= 2) ? unicos : itens;
+}
+
 function _totalDeclaradoLivro(texto) {
   // "TOTAL ICMS MENSAL 3.938.534,60" (o valor contábil total do período)
   var m = String(texto || "").replace(/\s+/g, " ").match(/TOTAL\s+ICMS\s+MENSAL\s+(\d{1,3}(?:\.\d{3})*,\d{2})/i);
@@ -6938,7 +6962,7 @@ function executarConferencia() {
   var mesesAlvo = estado.mesesSelecionados;
   var textoLivro = document.getElementById("textoLivroFiscal").value;
 
-  var todosItensLivro = parsearLivroFiscal(textoLivro);
+  var todosItensLivro = _removerLivroDuplicado(parsearLivroFiscal(textoLivro), textoLivro);
   var avisoPeriodo = _ajustarPeriodoPeloLivro(todosItensLivro, empresasAlvo, mesesAlvo);
 
   if (!empresasAlvo || empresasAlvo.size === 0) {
@@ -7555,9 +7579,13 @@ function renderizarBadgeStatusConferencia(r) {
         if (file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf") {
           var textoExtraido = await extrairTextoPdf(file);
           var textarea = document.getElementById("textoLivroFiscal");
-          textarea.value = textarea.value.trim()
-            ? (textarea.value.trim() + "\n" + textoExtraido)
-            : textoExtraido;
+          var atual = textarea.value.trim();
+          // mesmo livro carregado de novo: substitui em vez de duplicar
+          if (!atual || atual.indexOf(textoExtraido.trim()) !== -1) {
+            textarea.value = textoExtraido;
+          } else {
+            textarea.value = atual + "\n" + textoExtraido;
+          }
         } else {
           var texto = await file.text();
           document.getElementById("textoLivroFiscal").value = texto;
@@ -11287,6 +11315,43 @@ function renderizarBadgeStatusConferencia(r) {
       return t.indexOf("MOV") === 0 || t.indexOf("VINC") === 0;
     }
 
+    // ---- Santander ContaMax ------------------------------------------------
+    // A conta MOV. do Santander fica ZERADA no Viman: o que sobra vai para a
+    // aplicação (ContaMax) e o que falta volta dela ("RESGATE/APLICACAO CONTA MAX").
+    // O extrato do banco não mostra esse vai-e-vem e o saldo dele é "Cc + ContaMax".
+    function _ehLancContaMax(m) {
+      return /CONTA\s*MAX|CONTAMAX/i.test(String((m && (m.historico || m.descricao)) || ""));
+    }
+    function _infoContaMax(arq, cod, nomeB, ext, V, movs, contasPlanilha) {
+      var ehSantander = /SANTANDER/i.test(String(nomeB || "") + " " + String((ext && ext.banco) || ""));
+      var temLancCm = V.some(_ehLancContaMax);
+      var cv = localizarContaPlanilhaParaBanco(arq.empresa, cod, nomeB);
+      var ehMov = !cv || normalizarTextoSimples(cv.tipo).indexOf("MOV") === 0;
+      if (!temLancCm && !(ehSantander && ehMov)) return null;
+      // cód. da aplicação: 1º pelo espelho do lançamento no Viman (mesmo dia, valor oposto, CONTA MAX)
+      var aplic = "";
+      V.filter(_ehLancContaMax).some(function (m) {
+        var esp = movs.find(function (x) {
+          return x.codigo !== cod && x.ordemData === m.ordemData && Math.abs(Number(x.valor) + Number(m.valor)) <= 0.009 &&
+            (_ehLancContaMax(x) || /SANTANDER|APLIC|MAX/i.test(String(x.nomeBanco || "")));
+        });
+        if (esp) aplic = esp.codigo;
+        return !!aplic;
+      });
+      // 2º pela planilha de marcação: linha APLIC. do Santander da mesma empresa
+      if (!aplic) {
+        var cands = (contasPlanilha || []).filter(function (c) {
+          return empresasEquivalentesFront(c.empresa, arq.empresa) && c.codigoViman && c.codigoViman !== cod &&
+            normalizarTextoSimples(c.tipo).indexOf("APLIC") === 0 && /SANTANDER/i.test(normalizarTextoSimples(c.banco));
+        });
+        var contaMov = String((cv && cv.conta) || "").replace(/\D/g, "");
+        var mesmaConta = contaMov ? cands.find(function (c) { return String(c.conta || "").replace(/\D/g, "") === contaMov; }) : null;
+        if (mesmaConta) aplic = mesmaConta.codigoViman;
+        else if (cands.length === 1) aplic = cands[0].codigoViman;
+      }
+      return { codigoAplicacao: aplic };
+    }
+
     function _tipoContaPlanilha(c) {
       return normalizarTextoSimples(c && c.tipo).indexOf("VINC") === 0 ? "VINC" : "MOV";
     }
@@ -11665,7 +11730,11 @@ function renderizarBadgeStatusConferencia(r) {
           if (!ext || !op.divergenciaBanco) return;
 
           var Vcob = V.filter(function (m) { return cobertoPeloExtrato(m.ordemData); });
-          casarLancamentosConta(Vcob, B);
+          var contaMax = _infoContaMax(arq, cod, nomeB, ext, V, movs, contasPlanilha);
+          var bancoMostraContaMax = B.some(function (m) { return /CONTA\s*MAX|CONTAMAX|APLIC|RESGATE/i.test(String(m.historico || m.descricao || "")); });
+          var ehInternoCm = function (m) { return contaMax && !bancoMostraContaMax && _ehLancContaMax(m); };
+          casarLancamentosConta(Vcob.filter(function (m) { return !ehInternoCm(m); }), B);
+          Vcob.forEach(function (m) { if (!m.par && contaMax && _ehLancContaMax(m)) m.par = { tipo: "CONTAMAX", com: [] }; });
 
           // Desconsidera pares de lançamento + estorno no Viman (mesmo dia, valores opostos, ambos fora do banco)
           var semParViman = Vcob.filter(function (m) { return !m.par; });
@@ -11723,12 +11792,41 @@ function renderizarBadgeStatusConferencia(r) {
 
           // Saldo inicial: Viman × banco no fim do dia anterior ao período
           var sIniV = arq.saldosIniciais ? arq.saldosIniciais[cod] : undefined;
+          var sFimV = arq.saldosFinais ? arq.saldosFinais[cod] : undefined;
+          var conferirSaldos = true;
+          if (contaMax) {
+            // 1) a conta MOV. tem que fechar ZERADA todo dia no Viman
+            var fimDia = {};
+            V.forEach(function (m) { fimDia[m.ordemData] = m; });
+            Object.keys(fimDia).forEach(function (o) {
+              var ult = fimDia[o];
+              if (Math.abs(Number(ult.saldo || 0)) > 0.009) {
+                addItem(bloco(arq, cod, nomeB, ult.chaveDia, ult.ordemData), "CONFERIR",
+                  "[CONFERIR] Conta MOV. do Santander não ficou zerada no Viman em " + ult.chaveDia + " (saldo " + _fmtSinal(ult.saldo) +
+                  "): o que sobra tem que ir para a aplicação ContaMax e o que falta tem que vir dela");
+              }
+            });
+            // 2) saldo do banco (Cc + ContaMax) = saldo MOV + saldo da aplicação no Viman
+            var ca = contaMax.codigoAplicacao;
+            var iniA = ca && arq.saldosIniciais ? arq.saldosIniciais[ca] : undefined;
+            var fimA = ca && arq.saldosFinais ? arq.saldosFinais[ca] : undefined;
+            if (sIniV !== undefined && iniA !== undefined && sFimV !== undefined && fimA !== undefined) {
+              sIniV = Math.round((Number(sIniV) + Number(iniA)) * 100) / 100;
+              sFimV = Math.round((Number(sFimV) + Number(fimA)) * 100) / 100;
+            } else {
+              conferirSaldos = false;
+              if (V.length) {
+                addItem(bloco(arq, cod, nomeB, diasPeriodo[ordMin] || V[0].chaveDia, ordMin), "CONFERIR",
+                  "[CONFERIR] Santander ContaMax: o saldo do banco é Cc + ContaMax, mas não achei o cód. da aplicação no Viman (marque a linha APLIC. do Santander na planilha) — saldo não conferido");
+              }
+            }
+          }
           var sIniB = saldoBancoAte(ext, ordMin - 1);
           var b0 = function () { return bloco(arq, cod, nomeB, diasPeriodo[ordMin] || V.concat(movs)[0].chaveDia, ordMin); };
-          if (sIniV !== undefined && sIniB !== null && Math.abs(sIniB - Number(sIniV)) > 0.009) {
-            addItem(b0(), "CONFERIR", "[CONFERIR] Saldo inicial do Viman (" + _fmtSinal(sIniV) + ") diferente do saldo do banco no dia anterior (" + _fmtSinal(sIniB) + ")");
+          if (conferirSaldos && sIniV !== undefined && sIniB !== null && Math.abs(sIniB - Number(sIniV)) > 0.009) {
+            addItem(b0(), "CONFERIR", "[CONFERIR] Saldo inicial do Viman" + (contaMax ? " (MOV. + aplicação ContaMax)" : "") + " (" + _fmtSinal(sIniV) + ") diferente do saldo do banco no dia anterior (" + _fmtSinal(sIniB) + ")");
           }
-          if (sIniB !== null && Math.abs(sIniB) > 0.009 && (sIniV === undefined || Math.abs(sIniB - Number(sIniV)) > 0.009)) {
+          if (!contaMax && sIniB !== null && Math.abs(sIniB) > 0.009 && (sIniV === undefined || Math.abs(sIniB - Number(sIniV)) > 0.009)) {
             var outrosCod = Object.keys(arq.saldosIniciais || {}).filter(function (c) {
               return c !== cod && Math.abs(Number(arq.saldosIniciais[c]) - sIniB) <= 0.009;
             });
@@ -11738,9 +11836,8 @@ function renderizarBadgeStatusConferencia(r) {
           }
 
           // Fechamento: (saldo final banco − saldo final Viman) = (dif. saldo inicial) + (só no banco − só no Viman)
-          var sFimV = arq.saldosFinais ? arq.saldosFinais[cod] : undefined;
           var sFimB = saldoBancoAte(ext, ordMax);
-          if (sIniV !== undefined && sFimV !== undefined && sIniB !== null && sFimB !== null && Vcob.length === V.length && ext.ordemFim >= ordMax) {
+          if (conferirSaldos && sIniV !== undefined && sFimV !== undefined && sIniB !== null && sFimB !== null && Vcob.length === V.length && ext.ordemFim >= ordMax) {
             var soBanco = 0, soViman = 0;
             B.forEach(function (m) { if (!m.par && m.ordemData >= ordMin && m.ordemData <= ordMax) soBanco += m.valor; });
             Vcob.forEach(function (m) { if (!m.par) soViman += m.valor; });
@@ -11748,7 +11845,7 @@ function renderizarBadgeStatusConferencia(r) {
             var difExplicada = Math.round((sIniB - Number(sIniV)) * 100) + Math.round(soBanco * 100) - Math.round(soViman * 100);
             if (Math.abs(difReal - difExplicada) > 1) {
               var bF = bloco(arq, cod, nomeB, diasPeriodo[ordMax] || movs[movs.length - 1].chaveDia, ordMax);
-              addItem(bF, "CONFERIR", "[CONFERIR] Saldo final não fecha: banco " + _fmtSinal(sFimB) + " × Viman " + _fmtSinal(sFimV) + " (diferença sem explicação: " + _fmtSinal((difReal - difExplicada) / 100) + ")");
+              addItem(bF, "CONFERIR", "[CONFERIR] Saldo final não fecha: banco " + _fmtSinal(sFimB) + " × Viman" + (contaMax ? " (MOV. + aplicação ContaMax)" : "") + " " + _fmtSinal(sFimV) + " (diferença sem explicação: " + _fmtSinal((difReal - difExplicada) / 100) + ")");
             }
           }
         });
@@ -12261,6 +12358,7 @@ function renderizarBadgeStatusConferencia(r) {
               if (!m.par && m.sugestao) tag = chipMini("? talvez no lote " + formatarMoeda(m.sugestao[0].valor) + " (conferir)", "bg-sky-100 text-sky-900 border border-sky-300");
               else if (!m.par) tag = chipMini("✗ não está no banco", "bg-amber-100 text-amber-900 border border-amber-300");
               else if (m.par.tipo === "DATA_DIFERENTE") tag = chipMini("data diferente (banco " + m.par.com[0].chaveDia + ")", "bg-amber-100 text-amber-900 border border-amber-300");
+              else if (m.par.tipo === "CONTAMAX") tag = chipMini("✓ ContaMax automático (não aparece no extrato)", "bg-emerald-100 text-emerald-800 border border-emerald-300");
               else tag = chipMini("✓ no banco" + (m.par.tipo !== "1:1" ? " (soma)" : ""), "bg-emerald-100 text-emerald-800 border border-emerald-300");
             }
             return (
