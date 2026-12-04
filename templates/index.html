@@ -552,7 +552,7 @@
     <!-- ABA 1: NOTAS DE ENTRADA DA PLANILHA -->
     <section id="abaNotas" class="space-y-5">
       <!-- Cards de Resumo Clicáveis -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div id="cardNotasTotal" onclick="filtrarPorCardNotas('TODOS')" title="Clique para exibir todas as notas" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Notas de Entrada Exibidas</div>
           <div id="metricTotalNotas" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
@@ -802,7 +802,7 @@
       </div>
 
       <!-- Cards Clicáveis da Aba 2 -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div id="cardConfTotal" onclick="filtrarPorCardConferencia('TODOS')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Conferido</div>
           <div id="confMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
@@ -815,7 +815,7 @@
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Só no Livro (Faltando na Planilha)</div>
           <div id="confMetricFaltando" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">0</div>
         </div>
-        <div id="cardConfApenasPlanilha" onclick="filtrarPorCardConferencia('APENAS_PLANILHA')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-amber-500 p-4">
+        <div id="cardConfApenasPlanilha" onclick="filtrarPorCardConferencia('APENAS_PLANILHA')" class="hidden surface-card card-metrica-interativo rounded-xl border-l-4 border-l-amber-500 p-4">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Só na Planilha (Não no Livro)</div>
           <div id="confMetricApenasPlanilha" class="text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">0</div>
         </div>
@@ -870,7 +870,6 @@
               <option value="NO_DRIVE">Em Ambos (Com Link no Drive)</option>
               <option value="SEM_LINK_DRIVE">Em Ambos (Sem Link no Drive)</option>
               <option value="FALTANDO_PLANILHA">Só no Livro / Não Localizada na Planilha</option>
-              <option value="APENAS_PLANILHA">Só na Planilha / Ausente no Livro Fiscal</option>
             </select>
             <label for="filtroStatusFiscalConferencia" class="text-xs font-semibold text-slate-600 ml-1">
               Status Fiscal:
@@ -946,7 +945,7 @@
     <!-- ABA: NOTAS VERIFICADAS -->
     <section id="abaVerificadas" class="hidden space-y-5">
       <!-- Cards de Resumo Clicáveis da Verificação -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div id="cardVerifTotal" onclick="filtrarPorCardVerificadas('TODAS')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total de Notas</div>
           <div id="verifMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
@@ -1176,7 +1175,7 @@
     <!-- SETOR CONTÁBIL: CONFERÊNCIA VIMAN COM PLANILHA -->
     <section id="abaContabilViman" class="hidden space-y-5">
       <!-- Cards de Métricas do Contábil -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div id="cardContTotal" onclick="filtrarPorCardContabil('TODOS')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
           <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Blocos Conferidos (Banco × Dia)</div>
           <div id="contMetricTotal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</div>
@@ -6892,9 +6891,23 @@ function salvarLivrosNoArmazenamento(itensLivro, empresasAlvo, mesesAlvo) {
 }
 
     
+function _isoDataConf(d) {
+  var s = String(d || "").trim();
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + "-" + m[2] + "-" + m[3];
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if (!m) return "";
+  var a = m[3].length === 2 ? "20" + m[3] : m[3];
+  return a + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+}
 function _mesmaData(a, b) {
-  var x = String(a || "").trim().slice(0, 10), y = String(b || "").trim().slice(0, 10);
+  var x = _isoDataConf(a), y = _isoDataConf(b);
   return !!x && x === y;
+}
+function _diasEntreConf(a, b) {
+  var x = _isoDataConf(a), y = _isoDataConf(b);
+  if (!x || !y) return Infinity;
+  return Math.abs(Date.parse(x + "T00:00:00Z") - Date.parse(y + "T00:00:00Z")) / 86400000;
 }
 
 function _ajustarPeriodoPeloLivro(itens, empresasAlvo, mesesAlvo) {
@@ -6957,7 +6970,7 @@ function executarConferencia() {
 
   salvarLivrosNoArmazenamento(todosItensLivro, empresasAlvo, mesesAlvo);
 
-  var itensLivro = todosItensLivro.filter(function (item) {
+  var itensLivroBrutos = todosItensLivro.filter(function (item) {
     if (item.empresa && !empresasAlvo.has(String(item.empresa).toUpperCase())) return false;
     if (mesesAlvo && mesesAlvo.size > 0 && item.data) {
       var mesItem = extrairMesDaData(item.data);
@@ -6965,6 +6978,34 @@ function executarConferencia() {
     }
     return true;
   });
+
+  // Mesma nota lançada em 2+ linhas no livro (mesma empresa, nº, fornecedor e emissão) = 1 nota só
+  var itensLivro = [];
+  var grupoLivro = new Map();
+  itensLivroBrutos.forEach(function (it) {
+    var numG = normalizarNumeroNotaCanonica(it.numero);
+    var k = String(it.empresa || "") + "::" + numG + "::" + String(it.emitenteCod || "") + "::" + _isoDataConf(it.dataEmissao || it.data);
+    if (numG && grupoLivro.has(k)) {
+      var base = grupoLivro.get(k);
+      base.valor = Math.round((Number(base.valor || 0) + Number(it.valor || 0)) * 100) / 100;
+      base.linhasLivro = (base.linhasLivro || 1) + 1;
+      return;
+    }
+    var copia = Object.assign({}, it);
+    if (numG) grupoLivro.set(k, copia);
+    itensLivro.push(copia);
+  });
+
+  // A planilha pode ter vários anos: considera só o(s) ano(s) do livro conferido
+  var anosLivro = new Set();
+  itensLivro.forEach(function (it) { var iso = _isoDataConf(it.data); if (iso) anosLivro.add(iso.slice(0, 4)); });
+  if (anosLivro.size > 0) {
+    notasBase = notasBase.filter(function (n) {
+      var iso = _isoDataConf(n.data);
+      return !iso || anosLivro.has(iso.slice(0, 4));
+    });
+  }
+  var setBase = new Set(notasBase);
 
   // Índices
   var porChave = new Map();
@@ -6984,15 +7025,56 @@ function executarConferencia() {
   var usadas = new Set();
   var resultados = [];
   var divergentes = 0;
+  var decomp = { qtdAmbos: 0, somaPlanCasada: 0, somaLivroCasada: 0, qtdDifValor: 0, outroMes: 0, qtdOutroMes: 0,
+                 soLivro: 0, qtdSoLivro: 0, soPlanilha: 0, qtdSoPlanilha: 0, somaLivroTexto: 0 };
 
+  function _distItem(c, item) {
+    return Math.min(_diasEntreConf(c.data, item.dataEmissao), _diasEntreConf(c.data, item.data));
+  }
+  function _somaGrupo(arr) {
+    return Math.round(arr.reduce(function (a, c) { return a + parsearValorMoedaSeguro(c.valor); }, 0) * 100) / 100;
+  }
+  function _mesmoParceiro(a, b) {
+    var pa = String(a.parceiro || "").trim().toUpperCase(), pb = String(b.parceiro || "").trim().toUpperCase();
+    return !pa || !pb || pa === pb;
+  }
+  // Devolve a(s) linha(s) da planilha que formam a nota do livro.
+  // Uma nota com 2+ CFOPs vira 2+ linhas na planilha e 1 linha (valor total) no livro.
   function escolher(lista, item) {
     var livres = (lista || []).filter(function (c) { return !usadas.has(c); });
     if (!livres.length) return null;
-    var porValor = livres.find(function (c) { return item.valor > 0 && Math.abs(parsearValorMoedaSeguro(c.valor) - item.valor) <= 0.05; });
-    if (porValor) return porValor;
-    var porData = livres.find(function (c) { return _mesmaData(c.data, item.dataEmissao) || _mesmaData(c.data, item.data); });
-    if (porData) return porData;
-    return livres.length === 1 ? livres[0] : null; // vários candidatos e nada bate: não chuta
+    var alvo = Math.round(Number(item.valor || 0) * 100) / 100;
+    livres.sort(function (a, b) { return _distItem(a, item) - _distItem(b, item); });
+    var perto = function (c) { var d = _distItem(c, item); return d === Infinity || d <= 120; };
+
+    // 1) uma linha com o mesmo valor (inclui nota de valor zero)
+    var um = livres.find(function (c) { return perto(c) && Math.abs(parsearValorMoedaSeguro(c.valor) - alvo) <= 0.05; });
+    if (um) return [um];
+
+    // 2) soma de várias linhas da mesma nota = valor do livro
+    var proximos = livres.filter(perto).slice(0, 10);
+    if (alvo > 0 && proximos.length >= 2) {
+      var achado = null;
+      (function busca(ini, sel, soma) {
+        if (achado) return;
+        if (sel.length >= 2 && Math.abs(soma - alvo) <= 0.05) { achado = sel.slice(); return; }
+        if (sel.length >= 6) return;
+        for (var j = ini; j < proximos.length && !achado; j++) {
+          if (sel.length && !_mesmoParceiro(sel[0], proximos[j])) continue;
+          sel.push(proximos[j]);
+          busca(j + 1, sel, Math.round((soma + parsearValorMoedaSeguro(proximos[j].valor)) * 100) / 100);
+          sel.pop();
+        }
+      })(0, [], 0);
+      if (achado) return achado;
+    }
+
+    // 3) valor não bate: linhas do dia mais próximo (mesmo nº, mesma empresa) — sai com divergência de valor
+    var d0 = _distItem(livres[0], item);
+    if (d0 <= 45) {
+      return livres.filter(function (c) { return _distItem(c, item) === d0 && _mesmoParceiro(c, livres[0]); });
+    }
+    return livres.length === 1 ? [livres[0]] : null; // vários candidatos e nada bate: não chuta
   }
 
   for (var i = 0; i < itensLivro.length; i++) {
@@ -7003,16 +7085,18 @@ function executarConferencia() {
     var obs = [];
 
     var match = null;
-    if (chItem && porChave.has(chItem) && !usadas.has(porChave.get(chItem))) match = porChave.get(chItem);
-    if (!match && numItem) {
+    var grupo = null;
+    if (chItem && porChave.has(chItem) && !usadas.has(porChave.get(chItem))) grupo = [porChave.get(chItem)];
+    if (!grupo && numItem) {
       if (empItem) {
-        match = escolher(porEmpNum.get(empItem + "::" + numItem), item);
+        grupo = escolher(porEmpNum.get(empItem + "::" + numItem), item);
       } else {
         var todasEmp = [];
         porEmpNum.forEach(function (lst, k) { if (k.split("::")[1] === numItem) todasEmp = todasEmp.concat(lst); });
-        match = escolher(todasEmp, item);
+        grupo = escolher(todasEmp, item);
       }
     }
+    if (grupo && grupo.length) match = grupo[0];
     if (!match && item.valor > 0) {
       // nº digitado diferente: mesma empresa + mesmo valor + mesma data de emissão
       match = pool.find(function (c) {
@@ -7021,34 +7105,43 @@ function executarConferencia() {
           Math.abs(parsearValorMoedaSeguro(c.valor) - item.valor) <= 0.01 &&
           (_mesmaData(c.data, item.dataEmissao) || _mesmaData(c.data, item.data));
       }) || null;
-      if (match) obs.push("nº na planilha " + (match.numero || "?") + " ≠ livro " + numItem);
+      if (match) { grupo = [match]; obs.push("nº na planilha " + (match.numero || "?") + " ≠ livro " + numItem); }
     }
 
     if (match) {
-      usadas.add(match);
-      var valPlan = parsearValorMoedaSeguro(match.valor);
-      if (item.valor > 0 && Math.abs(valPlan - item.valor) > 0.05) {
-        obs.push("valor livro " + formatarMoeda(item.valor) + " ≠ planilha " + formatarMoeda(valPlan));
+      grupo.forEach(function (g) { usadas.add(g); });
+      var valPlan = _somaGrupo(grupo);
+      var valLivroItem = Math.round(Number(item.valor || 0) * 100) / 100;
+      decomp.qtdAmbos++;
+      decomp.somaPlanCasada += valPlan;
+      decomp.somaLivroCasada += valLivroItem;
+      grupo.forEach(function (g) {
+        if (!setBase.has(g)) { decomp.outroMes += parsearValorMoedaSeguro(g.valor); decomp.qtdOutroMes++; }
+      });
+      if (Math.abs(valPlan - valLivroItem) > 0.05) {
+        obs.push("valor livro " + formatarMoeda(valLivroItem) + " ≠ planilha " + formatarMoeda(valPlan));
+        decomp.qtdDifValor++;
       }
-      var cfPlan = String(match.cfop || "").replace(/\D/g, "");
-      if (item.cfop && cfPlan && cfPlan !== item.cfop) obs.push("CFOP livro " + formatarCfop(item.cfop) + " ≠ planilha " + formatarCfop(cfPlan));
+      var cfopsGrupo = grupo.map(function (g) { return String(g.cfop || "").replace(/\D/g, ""); }).filter(Boolean);
+      if (item.cfop && cfopsGrupo.length && cfopsGrupo.indexOf(item.cfop) === -1) obs.push("CFOP livro " + formatarCfop(item.cfop) + " ≠ planilha " + cfopsGrupo.map(formatarCfop).join(" + "));
       if (obs.length) divergentes++;
+      var infoGrupo = grupo.length > 1 ? (" • " + grupo.length + " linhas na planilha (CFOP " + cfopsGrupo.map(formatarCfop).join(" + ") + ")") : "";
 
       var temLink = Boolean(extrairUrlValida(match.urlDriveArq) || extrairUrlValida(match.urlDrivePasta));
       resultados.push({
         statusCode: temLink ? "NO_DRIVE" : "SEM_LINK_DRIVE",
-        statusLabel: (temLink ? "🟢 Em Ambos (Com Drive)" : "🟢 Em Ambos (Sem Link)") + (obs.length ? " • ⚠️ " + obs.join("; ") : ""),
+        statusLabel: (temLink ? "🟢 Em Ambos (Com Drive)" : "🟢 Em Ambos (Sem Link)") + infoGrupo + (obs.length ? " • ⚠️ " + obs.join("; ") : ""),
         divergencia: obs.join("; "),
         statusFiscal: match.statusFiscal || "⚪ Não definido",
         statusOriginal: match.statusOriginal || "",
         statusCor: match.statusCor || "BRANCO",
         corPlanilha: match.corPlanilha || "",
         empresa: match.empresa || empItem || "-",
-        cfop: match.cfop || item.cfop || "",
+        cfop: cfopsGrupo.length > 1 ? cfopsGrupo.map(formatarCfop).join(" + ") : (match.cfop || item.cfop || ""),
         numero: match.numero || item.numero || "-",
         chave: match.chave || item.chave || "",
         data: match.data || item.dataEmissao || item.data || "-",
-        valor: item.valor || valPlan,
+        valor: valLivroItem || valPlan,
         valorPlanilha: valPlan,
         valorLivro: item.valor,
         urlArquivo: match.urlArquivo || "",
@@ -7060,6 +7153,8 @@ function executarConferencia() {
         linkDrive: match.linkDrive || ""
       });
     } else {
+      decomp.qtdSoLivro++;
+      decomp.soLivro += Number(item.valor || 0);
       resultados.push({
         statusCode: "FALTANDO_PLANILHA",
         statusLabel: "🔴 Não Localizada na Planilha",
@@ -7081,8 +7176,9 @@ function executarConferencia() {
     }
   }
 
-  notasBase.forEach(function (nBase) {
-    if (usadas.has(nBase)) return;
+  // Notas que estão só na planilha são ignoradas: o que importa é toda nota do livro estar na planilha.
+  var notasCasadas = Array.from(usadas);
+  if (false) notasBase.forEach(function (nBase) {
     resultados.push({
       statusCode: "APENAS_PLANILHA",
       statusLabel: "🟠 Só na Planilha (Não no Livro)",
@@ -7107,8 +7203,9 @@ function executarConferencia() {
     });
   });
 
+  decomp.somaLivroTexto = itensLivro.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0);
   estado.resultadosConferencia = resultados;
-  atualizarResumoComparativoConferencia(notasBase);
+  atualizarResumoComparativoConferencia(notasCasadas, decomp);
   renderizarResultadoConferencia();
 
   var resumoEmpConf = empresasAlvo.size <= 3
@@ -7267,7 +7364,37 @@ function renderizarBadgeStatusConferencia(r) {
       return empUpper + "::" + mCode;
     }
 
-    function atualizarResumoComparativoConferencia(notasBaseParam) {
+    function _r2(v) { return Math.round(Number(v || 0) * 100) / 100; }
+    function _sinalMoeda(v) { v = _r2(v); return (v > 0 ? "+" : (v < 0 ? "−" : "")) + formatarMoeda(Math.abs(v)); }
+    function renderizarExplicacaoDiferenca(decomp, somaNotas, valorLivro) {
+      var box = document.getElementById("boxDiferencaConferencia");
+      if (!box) return;
+      var el = document.getElementById("explicacaoDiferencaConferencia");
+      if (!decomp) { if (el) el.remove(); return; }
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "explicacaoDiferencaConferencia";
+        box.appendChild(el);
+      }
+      el.className = "w-full border-t border-black/10 pt-2 mt-1 text-[11px] leading-5 font-semibold text-slate-700";
+      var linhas = [];
+      var add = function (rot, qtd, val) {
+        if (Math.abs(_r2(val)) < 0.01) return;
+        linhas.push('<div class="flex justify-between gap-3"><span>' + escapeHtml(rot) + (qtd ? ' (' + qtd + ')' : '') + '</span><span class="font-mono tabular-nums">' + escapeHtml(_sinalMoeda(val)) + '</span></div>');
+      };
+      var dif = _r2(somaNotas - valorLivro);
+      var difValor = _r2(decomp.somaPlanCasada - decomp.somaLivroCasada);
+      add("🔴 Notas do livro que faltam na planilha", decomp.qtdSoLivro, -decomp.soLivro);
+      add("⚠️ Valor diferente entre livro e planilha", decomp.qtdDifValor, difValor);
+      var explicado = _r2(difValor - decomp.soLivro);
+      var resto = _r2(dif - explicado);
+      add("Livro salvo ≠ livro conferido agora", 0, resto);
+      if (!linhas.length) { el.remove(); return; }
+      el.innerHTML = '<div class="text-[10px] uppercase tracking-wider font-extrabold text-slate-500 mb-0.5">De onde vem a diferença</div>' + linhas.join("");
+    }
+
+    function atualizarResumoComparativoConferencia(notasBaseParam, decomp) {
+      renderizarExplicacaoDiferenca(null);
       var escopoNotasEl = document.getElementById("escopoTotalSomadoConferencia");
       var qtdNotasEl = document.getElementById("qtdNotasTotalSomadoConferencia");
       var valNotasEl = document.getElementById("valorTotalSomadoConferencia");
@@ -7292,8 +7419,8 @@ function renderizarBadgeStatusConferencia(r) {
       var somaNotas = notasAlvo.reduce(function (acc, n) { return acc + Number(n.valor || 0); }, 0);
       var rotEmp = arrEmp.length === 1 ? arrEmp[0] : (arrEmp.length > 1 ? (arrEmp.length + " empresas") : "Nenhuma empresa");
       var rotMes = arrMes.length > 0 ? arrMes.join(", ") : "Todos os meses";
-      escopoNotasEl.textContent = rotEmp + " • Mês(es): " + rotMes;
-      qtdNotasEl.textContent = notasAlvo.length + " nota(s)";
+      escopoNotasEl.textContent = rotEmp + " • Mês(es): " + rotMes + (decomp ? " • só as notas do livro" : "");
+      qtdNotasEl.textContent = (decomp ? decomp.qtdAmbos : notasAlvo.length) + " nota(s)";
       valNotasEl.textContent = formatarMoeda(somaNotas);
 
       if (arrEmp.length === 1 && arrMes.length >= 1) {
@@ -7316,6 +7443,7 @@ function renderizarBadgeStatusConferencia(r) {
             '<span class="text-xs font-bold text-[#9a2b15] tabular-nums">' + escapeHtml(String(qtdLivro)) + ' nota(s) no livro</span>' +
             '<span class="text-lg font-extrabold text-[#6e1c0c] font-mono tabular-nums">' + escapeHtml(formatarMoeda(valorLivro)) + '</span>';
           atualizarBlocoDiferencaValores("boxDiferencaConferencia", "conteudoDiferencaConferencia", somaNotas, valorLivro, true);
+          renderizarExplicacaoDiferenca(decomp, somaNotas, valorLivro);
         } else {
           conteudoLivroEl.innerHTML = '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Livro Indisponível</span>';
           atualizarBlocoDiferencaValores("boxDiferencaConferencia", "conteudoDiferencaConferencia", somaNotas, 0, false);
