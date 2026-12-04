@@ -601,20 +601,17 @@
               Status Fiscal &amp; Drive
             </label>
             <select
-              id="filtroStatusFiscalNotas"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              id="filtroStatusContabil"
+              onchange="renderizarTabelaConferenciaViman()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
-              <option value="TODOS">Todos os status</option>
-              <option value="COM_LINK">Com Link no Drive (Todas)</option>
-              <option value="SEM_LINK">Sem Link no Drive (Todas)</option>
-              <option value="VERDE">Localizadas / Conferidas (Todas)</option>
-              <option value="VERDE_DRIVE">Localizada com Link no Drive</option>
-              <option value="VERDE_PLANILHA">Conferida na Planilha (Sem link)</option>
-              <option value="AMARELO">Achou E-mail / Pendente</option>
-              <option value="VERMELHO_NAO_LOC">Não Localizada / Consulta DANFE</option>
-              <option value="VERMELHO_DESC">Desconsiderada</option>
-              <option value="VERMELHO">Todos em Vermelho</option>
-              <option value="BRANCO">Não definido</option>
+              <option value="TODOS">Todos os resultados</option>
+              <option value="DIFERENCA">Com diferença (EXEC + PENDENTE)</option>
+              <option value="PENDENTE">Somente PENDENTE (nós)</option>
+              <option value="EXEC">Somente EXEC (financeiro / conferir)</option>
+              <option value="SEM_EXTRATO">Em branco (Sem extrato no Drive)</option>
+              <option value="OK">Somente OK</option>
+              <option value="SEM_VINCULO">Sem linha correspondente na planilha</option>
             </select>
           </div>
         </div>
