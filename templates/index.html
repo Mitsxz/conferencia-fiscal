@@ -701,7 +701,7 @@
     </section>
 
     <!-- ABA 2: CONFERÊNCIA COM LIVRO FISCAL -->
-    <section id="abaConferencia" class="hidden space-y-5">
+    <section id="abaConferencia" class="hidden space-y-5 relative">
       <!-- Quem está conferindo agora (visível para todos) -->
       <div id="faixaConferenciasAtivas" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950 shadow-sm"></div>
       <div class="surface-card rounded-xl p-5 space-y-5">
@@ -743,7 +743,7 @@
           </div>
         </div>
 
-        <div class="border-t border-slate-200 pt-4 space-y-3">
+        <div id="blocoLivroConferencia" class="border-t border-slate-200 pt-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="text-xs font-bold uppercase tracking-wider text-slate-700">
               3. Livro Fiscal (PDF, CSV, TXT ou Texto Colado)
@@ -986,6 +986,17 @@
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+      <!-- Cobertura quando OUTRA pessoa está conferindo a empresa/mês selecionados -->
+      <div id="overlayConferenciaOcupada" class="hidden absolute left-0 right-0 bottom-0 z-40 rounded-xl bg-amber-900/25 backdrop-blur-[5px] ring-2 ring-amber-400/70" style="top:0">
+        <div class="sticky top-[34vh] flex justify-center px-4 pt-10">
+          <div class="max-w-lg w-full rounded-2xl bg-white/95 border-2 border-amber-400 shadow-2xl px-6 py-5 text-center">
+            <div class="text-4xl mb-1">🔒</div>
+            <div id="overlayConfTitulo" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug"></div>
+            <div id="overlayConfEscopo" class="mt-1 text-sm font-bold text-amber-800"></div>
+            <div id="overlayConfDetalhe" class="mt-3 text-xs text-slate-600 leading-relaxed"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -6123,6 +6134,9 @@
       document.getElementById("tabBtnConferencia").className = abaAtiva === "conferencia" ? ativoCls : inativoCls;
       document.getElementById("tabBtnVerificadas").className = abaAtiva === "verificadas" ? ativoCls : inativoCls;
 
+      if (abaAtiva === "conferencia") {
+        try { renderizarOverlayConferencia(); enviarPresencaConferencia(_conferindoAtivo ? "1" : "ler"); } catch (e) {}
+      }
       if (abaAtiva === "verificadas") {
         sincronizarFiltroEmpresaVerificadas();
         renderizarNotasVerificadas();
@@ -6514,6 +6528,12 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
         return '<button type="button" onclick="toggleMesConferencia(\'' + m.code + '\')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ' + cls + '">' + m.code + ' - ' + m.label + '</button>';
       }).join("");
     }
+
+    var _sincronizarControlesOriginal = sincronizarControlesEmpresa;
+    sincronizarControlesEmpresa = function () {
+      _sincronizarControlesOriginal.apply(this, arguments);
+      try { renderizarOverlayConferencia(); } catch (e) {}
+    };
 
     function toggleEmpresaPorIndice(idx) {
       var emp = estado.empresas[idx];
@@ -7504,6 +7524,7 @@ function renderizarPainelCfop() {
 var _presencaTimer = null;
 var _conferindoAtivo = false;
 var _presencaInfo = { ativos: [], conferidas: [] };
+var _bloqueioIndisponivel = false; // Web App com Banco.gs antigo (sem o campo "bloqueado")
 var _ultimaInteracao = Date.now();
 var MINUTOS_INATIVIDADE_CONFERENCIA = 30;
 
@@ -7565,6 +7586,7 @@ async function enviarPresencaConferencia(modo, escopo) {
     var resp = await fetch(url, { method: "GET", keepalive: modo === "0" });
     var json = await resp.json();
     if (json && json.ok) {
+      _bloqueioIndisponivel = (json.bloqueado === undefined);
       _presencaInfo = { ativos: json.ativos || [], conferidas: json.conferidas || [] };
       renderizarConferenciasAtivas();
       renderizarFaixaConferindo();
@@ -7576,17 +7598,46 @@ async function enviarPresencaConferencia(modo, escopo) {
   }
 }
 
+// Empresa/mês/ano exatamente como a conferência vai usar (o livro pode trocar a seleção)
+function _escopoPrevistoConferencia() {
+  var emps = new Set(estado.empresasSelecionadas || []);
+  var meses = new Set(estado.mesesSelecionados || []);
+  var texto = (document.getElementById("textoLivroFiscal") || {}).value || "";
+  var anos = new Set();
+  try {
+    var itens = _removerLivroDuplicado(parsearLivroFiscal(texto), texto);
+    var empsAntes = Array.from(estado.empresasSelecionadas || []).join("|");
+    var mesesAntes = Array.from(estado.mesesSelecionados || []).join("|");
+    _ajustarPeriodoPeloLivro(itens, emps, meses);         // mexe só nas cópias
+    if (Array.from(estado.empresasSelecionadas || []).join("|") !== empsAntes ||
+        Array.from(estado.mesesSelecionados || []).join("|") !== mesesAntes) sincronizarControlesEmpresa();
+    itens.forEach(function (it) {
+      var iso = _isoDataConf(it.data);
+      if (!iso) return;
+      if (meses.size && !meses.has(iso.slice(5, 7))) return;
+      if (it.empresa && !emps.has(String(it.empresa).toUpperCase())) return;
+      anos.add(iso.slice(0, 4));
+    });
+  } catch (e) { console.warn(e); }
+  var ano = estado.fonteDados || (anos.size === 1 ? Array.from(anos)[0] : _anoPrevistoConferencia());
+  return { empresas: Array.from(emps).sort(), meses: Array.from(meses).sort(), ano: ano };
+}
+
 // Clique em "Conferir Notas Agora": reserva a empresa/mês; se outra pessoa já está conferindo, bloqueia
 async function tentarIniciarConferencia() {
-  var empresas = Array.from(estado.empresasSelecionadas || []).sort();
-  var meses = Array.from(estado.mesesSelecionados || []).sort();
+  var previsto = _escopoPrevistoConferencia();
+  var empresas = previsto.empresas;
+  var meses = previsto.meses;
   if (!empresas.length) { mostrarAlerta("Selecione pelo menos uma empresa para a conferência.", "warn"); return; }
   var btn = document.getElementById("btnExecutarConferencia");
   var textoBtn = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "Verificando..."; }
   try {
-    var esc = { empresas: empresas, meses: meses, ano: _anoPrevistoConferencia() };
+    var esc = { empresas: empresas, meses: meses, ano: previsto.ano };
     var json = await enviarPresencaConferencia("1", esc);
+    if (json && json.ok && json.bloqueado === undefined) {
+      mostrarAlerta("⚠️ O Web App ainda está com o Banco.gs antigo: o bloqueio de conferência está DESLIGADO. Troque o Banco.gs e implante como Nova versão.", "error");
+    }
     if (json && json.bloqueado && json.por) {
       var p = json.por;
       var rot = _rotuloEscopoConf(p.empresas || [], p.meses || [], p.ano || esc.ano);
@@ -7606,10 +7657,16 @@ function iniciarPresencaConferencia() {
   _ultimaInteracao = Date.now();
   renderizarFaixaConferindo();
   enviarPresencaConferencia("1").then(function (json) {
-    if (json && json.bloqueado) { // alguém reservou no meio do caminho
+    if (json && json.bloqueado && json.por) {
+      var p = json.por;
       _conferindoAtivo = false;
-      mostrarAlerta("🔒 " + json.por.nome + " começou a conferir esta empresa/mês antes de você terminar. Combine com ele(a) antes de enviar.", "warn");
+      estado.ctxConferencia = null;
+      estado.resultadosConferencia = [];
+      try { renderizarResultadoConferencia(); } catch (e) {}
+      try { fecharPainelCfop(); } catch (e) {}
       renderizarFaixaConferindo();
+      mostrarAlerta("🔒 " + p.nome + " já está conferindo " + _rotuloEscopoConf(p.empresas || [], p.meses || [], p.ano || "") +
+        ". Só uma pessoa confere cada empresa/mês por vez — o resultado foi descartado. Aguarde ele(a) enviar ou sair.", "warn");
     }
   });
 }
@@ -7617,8 +7674,12 @@ function iniciarPresencaConferencia() {
 // Liga o acompanhamento para todos (a cada 60 s; mais rápido com a aba de conferência aberta)
 function iniciarMonitorConferencias() {
   if (_presencaTimer) return;
+  var ultimoTick = 0;
   var tick = function () {
     if (document.hidden || !obterTokenSessaoValido()) return;
+    var abaConfAberta = !document.getElementById("abaConferencia").classList.contains("hidden");
+    if (!abaConfAberta && Date.now() - ultimoTick < 55000) return; // fora da aba: a cada ~60 s
+    ultimoTick = Date.now();
     if (typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo === "contabil") return;
     if (_conferindoAtivo && (Date.now() - _ultimaInteracao) > MINUTOS_INATIVIDADE_CONFERENCIA * 60000) {
       _conferindoAtivo = false; // parado há muito tempo: libera para outra pessoa
@@ -7629,7 +7690,7 @@ function iniciarMonitorConferencias() {
     enviarPresencaConferencia(_conferindoAtivo ? "1" : "ler");
   };
   tick();
-  _presencaTimer = setInterval(tick, 60000);
+  _presencaTimer = setInterval(tick, 20000);
 }
 setTimeout(iniciarMonitorConferencias, 3000);
 
@@ -7637,12 +7698,52 @@ window.addEventListener("pagehide", function () {
   if (_conferindoAtivo) { try { enviarPresencaConferencia("0"); } catch (e) {} }
 });
 
+// Cobre livro + resultados quando OUTRA pessoa está conferindo a empresa/mês selecionados
+function _conferenciaOcupadaPorOutro() {
+  var eu = _meuEmail();
+  var emps = Array.from(estado.empresasSelecionadas || []);
+  var meses = Array.from(estado.mesesSelecionados || []);
+  return (_presencaInfo.ativos || []).filter(function (p) {
+    if (String(p.email || "").toLowerCase() === eu) return false;
+    if (estado.fonteDados && p.ano && p.ano !== estado.fonteDados) return false;
+    return _sobrepoe(p.empresas, emps) && (!meses.length || _sobrepoe(p.meses, meses));
+  });
+}
+
+function renderizarOverlayConferencia() {
+  var ov = document.getElementById("overlayConferenciaOcupada");
+  var aba = document.getElementById("abaConferencia");
+  var bloco = document.getElementById("blocoLivroConferencia");
+  if (!ov || !aba || !bloco) return;
+  var ocupada = _conferenciaOcupadaPorOutro();
+  if (!ocupada.length || aba.classList.contains("hidden")) { ov.classList.add("hidden"); return; }
+
+  var p = ocupada[0];
+  document.getElementById("overlayConfTitulo").textContent = p.nome + " está conferindo";
+  document.getElementById("overlayConfEscopo").textContent = _rotuloEscopoConf(p.empresas || [], p.meses || [], p.ano || "") +
+    " • começou " + _haQuanto(p.desde || p.em);
+  var outrasPessoas = ocupada.slice(1).map(function (o) { return o.nome + " (" + _rotuloEscopoConf(o.empresas || [], o.meses || [], o.ano || "") + ")"; });
+  document.getElementById("overlayConfDetalhe").innerHTML =
+    (outrasPessoas.length ? "Também conferindo: " + escapeHtml(outrasPessoas.join(", ")) + "<br>" : "") +
+    "Para conferir outra empresa ou outro mês, mude a seleção <b>acima</b>.<br>" +
+    "Esta tela é liberada quando " + escapeHtml(p.nome.split(" ")[0]) + " clicar em <b>Conferido, Enviar!</b>, sair do site ou ficar " +
+    MINUTOS_INATIVIDADE_CONFERENCIA + " min parado(a).";
+
+  // começa logo abaixo da escolha de empresa/mês (que continua clicável)
+  ov.classList.remove("hidden");
+  var topo = bloco.getBoundingClientRect().top - aba.getBoundingClientRect().top - 8;
+  ov.style.top = Math.max(0, Math.round(topo)) + "px";
+  if (_painelCfopAberto()) fecharPainelCfop();
+}
+window.addEventListener("resize", function () { try { renderizarOverlayConferencia(); } catch (e) {} });
+
 // Faixa amarela no topo da aba: todo mundo vê quem está conferindo o quê
 function renderizarConferenciasAtivas() {
   var el = document.getElementById("faixaConferenciasAtivas");
   if (!el) return;
   var eu = _meuEmail();
   var outros = (_presencaInfo.ativos || []).filter(function (p) { return String(p.email || "").toLowerCase() !== eu; });
+  try { renderizarOverlayConferencia(); } catch (e) {}
   if (!outros.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
   el.classList.remove("hidden");
   el.innerHTML = '<div class="font-extrabold mb-0.5">🔒 Em conferência agora</div>' + outros.map(function (p) {
@@ -7698,6 +7799,7 @@ function renderizarFaixaConferindo() {
       dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + (jaConferidas.length > 1 ? " (" + jaConferidas.length + " envios)" : "") + ".");
   }
   if (ctx.empresas.length !== 1) partes.push("Para enviar, a conferência precisa ser de UMA empresa.");
+  if (_bloqueioIndisponivel) partes.unshift("⛔ BLOQUEIO DESLIGADO: o Web App está com o Banco.gs antigo (implante a Nova versão).");
   sub.textContent = partes.join("  ");
 
   if (btn) {
