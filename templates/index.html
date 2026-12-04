@@ -10735,7 +10735,8 @@ function renderizarBadgeStatusConferencia(r) {
       STATUS_POR_RESPONSAVEL: { NOS: "PENDENTE", FINANCEIRO: "EXEC", CONFERIR: "EXEC" },
       ROTULO_RESPONSAVEL: { NOS: "NÓS", FINANCEIRO: "FINANCEIRO", CONFERIR: "CONFERIR" },
       MAX_DIAS_DATA_DIFERENTE: 5,
-      MAX_ITENS_SOMA: 5,
+      MAX_ITENS_SOMA: 5,          // soma comum (combinação precisa ser única)
+      MAX_ITENS_SOMA_LOTE: 40,    // pagamento em lote do banco (SISPAG etc.)
       // Empresas do grupo: raiz do CNPJ (8 dígitos) + nomes usados quando a linha não tem CNPJ
       GRUPO: [
         { nome: "ALPINE", raiz: "42168779", termos: ["ALPINE"] },
@@ -11343,26 +11344,63 @@ function renderizarBadgeStatusConferencia(r) {
     }
 
     // ------------------------------------------------------------ CASAMENTO ----
-    function _buscarSubconjunto(alvoCent, cands, maxK) {
-      // cands: [{cent, ref}] todos com o mesmo sinal do alvo
-      var lista = cands.slice().sort(function (a, b) { return Math.abs(b.cent) - Math.abs(a.cent); });
+    // Quantas combinações "por acaso" dariam esse valor (aprox. normal). Se for alto, uma soma
+    // igual não prova nada (com muitos títulos quase todo valor pode ser montado).
+    function _combinacoesPorAcaso(alvoAbs, valoresAbs, maxK) {
+      var n = valoresAbs.length;
+      if (n < 2) return 0;
+      var mu = valoresAbs.reduce(function (a, v) { return a + v; }, 0) / n;
+      var vari = valoresAbs.reduce(function (a, v) { return a + (v - mu) * (v - mu); }, 0) / n;
+      var sd = Math.sqrt(vari) || mu * 0.5 || 1;
+      var lnFat = [0];
+      for (var i = 1; i <= n; i++) lnFat[i] = lnFat[i - 1] + Math.log(i);
+      var esperado = 0;
+      for (var k = 2; k <= Math.min(maxK, n); k++) {
+        var lnC = lnFat[n] - lnFat[k] - lnFat[n - k];
+        var sdk = sd * Math.sqrt(k);
+        var z = (alvoAbs - k * mu) / sdk;
+        esperado += Math.exp(lnC - 0.5 * z * z) / (sdk * 2.5066);
+      }
+      return esperado;
+    }
+
+    function _buscarSubconjunto(alvoCent, cands, maxK, soSugestao) {
+      // cands: [{cent, ref}] todos com o mesmo sinal do alvo. Soma EXATA em centavos.
       var alvoAbs = Math.abs(alvoCent);
-      var passos = 0, achado = null;
+      var lista = cands.filter(function (c) { return Math.abs(c.cent) > 0 && Math.abs(c.cent) <= alvoAbs; })
+        .sort(function (a, b) { return Math.abs(b.cent) - Math.abs(a.cent); });
+      if (lista.length < 2) return null;
+      var suf = new Array(lista.length + 1);
+      suf[lista.length] = 0;
+      for (var s = lista.length - 1; s >= 0; s--) suf[s] = suf[s + 1] + Math.abs(lista[s].cent);
+      if (suf[0] < alvoAbs) return null;
+      if (suf[0] === alvoAbs) return lista.length <= maxK ? lista.slice() : null;
+      if (!soSugestao && _combinacoesPorAcaso(alvoAbs, lista.map(function (c) { return Math.abs(c.cent); }), maxK) > 0.01) return null;
+      // Só aceita se existir UMA ÚNICA combinação. Se houver duas ou mais (ou a busca não
+      // terminar), não chuta: o lançamento fica para conferir.
+      var passos = 0, achado = null, solucoes = 0, estourou = false;
       function dfs(ini, soma, esc) {
-        if (achado || ++passos > 40000) return;
-        if (soma === alvoAbs && esc.length >= 2) { achado = esc.slice(); return; }
+        if (solucoes > 1 || estourou) return;
+        if (++passos > 1500000) { estourou = true; return; }
+        if (soma === alvoAbs) { if (esc.length >= 2) { solucoes++; if (!achado) achado = esc.slice(); } return; }
         if (esc.length >= maxK) return;
+        if (soma + suf[ini] < alvoAbs) return; // o que sobrou não alcança o alvo
+        var ultimoTentado = null;
         for (var i = ini; i < lista.length; i++) {
           var v = Math.abs(lista[i].cent);
           if (soma + v > alvoAbs) continue;
+          if (soma + suf[i] < alvoAbs) return;
+          if (v === ultimoTentado) continue; // valor repetido no mesmo nível: mesmo resultado
+          ultimoTentado = v;
           esc.push(lista[i]);
           dfs(i + 1, soma + v, esc);
           esc.pop();
-          if (achado) return;
+          if (solucoes > 1 || estourou) return;
         }
       }
       dfs(0, 0, []);
-      return achado;
+      if (soSugestao) return achado;
+      return (solucoes === 1 && !estourou) ? achado : null;
     }
 
     function _cent(v) { return Math.round(Number(v || 0) * 100); }
@@ -11370,6 +11408,15 @@ function renderizarBadgeStatusConferencia(r) {
     function _diasEntreOrdens(a, b) {
       function dt(o) { return Date.UTC(Math.floor(o / 10000), Math.floor((o % 10000) / 100) - 1, o % 100); }
       return Math.round(Math.abs(dt(a) - dt(b)) / 86400000);
+    }
+
+    // Lançamento do banco que junta vários títulos num débito só (SISPAG, folha, tributos, lote)
+    function _ehLancamentoLote(m) {
+      var t = String((m && (m.historico || m.descricao)) || "") + " " + String((m && m.contraparte) || "");
+      return /SISPAG|PAG(?:TO|AMENTOS?)\b|PGTO|\bLOTE\b|SAL[AÁ]RIO|FOLHA|TRIBUTO|FORNECEDOR|BORDER/i.test(t);
+    }
+    function _maxItensPara(m) {
+      return _ehLancamentoLote(m) ? (CONCILIACAO_CFG.MAX_ITENS_SOMA_LOTE || 40) : CONCILIACAO_CFG.MAX_ITENS_SOMA;
     }
 
     // V e B: lançamentos da MESMA conta. Marca m.par = {tipo, ...}
@@ -11386,7 +11433,7 @@ function renderizarBadgeStatusConferencia(r) {
           if (b) { v.par = { tipo: "1:1", com: [b] }; b.par = { tipo: "1:1", com: [v] }; }
         });
         // 1 Viman = soma de N do banco
-        g.v.filter(function (v) { return !v.par; }).forEach(function (v) {
+        g.v.filter(function (v) { return !v.par; }).sort(function (x, y) { return Math.abs(y.valor) - Math.abs(x.valor); }).forEach(function (v) {
           var cands = g.b.filter(function (x) { return !x.par && Math.sign(x.valor) === Math.sign(v.valor); })
             .map(function (x) { return { cent: _cent(x.valor), ref: x }; });
           var sub = _buscarSubconjunto(_cent(v.valor), cands, CONCILIACAO_CFG.MAX_ITENS_SOMA);
@@ -11397,15 +11444,61 @@ function renderizarBadgeStatusConferencia(r) {
           }
         });
         // 1 do banco = soma de N do Viman
-        g.b.filter(function (b) { return !b.par; }).forEach(function (b) {
+        g.b.filter(function (b) { return !b.par; }).sort(function (x, y) { return Math.abs(y.valor) - Math.abs(x.valor); }).forEach(function (b) {
           var cands = g.v.filter(function (x) { return !x.par && Math.sign(x.valor) === Math.sign(b.valor); })
             .map(function (x) { return { cent: _cent(x.valor), ref: x }; });
-          var sub = _buscarSubconjunto(_cent(b.valor), cands, CONCILIACAO_CFG.MAX_ITENS_SOMA);
+          var sub = _buscarSubconjunto(_cent(b.valor), cands, _maxItensPara(b));
           if (sub) {
             var refs = sub.map(function (s) { return s.ref; });
             b.par = { tipo: "1:N", com: refs };
             refs.forEach(function (r) { r.par = { tipo: "N:1", com: [b] }; });
           }
+        });
+        // Vários do banco = vários do Viman no mesmo dia (ex.: 2 SISPAG = 8 títulos do Viman)
+        [1, -1].forEach(function (sinal) {
+          var rv = g.v.filter(function (x) { return !x.par && Math.sign(x.valor) === sinal; });
+          var rb = g.b.filter(function (x) { return !x.par && Math.sign(x.valor) === sinal; });
+          if (!rv.length || !rb.length || (rv.length < 2 && rb.length < 2)) return;
+          // a) todo o restante bate
+          var sv = rv.reduce(function (a, x) { return a + _cent(x.valor); }, 0);
+          var sb = rb.reduce(function (a, x) { return a + _cent(x.valor); }, 0);
+          if (sv === sb) {
+            rv.forEach(function (x) { x.par = { tipo: "N:M", com: rb }; });
+            rb.forEach(function (x) { x.par = { tipo: "N:M", com: rv }; });
+            return;
+          }
+          // b) 2 ou 3 lançamentos do banco somados = um grupo de títulos do Viman
+          if (rb.length > 12) return;
+          var combos = [];
+          for (var i = 0; i < rb.length; i++) for (var j = i + 1; j < rb.length; j++) {
+            combos.push([rb[i], rb[j]]);
+            for (var k = j + 1; k < rb.length; k++) combos.push([rb[i], rb[j], rb[k]]);
+          }
+          combos.forEach(function (cb) {
+            if (cb.some(function (x) { return x.par; })) return;
+            var alvo = cb.reduce(function (a, x) { return a + _cent(x.valor); }, 0);
+            var cands = g.v.filter(function (x) { return !x.par && Math.sign(x.valor) === sinal; })
+              .map(function (x) { return { cent: _cent(x.valor), ref: x }; });
+            var sub = _buscarSubconjunto(alvo, cands, cb.some(_ehLancamentoLote) ? (CONCILIACAO_CFG.MAX_ITENS_SOMA_LOTE || 40) : CONCILIACAO_CFG.MAX_ITENS_SOMA);
+            if (!sub) return;
+            var refs = sub.map(function (s) { return s.ref; });
+            refs.forEach(function (x) { x.par = { tipo: "N:M", com: cb }; });
+            cb.forEach(function (x) { x.par = { tipo: "N:M", com: refs }; });
+          });
+        });
+      });
+
+      // Lote do banco sem certeza (várias combinações possíveis): só SUGERE, não dá ✓
+      Object.keys(porDia).forEach(function (o) {
+        var g = porDia[o];
+        g.b.filter(function (b) { return !b.par && _ehLancamentoLote(b); }).forEach(function (b) {
+          var cands = g.v.filter(function (x) { return !x.par && !x.sugestao && Math.sign(x.valor) === Math.sign(b.valor); })
+            .map(function (x) { return { cent: _cent(x.valor), ref: x }; });
+          var sub = _buscarSubconjunto(_cent(b.valor), cands, CONCILIACAO_CFG.MAX_ITENS_SOMA_LOTE || 40, true);
+          if (!sub) return;
+          var refs = sub.map(function (s) { return s.ref; });
+          b.sugestao = refs;
+          refs.forEach(function (r) { r.sugestao = [b]; });
         });
       });
 
@@ -11486,8 +11579,8 @@ function renderizarBadgeStatusConferencia(r) {
       }
 
       // limpa marcações de casamento de uma execução anterior
-      arquivosViman.forEach(function (a) { a.movimentos.forEach(function (m) { delete m.par; }); });
-      extratos.forEach(function (e) { e.movimentos.forEach(function (m) { delete m.par; delete m.classe; }); });
+      arquivosViman.forEach(function (a) { a.movimentos.forEach(function (m) { delete m.par; delete m.sugestao; }); });
+      extratos.forEach(function (e) { e.movimentos.forEach(function (m) { delete m.par; delete m.classe; delete m.sugestao; }); });
 
       arquivosViman.forEach(function (arq) {
         var movs = arq.movimentos.filter(function (m) { return m.chaveDia && m.ordemData; });
@@ -11582,12 +11675,14 @@ function renderizarBadgeStatusConferencia(r) {
 
           Vcob.forEach(function (m) {
             var bb = bloco(arq, cod, nomeB, m.chaveDia, m.ordemData);
-            if (!m.par) {
+            if (!m.par && m.sugestao) {
+              addItem(bb, "CONFERIR", "[" + ROT.CONFERIR + "] Lote do banco " + _rotuloMov(m.sugestao[0]) + " pode ser a soma de " + m.sugestao[0].sugestao.length + " títulos do Viman (há mais de uma combinação possível): confirme os títulos do lote");
+            } else if (!m.par) {
               addItem(bb, "CONFERIR", "[" + ROT.CONFERIR + "] Está no Viman e não está no banco: " + _rotuloMov(m));
             }
           });
           B.forEach(function (m) {
-            if (m.par) return;
+            if (m.par || m.sugestao) return;
             if (m.ordemData < ordMin || m.ordemData > ordMax) return;
             var bb = bloco(arq, cod, nomeB, m.chaveDia, m.ordemData);
             var cl = classificarLancamentoBanco(m, (ext.cnpjTitular || "").substring(0, 8) || (grupoProprio ? grupoProprio.raiz : ""), arq.empresa);
@@ -12138,7 +12233,8 @@ function renderizarBadgeStatusConferencia(r) {
             var corVal = m.valor >= 0 ? "text-emerald-700" : "text-rose-700";
             var tag = "";
             if (b.temExtrato) {
-              if (!m.par) tag = chipMini("✗ não está no banco", "bg-amber-100 text-amber-900 border border-amber-300");
+              if (!m.par && m.sugestao) tag = chipMini("? talvez no lote " + formatarMoeda(m.sugestao[0].valor) + " (conferir)", "bg-sky-100 text-sky-900 border border-sky-300");
+              else if (!m.par) tag = chipMini("✗ não está no banco", "bg-amber-100 text-amber-900 border border-amber-300");
               else if (m.par.tipo === "DATA_DIFERENTE") tag = chipMini("data diferente (banco " + m.par.com[0].chaveDia + ")", "bg-amber-100 text-amber-900 border border-amber-300");
               else tag = chipMini("✓ no banco" + (m.par.tipo !== "1:1" ? " (soma)" : ""), "bg-emerald-100 text-emerald-800 border border-emerald-300");
             }
@@ -12164,7 +12260,9 @@ function renderizarBadgeStatusConferencia(r) {
           var linhasB = (b.movimentosBanco || []).map(function (m) {
             var corVal = m.valor >= 0 ? "text-emerald-700" : "text-rose-700";
             var tag;
-            if (!m.par) {
+            if (!m.par && m.sugestao) {
+              tag = chipMini("? talvez soma de " + m.sugestao.length + " títulos do Viman (conferir)", "bg-sky-100 text-sky-900 border border-sky-300");
+            } else if (!m.par) {
               var cl = m.classe || { resp: "CONFERIR", motivo: "" };
               var clsCl = CONCILIACAO_CFG.STATUS_POR_RESPONSAVEL[cl.resp] === "PENDENTE" ? "bg-rose-600 text-white" : "bg-amber-100 text-amber-900 border border-amber-300";
               tag = chipMini("✗ falta no Viman • " + CONCILIACAO_CFG.ROTULO_RESPONSAVEL[cl.resp] + (cl.motivo ? ": " + cl.motivo : ""), clsCl);
