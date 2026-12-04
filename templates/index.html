@@ -702,6 +702,8 @@
 
     <!-- ABA 2: CONFERÊNCIA COM LIVRO FISCAL -->
     <section id="abaConferencia" class="hidden space-y-5">
+      <!-- Quem está conferindo agora (visível para todos) -->
+      <div id="faixaConferenciasAtivas" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950 shadow-sm"></div>
       <div class="surface-card rounded-xl p-5 space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div>
@@ -7353,32 +7355,70 @@ function renderizarPainelCfop() {
   var lista = Object.keys(grupos).map(function (k) { return grupos[k]; })
     .sort(function (a, b) { return (b.valPlan + b.valLivro) - (a.valPlan + a.valLivro); });
 
+  var totPlan = lista.reduce(function (a, x) { return a + x.valPlan; }, 0);
+  var totLivro = lista.reduce(function (a, x) { return a + x.valLivro; }, 0);
+  var colunas = esc.temLivro ? "grid-cols-[58px_1fr_1fr_1fr]" : "grid-cols-[58px_1fr]";
+  function celDif(v) {
+    var tem = Math.abs(v) > 0.05;
+    return '<span class="block text-right text-xs font-bold font-mono tabular-nums ' + (tem ? "text-rose-700" : "text-emerald-700") + '">' +
+      (tem ? escapeHtml(formatarMoeda(v)) : "✓ 0,00") + '</span>';
+  }
+
   if (!lista.length) {
     listaEl.innerHTML = '<div class="px-3 py-6 text-center text-xs text-slate-400">Nenhuma nota de entrada para a empresa/mês selecionados.</div>';
   } else {
     listaEl.innerHTML =
-      '<div class="grid grid-cols-[72px_1fr_1fr] gap-2 px-3 py-2 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">' +
-        '<span>CFOP</span><span class="text-right">Planilha</span><span class="text-right">' + (esc.temLivro ? "Livro" : "&nbsp;") + '</span></div>' +
+      '<div class="grid ' + colunas + ' gap-2 px-3 py-2 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">' +
+        '<span>CFOP</span><span class="text-right">Planilha</span>' + (esc.temLivro ? '<span class="text-right">Livro</span><span class="text-right">Diferença</span>' : "") + '</div>' +
       lista.map(function (x) {
         var sel = _cfopsSelecionados.length && _bateCfop(x.cfop, _cfopsSelecionados);
-        var dif = esc.temLivro && Math.abs(x.valPlan - x.valLivro) > 0.05;
         return '<button type="button" onclick="selecionarCfopDaLista(\'' + (x.cfop === "—" ? "" : x.cfop) + '\')" ' +
-          'class="w-full grid grid-cols-[72px_1fr_1fr] gap-2 px-3 py-2 text-left border-b border-slate-100 transition cursor-pointer ' +
+          'class="w-full grid ' + colunas + ' gap-2 px-3 py-2 text-left border-b border-slate-100 transition cursor-pointer ' +
           (sel ? "bg-teal-50 ring-1 ring-inset ring-teal-400" : "hover:bg-slate-50") + '">' +
-          '<span class="font-mono text-xs font-bold text-teal-900">' + escapeHtml(x.cfop === "—" ? "sem CFOP" : formatarCfop(x.cfop)) + '</span>' +
+          '<span class="font-mono text-xs font-bold text-teal-900">' + escapeHtml(x.cfop === "—" ? "s/ CFOP" : formatarCfop(x.cfop)) + '</span>' +
           '<span class="text-right"><span class="block text-xs font-bold text-slate-800 font-mono tabular-nums">' + escapeHtml(formatarMoeda(x.valPlan)) + '</span>' +
             '<span class="block text-[10px] text-slate-500">' + x.qtdPlan + ' linha(s)</span></span>' +
-          '<span class="text-right">' + (esc.temLivro
-            ? '<span class="block text-xs font-bold font-mono tabular-nums ' + (dif ? "text-rose-700" : "text-slate-800") + '">' + escapeHtml(formatarMoeda(x.valLivro)) + '</span>' +
-              '<span class="block text-[10px] text-slate-500">' + x.qtdLivro + ' linha(s)' + (dif ? " • ≠" : "") + '</span>'
-            : "") + '</span>' +
+          (esc.temLivro
+            ? '<span class="text-right"><span class="block text-xs font-bold font-mono tabular-nums text-slate-800">' + escapeHtml(formatarMoeda(x.valLivro)) + '</span>' +
+                '<span class="block text-[10px] text-slate-500">' + x.qtdLivro + ' linha(s)</span></span>' +
+              celDif(x.valPlan - x.valLivro)
+            : "") +
         '</button>';
-      }).join("");
+      }).join("") +
+      '<div class="grid ' + colunas + ' gap-2 px-3 py-2.5 bg-slate-100 border-t border-slate-300">' +
+        '<span class="text-[11px] font-extrabold uppercase text-slate-700">Total</span>' +
+        '<span class="block text-right text-xs font-extrabold font-mono tabular-nums">' + escapeHtml(formatarMoeda(totPlan)) + '</span>' +
+        (esc.temLivro
+          ? '<span class="block text-right text-xs font-extrabold font-mono tabular-nums">' + escapeHtml(formatarMoeda(totLivro)) + '</span>' + celDif(totPlan - totLivro)
+          : "") +
+      '</div>';
   }
+
+  // Notas casadas cujo CFOP do livro é diferente do CFOP da planilha (explica as diferenças por CFOP)
+  var trocados = (estado.resultadosConferencia || []).filter(function (r) {
+    return r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1 &&
+      esc.empresas.indexOf(String(r.empresa || "").toUpperCase()) !== -1;
+  });
+  var trocadosVisiveis = _cfopsSelecionados.length
+    ? trocados.filter(function (r) { return _bateCfop(r.cfopLivro, _cfopsSelecionados) || r.cfopsPlanilha.some(function (c) { return _bateCfop(c, _cfopsSelecionados); }); })
+    : trocados;
+  var htmlTrocados = !esc.temLivro ? "" : (trocadosVisiveis.length
+    ? '<div class="rounded-xl border border-rose-200 bg-rose-50/60 p-3 space-y-2">' +
+        '<div class="text-xs font-extrabold text-rose-800">⚠️ ' + trocadosVisiveis.length + ' nota(s) com CFOP diferente entre livro e planilha</div>' +
+        '<div class="text-[11px] text-rose-900/80">O valor é o mesmo; só muda o CFOP. Por isso um CFOP fica com sobra e outro com falta, e o total continua batendo.</div>' +
+        '<div class="rounded-lg border border-rose-200 bg-white divide-y divide-rose-100">' + trocadosVisiveis.slice(0, 80).map(function (r) {
+          return '<div class="px-2.5 py-1.5 flex items-center justify-between gap-2">' +
+            '<div class="min-w-0"><div class="text-xs font-bold text-slate-800">Nº ' + escapeHtml(formatarNumeroNota(r.numero)) + '</div>' +
+              '<div class="text-[11px] text-slate-600">Planilha <b class="font-mono">' + escapeHtml(r.cfopsPlanilha.map(formatarCfop).join(" + ")) + '</b> → Livro <b class="font-mono">' + escapeHtml(formatarCfop(r.cfopLivro)) + '</b></div></div>' +
+            '<div class="text-xs font-bold font-mono tabular-nums shrink-0">' + escapeHtml(formatarMoeda(r.valorLivro !== undefined ? r.valorLivro : r.valor)) + '</div>' +
+          '</div>';
+        }).join("") + '</div>' +
+      '</div>'
+    : (trocados.length ? "" : '<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-800">✓ Nenhuma nota com CFOP diferente entre livro e planilha.</div>'));
 
   if (!_cfopsSelecionados.length) {
     resumoEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 px-4 py-5 text-center text-xs text-slate-500">' +
-      'Digite um CFOP acima ou clique em um da lista para ver a soma e as notas.</div>';
+      'Digite um CFOP acima ou clique em um da lista para ver a soma e as notas.</div>' + (htmlTrocados ? '<div class="mt-3">' + htmlTrocados + '</div>' : "");
     return;
   }
 
@@ -7438,6 +7478,7 @@ function renderizarPainelCfop() {
       '</div>' +
       '<textarea id="textoCopiaCfop" class="hidden">' + escapeHtml(copia) + '</textarea>' +
     '</div>' +
+    (htmlTrocados ? '<div class="mt-3">' + htmlTrocados + '</div>' : "") +
     '<div class="mt-3">' +
       '<div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Notas da planilha com esse CFOP' + (notasCf.length > top.length ? " (150 maiores)" : "") + '</div>' +
       (top.length
@@ -7459,10 +7500,16 @@ function renderizarPainelCfop() {
     '</div>';
 }
 
-// ================= "FULANO está conferindo" + "Conferido, Enviar!" =================
+// ================= "FULANO está conferindo" (para todos) + só 1 por empresa/mês =================
 var _presencaTimer = null;
 var _conferindoAtivo = false;
 var _presencaInfo = { ativos: [], conferidas: [] };
+var _ultimaInteracao = Date.now();
+var MINUTOS_INATIVIDADE_CONFERENCIA = 30;
+
+["mousemove", "keydown", "click", "scroll"].forEach(function (ev) {
+  window.addEventListener(ev, function () { _ultimaInteracao = Date.now(); }, { passive: true });
+});
 
 function _meuEmail() { return String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase(); }
 function _meuNome() { var e = _meuEmail(); try { return obterNomeExibicaoUsuario(e) || e.split("@")[0]; } catch (x) { return e.split("@")[0]; } }
@@ -7476,51 +7523,133 @@ function _anoConferencia(ctx) {
   return anos[0] || String(new Date().getFullYear());
 }
 
-function _rotuloConferencia(ctx) {
-  var ano = _anoConferencia(ctx);
-  var emp = ctx.empresas.length === 1 ? ctx.empresas[0] : ctx.empresas.length + " empresas";
-  var meses = ctx.meses.length ? ctx.meses.map(function (m) { return m + "/" + ano; }).join(", ") : "todos os meses de " + ano;
-  return emp + " • " + meses;
+// Antes de rodar: ano pelo banco escolhido ou pela 1ª data do livro colado
+function _anoPrevistoConferencia() {
+  if (estado.fonteDados) return estado.fonteDados;
+  var txt = (document.getElementById("textoLivroFiscal") || {}).value || "";
+  var m = txt.match(/\b\d{1,2}\/\d{1,2}\/(\d{4})\b/);
+  return m ? m[1] : String(new Date().getFullYear());
 }
+
+function _rotuloEscopoConf(empresas, meses, ano) {
+  var emp = empresas.length === 1 ? empresas[0] : empresas.length + " empresas";
+  var mm = meses.length ? meses.map(function (m) { return m + "/" + ano; }).join(", ") : "todos os meses de " + ano;
+  return emp + " • " + mm;
+}
+function _rotuloConferencia(ctx) { return _rotuloEscopoConf(ctx.empresas, ctx.meses, _anoConferencia(ctx)); }
 
 function _sobrepoe(a, b) { return (a || []).some(function (x) { return (b || []).indexOf(x) !== -1; }); }
 
-async function enviarPresencaConferencia(ativo) {
-  var ctx = estado.ctxConferencia;
+function _haQuanto(ms) {
+  var min = Math.max(0, Math.round((Date.now() - Number(ms || 0)) / 60000));
+  if (!min) return "agora";
+  if (min < 60) return "há " + min + " min";
+  return "há " + Math.floor(min / 60) + "h" + ("0" + (min % 60)).slice(-2);
+}
+
+// modo: "1" reserva/renova | "0" libera | "ler" só consulta
+async function enviarPresencaConferencia(modo, escopo) {
   var urlAtiva = _urlWebAppFiscal();
   var token = obterTokenSessaoValido();
-  if (!ctx || !urlAtiva || !token || estado.modo === "demo") { renderizarFaixaConferindo(); return; }
+  if (!urlAtiva || !token || estado.modo === "demo") return null;
+  var ctx = estado.ctxConferencia;
+  var esc = escopo || (ctx ? { empresas: ctx.empresas, meses: ctx.meses, ano: _anoConferencia(ctx) } : { empresas: [], meses: [], ano: "" });
   try {
     var sep = urlAtiva.includes("?") ? "&" : "?";
     var url = urlAtiva + sep + "action=presenca_conferencia&token=" + encodeURIComponent(token) +
-      "&ativo=" + (ativo ? "1" : "0") +
+      "&ativo=" + encodeURIComponent(modo) +
       "&nome=" + encodeURIComponent(_meuNome()) +
-      "&empresas=" + encodeURIComponent(ctx.empresas.join(",")) +
-      "&meses=" + encodeURIComponent(ctx.meses.join(",")) +
-      "&ano=" + encodeURIComponent(_anoConferencia(ctx)) + "&_t=" + Date.now();
-    var resp = await fetch(url, { method: "GET", keepalive: !ativo });
+      "&empresas=" + encodeURIComponent(esc.empresas.join(",")) +
+      "&meses=" + encodeURIComponent(esc.meses.join(",")) +
+      "&ano=" + encodeURIComponent(esc.ano || "") + "&_t=" + Date.now();
+    var resp = await fetch(url, { method: "GET", keepalive: modo === "0" });
     var json = await resp.json();
-    if (json && json.ok) _presencaInfo = { ativos: json.ativos || [], conferidas: json.conferidas || [] };
+    if (json && json.ok) {
+      _presencaInfo = { ativos: json.ativos || [], conferidas: json.conferidas || [] };
+      renderizarConferenciasAtivas();
+      renderizarFaixaConferindo();
+    }
+    return json;
   } catch (e) {
     console.warn("Presença da conferência indisponível (Banco.gs implantado?)", e);
+    return null;
   }
-  renderizarFaixaConferindo();
+}
+
+// Clique em "Conferir Notas Agora": reserva a empresa/mês; se outra pessoa já está conferindo, bloqueia
+async function tentarIniciarConferencia() {
+  var empresas = Array.from(estado.empresasSelecionadas || []).sort();
+  var meses = Array.from(estado.mesesSelecionados || []).sort();
+  if (!empresas.length) { mostrarAlerta("Selecione pelo menos uma empresa para a conferência.", "warn"); return; }
+  var btn = document.getElementById("btnExecutarConferencia");
+  var textoBtn = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Verificando..."; }
+  try {
+    var esc = { empresas: empresas, meses: meses, ano: _anoPrevistoConferencia() };
+    var json = await enviarPresencaConferencia("1", esc);
+    if (json && json.bloqueado && json.por) {
+      var p = json.por;
+      var rot = _rotuloEscopoConf(p.empresas || [], p.meses || [], p.ano || esc.ano);
+      mostrarAlerta("🔒 " + p.nome + " já está conferindo " + rot + " (desde " + _haQuanto(p.desde || p.em).replace("há ", "") + "). " +
+        "Só uma pessoa confere cada empresa/mês por vez. Aguarde ele(a) enviar ou sair.", "warn");
+      return;
+    }
+    // json null = Web App sem o Banco.gs novo: deixa conferir (sem bloqueio)
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = textoBtn || "Conferir Notas Agora"; }
+  }
+  executarConferencia();
 }
 
 function iniciarPresencaConferencia() {
   _conferindoAtivo = true;
+  _ultimaInteracao = Date.now();
   renderizarFaixaConferindo();
-  enviarPresencaConferencia(true);
-  if (_presencaTimer) clearInterval(_presencaTimer);
-  _presencaTimer = setInterval(function () {
-    if (document.hidden || !estado.ctxConferencia) return;
-    enviarPresencaConferencia(_conferindoAtivo);
-  }, 60000);
+  enviarPresencaConferencia("1").then(function (json) {
+    if (json && json.bloqueado) { // alguém reservou no meio do caminho
+      _conferindoAtivo = false;
+      mostrarAlerta("🔒 " + json.por.nome + " começou a conferir esta empresa/mês antes de você terminar. Combine com ele(a) antes de enviar.", "warn");
+      renderizarFaixaConferindo();
+    }
+  });
 }
 
+// Liga o acompanhamento para todos (a cada 60 s; mais rápido com a aba de conferência aberta)
+function iniciarMonitorConferencias() {
+  if (_presencaTimer) return;
+  var tick = function () {
+    if (document.hidden || !obterTokenSessaoValido()) return;
+    if (typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo === "contabil") return;
+    if (_conferindoAtivo && (Date.now() - _ultimaInteracao) > MINUTOS_INATIVIDADE_CONFERENCIA * 60000) {
+      _conferindoAtivo = false; // parado há muito tempo: libera para outra pessoa
+      enviarPresencaConferencia("0");
+      mostrarAlerta("Conferência liberada por inatividade (" + MINUTOS_INATIVIDADE_CONFERENCIA + " min). Clique em Conferir Notas Agora para retomar.", "warn");
+      return;
+    }
+    enviarPresencaConferencia(_conferindoAtivo ? "1" : "ler");
+  };
+  tick();
+  _presencaTimer = setInterval(tick, 60000);
+}
+setTimeout(iniciarMonitorConferencias, 3000);
+
 window.addEventListener("pagehide", function () {
-  if (_conferindoAtivo) { try { enviarPresencaConferencia(false); } catch (e) {} }
+  if (_conferindoAtivo) { try { enviarPresencaConferencia("0"); } catch (e) {} }
 });
+
+// Faixa amarela no topo da aba: todo mundo vê quem está conferindo o quê
+function renderizarConferenciasAtivas() {
+  var el = document.getElementById("faixaConferenciasAtivas");
+  if (!el) return;
+  var eu = _meuEmail();
+  var outros = (_presencaInfo.ativos || []).filter(function (p) { return String(p.email || "").toLowerCase() !== eu; });
+  if (!outros.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+  el.classList.remove("hidden");
+  el.innerHTML = '<div class="font-extrabold mb-0.5">🔒 Em conferência agora</div>' + outros.map(function (p) {
+    return '<div><b>' + escapeHtml(p.nome) + '</b> está conferindo <b>' + escapeHtml(_rotuloEscopoConf(p.empresas || [], p.meses || [], p.ano || "")) + '</b>' +
+      ' <span class="text-amber-800/80">(começou ' + escapeHtml(_haQuanto(p.desde || p.em)) + ')</span></div>';
+  }).join("") + '<div class="mt-1 text-[11px] text-amber-800/80">Essas empresas/meses ficam bloqueados para os outros até a pessoa enviar como conferido, sair do site ou ficar ' + MINUTOS_INATIVIDADE_CONFERENCIA + ' min parada.</div>';
+}
 
 function renderizarFaixaConferindo() {
   var faixa = document.getElementById("faixaConferindo");
@@ -7549,17 +7678,18 @@ function renderizarFaixaConferindo() {
     txt.textContent = "✅ Conferência de " + rot + " enviada por " + _meuNome() + " às " +
       new Date(ctx.enviadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     if (ponto) ponto.classList.add("hidden");
-  } else {
+  } else if (_conferindoAtivo) {
     txt.textContent = "👤 " + _meuNome() + " está conferindo " + rot;
     if (ponto) ponto.classList.remove("hidden");
+    partes.push("Os outros usuários veem que você está conferindo e não conseguem conferir esta empresa/mês ao mesmo tempo.");
+  } else {
+    txt.textContent = "⏸️ Conferência de " + rot + " não está reservada para você";
+    if (ponto) ponto.classList.add("hidden");
+    partes.push("Clique em Conferir Notas Agora para reservar de novo.");
   }
   if (outros.length) {
-    partes.push("⚠️ " + outros.map(function (p) {
-      var min = Math.max(0, Math.round((Date.now() - Number(p.em || 0)) / 60000));
-      return p.nome + " (" + (min ? "há " + min + " min" : "agora") + ")";
-    }).join(", ") + (outros.length > 1 ? " também estão" : " também está") + " conferindo esta empresa/mês.");
-  } else if (!ctx.enviadoEm) {
-    partes.push("Ninguém mais está conferindo esta empresa/mês agora.");
+    partes.unshift("⚠️ " + outros.map(function (p) { return p.nome + " (" + _haQuanto(p.desde || p.em) + ")"; }).join(", ") +
+      (outros.length > 1 ? " estão" : " está") + " conferindo esta empresa/mês.");
   }
   if (jaConferidas.length) {
     var ult = jaConferidas[jaConferidas.length - 1];
@@ -7571,10 +7701,11 @@ function renderizarFaixaConferindo() {
   sub.textContent = partes.join("  ");
 
   if (btn) {
-    var pode = ctx.empresas.length === 1 && ctx.meses.length >= 1 && !ctx.enviadoEm && !btn.dataset.enviando;
+    var pode = ctx.empresas.length === 1 && ctx.meses.length >= 1 && !ctx.enviadoEm && !btn.dataset.enviando && _conferindoAtivo && !outros.length;
     btn.disabled = !pode;
     btn.textContent = ctx.enviadoEm ? "✓ Enviado" : (btn.dataset.enviando ? "Enviando..." : "✅ Conferido, Enviar!");
-    btn.title = ctx.empresas.length !== 1 ? "Selecione uma única empresa e rode a conferência" : (ctx.meses.length ? "" : "Selecione o mês e rode a conferência");
+    btn.title = ctx.empresas.length !== 1 ? "Selecione uma única empresa e rode a conferência" :
+      (outros.length ? "Outra pessoa está conferindo esta empresa/mês" : (!_conferindoAtivo ? "Clique em Conferir Notas Agora para reservar" : ""));
   }
 }
 
@@ -7630,6 +7761,7 @@ async function enviarConferenciaConcluida() {
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida do Web App");
     ctx.enviadoEm = json.enviadoEm || new Date().toISOString();
     _conferindoAtivo = false;
+    setTimeout(function () { enviarPresencaConferencia("ler"); }, 500);
     _presencaInfo.conferidas = (_presencaInfo.conferidas || []).concat([{ em: ctx.enviadoEm, empresa: ctx.empresas[0], meses: ctx.meses, ano: ano, email: _meuEmail(), nome: _meuNome() }]);
     mostrarAlerta("E-mail enviado: " + rot + " conferida por " + _meuNome() + ".", "success");
     try { registrarExecucaoArea("fiscal", "Enviou conferência " + rot + " como CONFERIDA", "CONFERÊNCIA"); } catch (e) {}
@@ -7847,6 +7979,8 @@ function executarConferencia() {
 
       var temLink = Boolean(extrairUrlValida(match.urlDriveArq) || extrairUrlValida(match.urlDrivePasta));
       resultados.push({
+        cfopLivro: String(item.cfop || "").replace(/\D/g, ""),
+        cfopsPlanilha: cfopsGrupo,
         statusCode: temLink ? "NO_DRIVE" : "SEM_LINK_DRIVE",
         statusLabel: (temLink ? "🟢 Em Ambos (Com Drive)" : "🟢 Em Ambos (Sem Link)") + infoGrupo + (obs.length ? " • ⚠️ " + obs.join("; ") : ""),
         divergencia: obs.join("; "),
@@ -7874,6 +8008,8 @@ function executarConferencia() {
       decomp.qtdSoLivro++;
       decomp.soLivro += Number(item.valor || 0);
       resultados.push({
+        cfopLivro: String(item.cfop || "").replace(/\D/g, ""),
+        cfopsPlanilha: [],
         statusCode: "FALTANDO_PLANILHA",
         statusLabel: "🔴 Não Localizada na Planilha",
         divergencia: "",
@@ -8297,7 +8433,7 @@ function renderizarBadgeStatusConferencia(r) {
       }
     });
 
-    document.getElementById("btnExecutarConferencia").addEventListener("click", executarConferencia);
+    document.getElementById("btnExecutarConferencia").addEventListener("click", tentarIniciarConferencia);
     document.getElementById("filtroStatusConferencia").addEventListener("change", renderizarResultadoConferencia);
     document.getElementById("filtroStatusFiscalConferencia").addEventListener("change", renderizarResultadoConferencia);
     document.getElementById("filtroBuscaConferencia").addEventListener("input", renderConferenciaDebounced);
