@@ -11281,8 +11281,9 @@ function renderizarBadgeStatusConferencia(r) {
       var hist = normalizarTextoSimples(mov.historico);
       var tudo = normalizarTextoSimples(mov.historico + " " + mov.contraparte);
       // Validação de duplicatas abaixo de R$ 25,00 = Tarifa (nós lançamos → PENDENTE)
-      var _histNorm = String((m && m.historico) || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      if (/VALIDACAO\s+DE\s+DUPLICATAS/.test(_histNorm) && Number(m.valor || 0) < 0 && Math.abs(Number(m.valor || 0)) < 25) {
+      var _mov = arguments[0] || {};
+      var _histNorm = String(_mov.historico || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (/VALIDACAO\s+DE\s+DUPLICATAS/.test(_histNorm) && Number(_mov.valor || 0) < 0 && Math.abs(Number(_mov.valor || 0)) < 25) {
         return { resp: "NOS", motivo: "Tarifa (Validação de duplicatas)" };
       }
       for (var i = 0; i < REGRAS_LANCAMENTO_BANCO.length; i++) {
