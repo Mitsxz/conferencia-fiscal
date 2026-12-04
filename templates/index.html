@@ -11884,6 +11884,7 @@ function renderizarBadgeStatusConferencia(r) {
         var ehExec = b.status === "EXEC";
         var ehSemLanc = b.status === "SEM_LANCAMENTO";
         var ehSaldoIgual = b.status === "SALDO_IGUAL";
+        var temDestaque = ehPendente || ehExec;
         var rowCls = ehPendente
           ? "bg-rose-50/80 hover:bg-rose-100/70"
           : (ehExec ? "bg-amber-50/55 hover:bg-amber-50"
