@@ -382,6 +382,14 @@
           title="Clique para editar seu nome de exibição"
           class="hidden px-2.5 py-1.5 rounded-lg bg-slate-950/40 hover:bg-slate-950/65 border border-white/15 text-xs font-semibold text-teal-100 transition cursor-pointer"
         ></button>
+        <select
+          id="seletorFonteDados"
+          onchange="trocarFonteDados(this.value)"
+          title="De onde vêm as notas: planilha do robô (mês atual) ou banco de dados (meses arquivados)"
+          class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-950/45 hover:bg-slate-950/65 text-white border border-white/25 transition cursor-pointer"
+        >
+          <option value="" class="text-slate-900">📄 Planilha (mês atual)</option>
+        </select>
         <button
           id="btnAtualizarDados"
           type="button"
@@ -601,17 +609,20 @@
               Status Fiscal &amp; Drive
             </label>
             <select
-              id="filtroStatusContabil"
-              onchange="renderizarTabelaConferenciaViman()"
+              id="filtroStatusFiscalNotas"
               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
-              <option value="TODOS">Todos os resultados</option>
-              <option value="DIFERENCA">Com diferença (EXEC + PENDENTE)</option>
-              <option value="PENDENTE">Somente PENDENTE (nós)</option>
-              <option value="EXEC">Somente EXEC (financeiro / conferir)</option>
-              <option value="SEM_EXTRATO">Em branco (Sem extrato no Drive)</option>
-              <option value="OK">Somente OK</option>
-              <option value="SEM_VINCULO">Sem linha correspondente na planilha</option>
+              <option value="TODOS">Todos os status</option>
+              <option value="COM_LINK">Com link no Drive</option>
+              <option value="SEM_LINK">Sem link no Drive</option>
+              <option value="VERDE">🟢 Verdes (todas)</option>
+              <option value="VERDE_DRIVE">🟢 Verdes com Drive</option>
+              <option value="VERDE_PLANILHA">🟢 Verdes só na planilha</option>
+              <option value="AMARELO">🟡 Amarelas (e-mail / pendente)</option>
+              <option value="VERMELHO">🔴 Vermelhas (todas)</option>
+              <option value="VERMELHO_DESC">🔴 Desconsideradas</option>
+              <option value="VERMELHO_NAO_LOC">🔴 Não localizadas</option>
+              <option value="BRANCO">⚪ Não definido</option>
             </select>
           </div>
         </div>
@@ -5716,7 +5727,10 @@
       verificacoesNotas: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_VERIFICACOES) || "{}") || {}; } catch (e) { return {}; } })(),
       livrosSalvos: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_LIVROS_FISCAIS) || "{}") || {}; } catch (e) { return {}; } })(),
       modo: localStorage.getItem(STORAGE_KEY_MODE) || "webapp",
-      webappUrl: localStorage.getItem(STORAGE_KEY_URL) || FIXED_WEBAPP_URL
+      webappUrl: localStorage.getItem(STORAGE_KEY_URL) || FIXED_WEBAPP_URL,
+      fonteDados: "",          // "" = planilha do robô | "2026" = banco de dados daquele ano
+      competenciasBanco: [],   // [{competencia: "2026-10", notas: 123}]
+      _livrosLocais: null      // livros do navegador guardados enquanto o banco está aberto
     };
 
     document.getElementById("preCodeGs").textContent = CODE_GS_TEMPLATE;
@@ -6032,6 +6046,144 @@
       }
     }
 
+    // ================= BANCO DE DADOS (MESES ARQUIVADOS) =================
+    var _competenciasBancoCarregadas = false;
+
+    function _urlWebAppFiscal() {
+      return (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+    }
+
+    function _chaveCacheFonte(urlAtiva) {
+      return urlAtiva + (estado.fonteDados ? "#banco=" + estado.fonteDados : "");
+    }
+
+    function _renderizarSeletorFonte() {
+      var sel = document.getElementById("seletorFonteDados");
+      if (!sel) return;
+      var anos = {};
+      (estado.competenciasBanco || []).forEach(function (c) {
+        var ano = String(c.competencia || "").slice(0, 4);
+        if (!/^\d{4}$/.test(ano)) return;
+        anos[ano] = anos[ano] || { meses: 0, notas: 0 };
+        anos[ano].meses++;
+        anos[ano].notas += Number(c.notas || 0);
+      });
+      var html = '<option value="" class="text-slate-900">📄 Planilha (mês atual)</option>';
+      Object.keys(anos).sort().reverse().forEach(function (ano) {
+        html += '<option value="' + ano + '" class="text-slate-900">🗄️ Banco ' + ano + ' (' + anos[ano].meses + ' mês(es) • ' +
+          anos[ano].notas.toLocaleString("pt-BR") + ' notas)</option>';
+      });
+      sel.innerHTML = html;
+      sel.value = estado.fonteDados || "";
+    }
+
+    async function carregarCompetenciasBanco() {
+      var urlAtiva = _urlWebAppFiscal();
+      var token = obterTokenSessaoValido();
+      if (!urlAtiva || !token || estado.modo === "demo") return;
+      try {
+        var sep = urlAtiva.includes("?") ? "&" : "?";
+        var resp = await fetch(urlAtiva + sep + "action=competencias_banco&token=" + encodeURIComponent(token) + "&_t=" + Date.now());
+        var json = await resp.json();
+        if (json && json.ok && Array.isArray(json.competencias)) {
+          estado.competenciasBanco = json.competencias;
+          _competenciasBancoCarregadas = true;
+          _renderizarSeletorFonte();
+        }
+      } catch (e) {
+        console.warn("Banco de dados indisponível (Web App sem Banco.gs?)", e);
+      }
+    }
+
+    function trocarFonteDados(valor) {
+      var novo = String(valor || "").trim();
+      if (novo === (estado.fonteDados || "")) return;
+
+      if (novo && !estado.fonteDados) {
+        estado._livrosLocais = estado.livrosSalvos;      // guarda os livros do navegador
+        estado.livrosSalvos = {};
+      } else if (!novo) {
+        estado.livrosSalvos = estado._livrosLocais ||
+          (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_LIVROS_FISCAIS) || "{}") || {}; } catch (e) { return {}; } })();
+        estado._livrosLocais = null;
+      } else {
+        estado.livrosSalvos = {};                         // trocou de um ano do banco para outro
+      }
+      estado.fonteDados = novo;
+
+      if (novo) {
+        var mesesDoAno = (estado.competenciasBanco || [])
+          .filter(function (c) { return String(c.competencia).indexOf(novo + "-") === 0; })
+          .map(function (c) { return String(c.competencia).slice(5, 7); });
+        if (mesesDoAno.length) estado.mesesSelecionados = new Set(mesesDoAno);
+      }
+
+      estado.notas = [];
+      estado.resultadosConferencia = [];
+      carregarDadosPlanilha(true);
+      try { registrarExecucaoArea("fiscal", novo ? ("Abriu o banco de dados " + novo) : "Voltou para a planilha do mês atual"); } catch (e) {}
+    }
+
+    // Livros vindos do banco ("EMPRESA::2026-10") → formato do site ("EMPRESA::10")
+    function aplicarLivrosDoBanco(livros) {
+      estado.livrosSalvos = {};
+      Object.keys(livros || {}).forEach(function (k) {
+        var partes = k.split("::");
+        var emp = String(partes[0] || "").toUpperCase();
+        var comp = String(partes[1] || "");
+        if (comp.slice(0, 4) !== estado.fonteDados) return;
+        var mes = comp.slice(5, 7);
+        var itens = Array.isArray(livros[k]) ? livros[k] : [];
+        var chave = chaveLivroEmpresaMes(emp, mes);
+        if (!chave) return;
+        estado.livrosSalvos[chave] = {
+          empresa: emp,
+          mes: mes,
+          atualizadoEm: "",
+          quantidade: itens.length,
+          valorTotal: itens.reduce(function (acc, it) { return acc + Number(it.valor || 0); }, 0),
+          itens: itens
+        };
+      });
+    }
+
+    async function salvarLivrosNoBanco(chavesLivro) {
+      var urlAtiva = _urlWebAppFiscal();
+      var token = obterTokenSessaoValido();
+      if (!urlAtiva || !token || !estado.fonteDados) return;
+      var sep = urlAtiva.includes("?") ? "&" : "?";
+      var ok = 0, falhas = [];
+      for (var i = 0; i < chavesLivro.length; i++) {
+        var liv = estado.livrosSalvos[chavesLivro[i]];
+        if (!liv) continue;
+        var competencia = estado.fonteDados + "-" + String(liv.mes).padStart(2, "0");
+        try {
+          var resp = await fetch(urlAtiva + sep + "_t=" + Date.now(), {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "salvar_livro_banco",
+              token: token,
+              empresa: liv.empresa,
+              competencia: competencia,
+              itens: (liv.itens || []).map(function (it) {
+                return { numero: it.numero || "", chave: it.chave || "", data: it.data || "", valor: Number(it.valor || 0),
+                         parceiro: it.parceiro || "", cnpj: it.cnpj || "", cfop: it.cfop || "" };
+              })
+            })
+          });
+          var json = await resp.json();
+          if (json && json.ok) ok++;
+          else falhas.push(liv.empresa + " " + competencia + (json && json.error ? " (" + json.error + ")" : ""));
+        } catch (e) {
+          falhas.push(liv.empresa + " " + competencia);
+        }
+      }
+      if (falhas.length) mostrarAlerta("Livro NÃO salvo no banco: " + falhas.join("; "), "error");
+      else if (ok) mostrarAlerta("Livro fiscal salvo no banco de dados (" + ok + " empresa/mês). Já aparece para toda a equipe.", "success");
+    }
+    // =======================================================================
+
     var STORAGE_KEY_CACHE_NOTAS = "controle_fiscal_cache_notas_v1";
 var _primeiraCargaPlanilha = true;
 var _cargaPlanilhaEmAndamento = false;
@@ -6104,9 +6256,13 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
 
   var btnAtualizar = document.getElementById("btnAtualizarDados");
   if (btnAtualizar) { btnAtualizar.disabled = true; btnAtualizar.textContent = "Atualizando..."; }
+  var selFonte = document.getElementById("seletorFonteDados");
+  if (selFonte) selFonte.disabled = true;
+  var fonteBanco = estado.fonteDados || "";
+  var chaveCache = _chaveCacheFonte(urlAtiva);
 
   // 1) Mostra o que já está salvo no navegador (instantâneo)
-  var cacheLocal = _lerCacheLocalNotas(urlAtiva);
+  var cacheLocal = _lerCacheLocalNotas(chaveCache);
   var mostrouCache = false;
   if (cacheLocal && estado.notas.length === 0) {
     _aplicarPayloadNotas(cacheLocal);
@@ -6114,7 +6270,8 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     var hhmm = new Date(cacheLocal.salvoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     statusEl.textContent = "Exibindo dados salvos às " + hhmm + " • atualizando com a planilha...";
   } else {
-    statusEl.textContent = forcar ? "Relendo a planilha inteira via Apps Script..." : "Conectando à planilha via Apps Script...";
+    statusEl.textContent = fonteBanco ? ("Lendo o banco de dados " + fonteBanco + "...") :
+      (forcar ? "Relendo a planilha inteira via Apps Script..." : "Conectando à planilha via Apps Script...");
     renderizarNotasPlanilha();
     renderizarNotasVerificadas();
   }
@@ -6126,7 +6283,7 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
   try {
     var sep = urlAtiva.includes("?") ? "&" : "?";
     var urlComToken = urlAtiva + sep + "action=dados&token=" + encodeURIComponent(tokenSessao) +
-      (forcar ? "&forcar=1" : "") + "&_t=" + Date.now();
+      (forcar ? "&forcar=1" : "") + (fonteBanco ? "&competencia=" + encodeURIComponent(fonteBanco) : "") + "&_t=" + Date.now();
     var resp = await fetch(urlComToken, { method: "GET", signal: controlador ? controlador.signal : undefined });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     var json = await resp.json();
@@ -6161,14 +6318,25 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
       try { localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas)); } catch (e) {}
     }
 
+    if (fonteBanco !== (estado.fonteDados || "")) return; // usuário trocou de fonte durante a leitura
+    if (fonteBanco) {
+      if (json.origemDados !== "banco") throw new Error("O Web App não respondeu com o banco. Confira se o Banco.gs foi implantado (Nova versão).");
+      aplicarLivrosDoBanco(payload.livros || json.livros);
+    }
     _aplicarPayloadNotas(payload);
-    _gravarCacheLocalNotas(urlAtiva, payload);
+    _gravarCacheLocalNotas(chaveCache, payload);
+    if (!_competenciasBancoCarregadas) carregarCompetenciasBanco();
     _primeiraCargaPlanilha = false; // daqui em diante "Atualizar Planilha" força releitura
 
     var totalEntradas = estado.notas.filter(function (n) { return n.ehEntradaDestinatario; }).length;
-    var origem = json.origemDados === "cache" ? " (cache do servidor — clique em Atualizar Planilha para reler)" : "";
-    statusEl.textContent = "Conectado à planilha • " + totalEntradas + " notas de entrada (" + estado.notas.length + " totais)" + origem;
-    mostrarAlerta("Planilha sincronizada: " + totalEntradas + " notas de entrada identificadas em " + estado.empresas.length + " empresas.", "success");
+    if (fonteBanco) {
+      statusEl.textContent = "🗄️ Banco de dados " + fonteBanco + " • " + totalEntradas + " notas de entrada (" + estado.notas.length + " totais)";
+      mostrarAlerta("Banco " + fonteBanco + " carregado: " + totalEntradas + " notas de entrada em " + estado.empresas.length + " empresas.", "success");
+    } else {
+      var origem = json.origemDados === "cache" ? " (cache do servidor — clique em Atualizar Planilha para reler)" : "";
+      statusEl.textContent = "Conectado à planilha • " + totalEntradas + " notas de entrada (" + estado.notas.length + " totais)" + origem;
+      mostrarAlerta("Planilha sincronizada: " + totalEntradas + " notas de entrada identificadas em " + estado.empresas.length + " empresas.", "success");
+    }
   } catch (err) {
     console.error(err);
     var motivo = err && err.name === "AbortError" ? "tempo esgotado (2 min)" : (err && err.message ? err.message : String(err));
@@ -6191,7 +6359,8 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
   } finally {
     if (timer) clearTimeout(timer);
     _cargaPlanilhaEmAndamento = false;
-    if (btnAtualizar) { btnAtualizar.disabled = false; btnAtualizar.textContent = "Atualizar Planilha"; }
+    if (btnAtualizar) { btnAtualizar.disabled = false; btnAtualizar.textContent = estado.fonteDados ? "Atualizar Banco" : "Atualizar Planilha"; }
+    if (selFonte) selFonte.disabled = false;
   }
 }
 
@@ -6854,6 +7023,7 @@ function parsearLivroFiscal(texto, notasReferencia) {
 
 
     function persistirLivrosSalvos() {
+  if (estado.fonteDados) return; // no modo banco os livros vão para o servidor (salvarLivrosNoBanco)
   try {
     localStorage.setItem(STORAGE_KEY_LIVROS_FISCAIS, JSON.stringify(estado.livrosSalvos || {}));
   } catch (e) {}
@@ -6909,6 +7079,7 @@ function salvarLivrosNoArmazenamento(itensLivro, empresasAlvo, mesesAlvo) {
   });
 
   persistirLivrosSalvos();
+  if (estado.fonteDados) salvarLivrosNoBanco(chavesGrupos);
 }
 
     
@@ -8447,6 +8618,8 @@ function renderizarBadgeStatusConferencia(r) {
       if (!urlAtiva || !tokenSessao || !alteracoesMap) return;
       var chaves = Object.keys(alteracoesMap);
       if (chaves.length === 0) return;
+      var acaoVerif = estado.fonteDados ? "salvar_verificacoes_banco" : "salvar_verificacoes";
+      var compVerif = estado.fonteDados ? "&competencia=" + encodeURIComponent(estado.fonteDados) : "";
 
       var sep = urlAtiva.includes("?") ? "&" : "?";
 
@@ -8455,7 +8628,7 @@ function renderizarBadgeStatusConferencia(r) {
         try {
           var payloadCurto = encodeURIComponent(JSON.stringify(alteracoesMap));
           var urlCurta = urlAtiva + sep +
-            "action=salvar_verificacoes&token=" + encodeURIComponent(tokenSessao) +
+            "action=" + acaoVerif + compVerif + "&token=" + encodeURIComponent(tokenSessao) +
             "&verificacoes=" + payloadCurto +
             "&_t=" + Date.now();
           await fetch(urlCurta, { method: "GET" });
@@ -8471,7 +8644,8 @@ function renderizarBadgeStatusConferencia(r) {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            action: "salvar_verificacoes",
+            action: acaoVerif,
+            competencia: estado.fonteDados || "",
             token: tokenSessao,
             verificacoes: alteracoesMap
           })
@@ -8495,7 +8669,7 @@ function renderizarBadgeStatusConferencia(r) {
         }
         try {
           var urlLote = urlAtiva + sep +
-            "action=salvar_verificacoes&token=" + encodeURIComponent(tokenSessao) +
+            "action=" + acaoVerif + compVerif + "&token=" + encodeURIComponent(tokenSessao) +
             "&verificacoes=" + encodeURIComponent(JSON.stringify(loteObj)) +
             "&_t=" + Date.now() + "_" + i;
           await fetch(urlLote, { method: "GET" });
@@ -9810,6 +9984,8 @@ function renderizarBadgeStatusConferencia(r) {
       }
       var novoSetor = desejado;
       estadoContabil.setorAtivo = novoSetor;
+      var selFonteSetor = document.getElementById("seletorFonteDados");
+      if (selFonteSetor) selFonteSetor.classList.toggle("hidden", novoSetor === "contabil");
       try { localStorage.setItem(STORAGE_KEY_SETOR_ATIVO, novoSetor); } catch (e) {}
 
       var btnFiscal = document.getElementById("btnSetorFiscal");
