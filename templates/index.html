@@ -388,14 +388,14 @@
           title="De onde vêm as notas: planilha do robô (mês atual) ou banco de dados (meses arquivados)"
           class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-950/45 hover:bg-slate-950/65 text-white border border-white/25 transition cursor-pointer"
         >
-          <option value="" class="text-slate-900">📄 Planilha (mês atual)</option>
+          <option value="" class="text-slate-900">🗄️ Banco de dados</option>
         </select>
         <button
           id="btnAtualizarDados"
           type="button"
           class="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#ff7a59] hover:bg-[#e86646] text-white shadow-sm transition cursor-pointer"
         >
-          Atualizar Planilha
+          Atualizar
         </button>
         <button
           id="btnAbrirAcessos"
@@ -5869,7 +5869,7 @@
       livrosSalvos: (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_LIVROS_FISCAIS) || "{}") || {}; } catch (e) { return {}; } })(),
       modo: localStorage.getItem(STORAGE_KEY_MODE) || "webapp",
       webappUrl: localStorage.getItem(STORAGE_KEY_URL) || FIXED_WEBAPP_URL,
-      fonteDados: (function () { try { return localStorage.getItem("controle_fiscal_fonte_dados_v1") || ""; } catch (e) { return ""; } })(), // "" = planilha | "2026" = banco
+      fonteDados: (function () { try { return localStorage.getItem("controle_fiscal_fonte_dados_v1") || String(new Date().getFullYear()); } catch (e) { return String(new Date().getFullYear()); } })(), // ano do banco (o site só lê o banco)
       competenciasBanco: [],   // [{competencia: "2026-10", notas: 123}]
       _livrosLocais: null      // livros do navegador guardados enquanto o banco está aberto
     };
@@ -6227,8 +6227,16 @@
         anos[ano].meses++;
         anos[ano].notas += Number(c.notas || 0);
       });
-      var html = '<option value="" class="text-slate-900">📄 Planilha (mês atual)</option>';
-      Object.keys(anos).sort().reverse().forEach(function (ano) {
+      var html = "";
+      var anosOrdem = Object.keys(anos).sort().reverse();
+      if (!anosOrdem.length) {
+        html = '<option value="' + escapeHtml(estado.fonteDados) + '" class="text-slate-900">🗄️ Banco ' + escapeHtml(estado.fonteDados) + ' (vazio)</option>';
+      }
+      // ano escolhido não existe no banco (ex.: virou o ano): vai para o mais recente
+      if (anosOrdem.length && anosOrdem.indexOf(estado.fonteDados) === -1) {
+        setTimeout(function () { trocarFonteDados(anosOrdem[0]); }, 0);
+      }
+      anosOrdem.forEach(function (ano) {
         html += '<option value="' + ano + '" class="text-slate-900">🗄️ Banco ' + ano + ' (' + anos[ano].meses + ' mês(es) • ' +
           anos[ano].notas.toLocaleString("pt-BR") + ' notas)</option>';
       });
@@ -6263,6 +6271,7 @@
 
     function trocarFonteDados(valor) {
       var novo = String(valor || "").trim();
+      if (!novo) return; // o site só lê o banco
       if (novo === (estado.fonteDados || "")) return;
 
       if (novo && !estado.fonteDados) {
@@ -6511,13 +6520,9 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     console.error(err);
     var motivo = err && err.name === "AbortError" ? "tempo esgotado (2 min)" : (err && err.message ? err.message : String(err));
     if (fonteBanco) {
-      estado.fonteDados = "";
-      _lembrarFonteDados();
-      estado.livrosSalvos = estado._livrosLocais || estado.livrosSalvos;
-      estado._livrosLocais = null;
-      _renderizarSeletorFonte();
-      mostrarAlerta("Não consegui ler o banco " + fonteBanco + " (" + motivo + "). Voltei para a planilha.", "warn");
-      setTimeout(function () { carregarDadosPlanilha(true); }, 0);
+      statusEl.textContent = "Falha ao ler o banco de dados " + fonteBanco + (estado.notas.length ? " • exibindo os últimos dados carregados" : "");
+      mostrarAlerta("Não consegui ler o banco " + fonteBanco + " (" + motivo + "). Clique em Atualizar para tentar de novo. Se persistir, confira se o Banco.gs foi implantado como Nova versão.", "error");
+      if (!estado.notas.length) { renderizarNotasPlanilha(); renderizarNotasVerificadas(); }
       return;
     }
     if (mostrouCache || estado.notas.length > 0) {
@@ -6541,7 +6546,7 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     if (meuSeq === _seqCarga) {
       _cargaPlanilhaEmAndamento = false;
       _controladorCarga = null;
-      if (btnAtualizar) { btnAtualizar.disabled = false; btnAtualizar.textContent = estado.fonteDados ? "Atualizar Banco" : "Atualizar Planilha"; }
+      if (btnAtualizar) { btnAtualizar.disabled = false; btnAtualizar.textContent = "Atualizar"; }
     }
   }
 }
