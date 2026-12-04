@@ -11579,8 +11579,8 @@ function renderizarBadgeStatusConferencia(r) {
       }
 
       // limpa marcações de casamento de uma execução anterior
-      arquivosViman.forEach(function (a) { a.movimentos.forEach(function (m) { delete m.par; delete m.sugestao; }); });
-      extratos.forEach(function (e) { e.movimentos.forEach(function (m) { delete m.par; delete m.classe; delete m.sugestao; }); });
+      arquivosViman.forEach(function (a) { a.movimentos.forEach(function (m) { delete m.par; }); });
+      extratos.forEach(function (e) { e.movimentos.forEach(function (m) { delete m.par; delete m.classe; }); });
 
       arquivosViman.forEach(function (arq) {
         var movs = arq.movimentos.filter(function (m) { return m.chaveDia && m.ordemData; });
@@ -11643,10 +11643,13 @@ function renderizarBadgeStatusConferencia(r) {
           var V = movs.filter(function (m) { return m.codigo === cod; });
           var ext = extPorCodigo[cod] || null;
           var nomeB = nomeBancoPorCod[cod] || (ext ? ext.banco : "");
+          // Margem de ±2 dias no extrato para casar transferências com diferença de data
           var B = ext ? ext.movimentos.filter(function (m) { return m.ordemData >= (ordMin - 2) && m.ordemData <= (ordMax + 2); }) : [];
           var ordensDaConta = {};
           Object.keys(diasPeriodo).forEach(function (o) { if (V.some(function (m) { return String(m.ordemData) === o; }) || op.contasSemMov) ordensDaConta[o] = diasPeriodo[o]; });
-          B.forEach(function (m) { ordensDaConta[m.ordemData] = m.chaveDia; });
+          B.forEach(function (m) {
+            if (m.ordemData >= ordMin && m.ordemData <= ordMax) ordensDaConta[m.ordemData] = m.chaveDia;
+          });
 
           // Se o extrato da conta foi lido e vinculado, cobre todos os dias do período
           function cobertoPeloExtrato(o) {
@@ -11663,7 +11666,28 @@ function renderizarBadgeStatusConferencia(r) {
 
           var Vcob = V.filter(function (m) { return cobertoPeloExtrato(m.ordemData); });
           casarLancamentosConta(Vcob, B);
-          B.forEach(function (m) { bloco(arq, cod, nomeB, m.chaveDia, m.ordemData).movimentosBanco.push(m); });
+
+          // Desconsidera pares de lançamento + estorno no Viman (mesmo dia, valores opostos, ambos fora do banco)
+          var semParViman = Vcob.filter(function (m) { return !m.par; });
+          for (var iV = 0; iV < semParViman.length; iV++) {
+            var m1 = semParViman[iV];
+            if (m1.par || !m1.valor) continue;
+            for (var jV = iV + 1; jV < semParViman.length; jV++) {
+              var m2 = semParViman[jV];
+              if (m2.par || !m2.valor) continue;
+              if (m1.chaveDia === m2.chaveDia && Math.abs(Number(m1.valor) + Number(m2.valor)) <= 0.01) {
+                m1.par = { tipo: "ESTORNO_VIMAN", com: [m2] };
+                m2.par = { tipo: "ESTORNO_VIMAN", com: [m1] };
+                break;
+              }
+            }
+          }
+
+          B.forEach(function (m) {
+            if (m.ordemData >= ordMin && m.ordemData <= ordMax) {
+              bloco(arq, cod, nomeB, m.chaveDia, m.ordemData).movimentosBanco.push(m);
+            }
+          });
 
           // Leitura do PDF não fechou com o saldo do banco nesse dia → não confiar
           var errLeit = (ext.verificacaoSaldo && ext.verificacaoSaldo.diasComErro) || {};
@@ -11675,24 +11699,25 @@ function renderizarBadgeStatusConferencia(r) {
 
           Vcob.forEach(function (m) {
             var bb = bloco(arq, cod, nomeB, m.chaveDia, m.ordemData);
-            if (!m.par && m.sugestao) {
-              addItem(bb, "CONFERIR", "[" + ROT.CONFERIR + "] Lote do banco " + _rotuloMov(m.sugestao[0]) + " pode ser a soma de " + m.sugestao[0].sugestao.length + " títulos do Viman (há mais de uma combinação possível): confirme os títulos do lote");
-            } else if (!m.par) {
+            if (!m.par) {
               addItem(bb, "CONFERIR", "[" + ROT.CONFERIR + "] Está no Viman e não está no banco: " + _rotuloMov(m));
             }
           });
           B.forEach(function (m) {
-            if (m.par || m.sugestao) return;
+            if (m.par) return;
             if (m.ordemData < ordMin || m.ordemData > ordMax) return;
             var bb = bloco(arq, cod, nomeB, m.chaveDia, m.ordemData);
             var cl = classificarLancamentoBanco(m, (ext.cnpjTitular || "").substring(0, 8) || (grupoProprio ? grupoProprio.raiz : ""), arq.empresa);
             m.classe = cl;
             addItem(bb, cl.resp, "[" + ROT[cl.resp] + " • " + cl.motivo + "] Falta no Viman: " + _rotuloMov(m));
           });
+
           // PDF em imagem lido pela IA sem saldo para provar a leitura: não confia
           if (ext.lidoPorIa && !(ext.verificacaoSaldo && ext.verificacaoSaldo.temSaldos)) {
             B.forEach(function (m) {
-              addItem(bloco(arq, cod, nomeB, m.chaveDia, m.ordemData), "CONFERIR", "[CONFERIR] Extrato em imagem lido pela IA sem saldo para conferir a leitura: confira os valores no PDF");
+              if (m.ordemData >= ordMin && m.ordemData <= ordMax) {
+                addItem(bloco(arq, cod, nomeB, m.chaveDia, m.ordemData), "CONFERIR", "[CONFERIR] Extrato em imagem lido pela IA sem saldo para conferir a leitura: confira os valores no PDF");
+              }
             });
           }
 
@@ -11717,7 +11742,7 @@ function renderizarBadgeStatusConferencia(r) {
           var sFimB = saldoBancoAte(ext, ordMax);
           if (sIniV !== undefined && sFimV !== undefined && sIniB !== null && sFimB !== null && Vcob.length === V.length && ext.ordemFim >= ordMax) {
             var soBanco = 0, soViman = 0;
-            B.forEach(function (m) { if (!m.par) soBanco += m.valor; });
+            B.forEach(function (m) { if (!m.par && m.ordemData >= ordMin && m.ordemData <= ordMax) soBanco += m.valor; });
             Vcob.forEach(function (m) { if (!m.par) soViman += m.valor; });
             var difReal = Math.round((sFimB - Number(sFimV)) * 100);
             var difExplicada = Math.round((sIniB - Number(sIniV)) * 100) + Math.round(soBanco * 100) - Math.round(soViman * 100);
