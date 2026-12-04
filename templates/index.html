@@ -6715,7 +6715,8 @@ function parsearLivroFiscal(texto, notasReferencia) {
   var MOEDA = "(\\d{1,3}(?:\\.\\d{3})*,\\d{2})";
   var MOEDA_NC = "\\d{1,3}(?:\\.\\d{3})*,\\d{2}";
   var UF = "(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO|EX)";
-  var ESPECIE = "([A-Za-zÀ-ú][A-Za-zÀ-ú.\\-]*(?:\\s+(?:de|\\d{1,3}))?)";
+  // Espécie: "Nota 1", "NF de", "NF Co", "NF Com", "CTe", "NFS-e 1"... (até 2 palavras + série)
+  var ESPECIE = "([A-Za-zÀ-ú][A-Za-zÀ-ú.\\-]*(?:\\s+(?:de|[A-Za-zÀ-ú][A-Za-zÀ-ú.\\-]{0,7}))?(?:\\s+\\d{1,3})?)";
   var CFOP = "(\\d-?\\d{3})";
   var NUM = "(\\d[\\d.]{0,11})";
 
@@ -6734,7 +6735,8 @@ function parsearLivroFiscal(texto, notasReferencia) {
 
   // Processa página a página (o PDF.js separa páginas com \n) para descobrir a empresa pelo CNPJ do cabeçalho
   var paginas = bruto.split(/\n(?=[^\n]*(?:LIVRO|CNPJ|FOLHA))/i);
-  if (paginas.length <= 1) paginas = bruto.split("\n");
+  // Sem cabeçalho de página: lê o texto inteiro de uma vez (uma nota pode ter sido quebrada em duas linhas)
+  if (paginas.length <= 1) paginas = [bruto];
   var textoUnico = bruto.replace(/\s+/g, " ");
   var empresaGlobal = _empresaDoTrechoLivro(textoUnico);
 
