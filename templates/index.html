@@ -809,6 +809,37 @@
         </div>
       </div>
 
+      <!-- Faixa: quem está conferindo + Conferido, Enviar! -->
+      <div id="faixaConferindo" class="hidden rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="pontoConferindo" class="relative flex h-3 w-3 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+          </span>
+          <div class="min-w-0">
+            <div id="textoConferindo" class="text-sm font-extrabold text-slate-900"></div>
+            <div id="subtextoConferindo" class="text-xs text-slate-600 mt-0.5"></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="abrirPainelCfop()"
+            class="px-3 py-2 text-xs font-bold rounded-lg border border-teal-300 bg-white hover:bg-teal-50 text-[#064e46] transition cursor-pointer"
+          >
+            🔎 Resumo por CFOP
+          </button>
+          <button
+            id="btnEnviarConferido"
+            type="button"
+            onclick="enviarConferenciaConcluida()"
+            class="px-5 py-2 text-sm font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            ✅ Conferido, Enviar!
+          </button>
+        </div>
+      </div>
+
       <!-- Cards Clicáveis da Aba 2 -->
       <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div id="cardConfTotal" onclick="filtrarPorCardConferencia('TODOS')" class="surface-card card-metrica-interativo rounded-xl border-l-4 border-l-[#0d7369] p-4 ring-2 ring-[#0d7369]">
@@ -914,6 +945,13 @@
           <div class="flex items-center gap-3">
             <span id="contadorResultadosConferencia" class="text-xs font-semibold text-slate-600"></span>
             <button
+              type="button"
+              onclick="abrirPainelCfop()"
+              class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-[#064e46] cursor-pointer"
+            >
+              🔎 Resumo por CFOP
+            </button>
+            <button
               id="btnExportarCsvConferencia"
               type="button"
               class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
@@ -949,6 +987,49 @@
         </div>
       </div>
     </section>
+
+    <!-- GAVETA: RESUMO POR CFOP -->
+    <style>
+      .drawer-cfop {
+        position: fixed; top: 0; right: 0; bottom: 0;
+        width: 30vw; min-width: 360px; max-width: 480px; z-index: 72;
+        background: #ffffff; border-left: 1px solid #cbd5e1;
+        box-shadow: -10px 0 30px -8px rgba(15, 23, 42, 0.28);
+        transform: translateX(100%); transition: transform 0.22s ease-out;
+        display: flex; flex-direction: column;
+      }
+      .drawer-cfop.aberto { transform: translateX(0); }
+      @media (max-width: 768px) { .drawer-cfop { width: 92vw; min-width: 0; } }
+    </style>
+    <aside id="painelCfop" class="drawer-cfop" aria-label="Resumo por CFOP">
+      <div class="px-4 py-3.5 bg-gradient-to-r from-[#064e46] to-[#0d7a6f] text-white flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-teal-200">Resumo por CFOP</div>
+          <div id="escopoPainelCfop" class="text-sm font-bold text-white truncate">Selecione empresa e mês</div>
+        </div>
+        <button type="button" onclick="fecharPainelCfop()" title="Fechar (Esc)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-3.5 border-b border-slate-200 shrink-0 space-y-2">
+        <label for="inputCfopBusca" class="block text-xs font-bold text-slate-700">Quais CFOPs você quer somar?</label>
+        <div class="flex gap-2">
+          <input
+            id="inputCfopBusca"
+            type="text"
+            placeholder="Ex.: 1102  ou  1.102, 2.102  ou  1.9 (começa com)"
+            class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+          />
+          <button type="button" onclick="aplicarBuscaCfop()" class="px-3 py-2 text-xs font-bold rounded-lg bg-[#0d7369] hover:bg-[#095951] text-white cursor-pointer">Somar</button>
+        </div>
+        <p class="text-[11px] text-slate-500">Ou clique num CFOP da lista abaixo. Conta as notas de entrada da empresa e mês selecionados.</p>
+      </div>
+      <div class="p-3.5 overflow-y-auto flex-1 space-y-4">
+        <div id="resumoCfopSelecionado"></div>
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">CFOPs neste escopo</div>
+          <div id="listaCfopsEscopo" class="rounded-xl border border-slate-200 overflow-hidden"></div>
+        </div>
+      </div>
+    </aside>
 
     <!-- ABA: NOTAS VERIFICADAS -->
     <section id="abaVerificadas" class="hidden space-y-5">
@@ -7163,6 +7244,404 @@ function _ajustarPeriodoPeloLivro(itens, empresasAlvo, mesesAlvo) {
   return "Seleção ajustada ao período do livro: " + Array.from(emps).join(", ") + " • mês " + Array.from(meses).join(", ") + ". ";
 }
 
+// ================= RESUMO POR CFOP (gaveta lateral) =================
+var _cfopsSelecionados = [];
+
+function _painelCfopAberto() {
+  var el = document.getElementById("painelCfop");
+  return !!(el && el.classList.contains("aberto"));
+}
+
+function abrirPainelCfop() {
+  var el = document.getElementById("painelCfop");
+  if (!el) return;
+  renderizarPainelCfop();
+  el.classList.add("aberto");
+  setTimeout(function () { var i = document.getElementById("inputCfopBusca"); if (i) i.focus(); }, 230);
+}
+
+function fecharPainelCfop() {
+  var el = document.getElementById("painelCfop");
+  if (el) el.classList.remove("aberto");
+}
+
+document.addEventListener("keydown", function (ev) {
+  if (ev.key === "Escape" && _painelCfopAberto()) fecharPainelCfop();
+  if (ev.key === "Enter" && document.activeElement && document.activeElement.id === "inputCfopBusca") aplicarBuscaCfop();
+});
+
+function _cfopDig(c) { return String(c || "").replace(/\D/g, ""); }
+
+function _parseCfopsDigitados(txt) {
+  return String(txt || "").split(/[,;\s]+/).map(function (p) { return p.replace(/\D/g, ""); })
+    .filter(function (p) { return p.length >= 1 && p.length <= 4; })
+    .filter(function (p, i, a) { return a.indexOf(p) === i; });
+}
+
+function _bateCfop(cfop, lista) {
+  var d = _cfopDig(cfop);
+  if (!d) return false;
+  return lista.some(function (p) { return p.length === 4 ? d === p : d.indexOf(p) === 0; });
+}
+
+// Escopo = o da última conferência (se for a mesma empresa/mês selecionados) ou a seleção atual
+function _escopoCfop() {
+  var emps = Array.from(estado.empresasSelecionadas || []).sort();
+  var meses = Array.from(estado.mesesSelecionados || []).sort();
+  var ctx = estado.ctxConferencia;
+  if (ctx && ctx.empresas.join("|") === emps.join("|") && ctx.meses.join("|") === meses.join("|")) {
+    return { notas: ctx.notasBase || [], livro: ctx.livroLinhas || [], temLivro: !!ctx.temLivro, empresas: emps, meses: meses, anos: ctx.anos || [] };
+  }
+  var notas = (estado.notas || []).filter(function (n) {
+    if (!n || !n.ehEntradaDestinatario) return false;
+    if (!estado.empresasSelecionadas.has(String(n.empresa || "").toUpperCase())) return false;
+    if (estado.mesesSelecionados.size === 0) return true;
+    var m = extrairMesDaData(n.data);
+    return !m || estado.mesesSelecionados.has(m);
+  });
+  return { notas: notas, livro: [], temLivro: false, empresas: emps, meses: meses, anos: [] };
+}
+
+function aplicarBuscaCfop() {
+  var input = document.getElementById("inputCfopBusca");
+  _cfopsSelecionados = _parseCfopsDigitados(input ? input.value : "");
+  renderizarPainelCfop();
+}
+
+function selecionarCfopDaLista(cfopDig) {
+  var input = document.getElementById("inputCfopBusca");
+  if (input) input.value = cfopDig ? formatarCfop(cfopDig) : "";
+  _cfopsSelecionados = cfopDig ? [cfopDig] : [];
+  renderizarPainelCfop();
+}
+
+function filtrarTabelaConferenciaPorCfop() {
+  if (_cfopsSelecionados.length !== 1) return;
+  var campo = document.getElementById("filtroBuscaConferencia");
+  if (!campo) return;
+  campo.value = _cfopsSelecionados[0].length === 4 ? formatarCfop(_cfopsSelecionados[0]) : _cfopsSelecionados[0];
+  _limitesRender.conferencia = 200;
+  renderizarResultadoConferencia();
+  mostrarAlerta("Tabela de resultados filtrada pelo CFOP " + campo.value + ".", "info");
+}
+
+function copiarResumoCfop() {
+  var el = document.getElementById("textoCopiaCfop");
+  if (!el) return;
+  var txt = el.value;
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+    .then(function () { mostrarAlerta("Resumo do CFOP copiado.", "success"); })
+    .catch(function () { el.select(); document.execCommand("copy"); mostrarAlerta("Resumo do CFOP copiado.", "success"); });
+}
+
+function renderizarPainelCfop() {
+  var esc = _escopoCfop();
+  var escEl = document.getElementById("escopoPainelCfop");
+  var listaEl = document.getElementById("listaCfopsEscopo");
+  var resumoEl = document.getElementById("resumoCfopSelecionado");
+  if (!listaEl || !resumoEl) return;
+
+  var rotEmp = esc.empresas.length === 1 ? esc.empresas[0] : (esc.empresas.length ? esc.empresas.length + " empresas" : "Nenhuma empresa");
+  var rotMes = esc.meses.length ? esc.meses.join(", ") : "todos os meses";
+  if (escEl) escEl.textContent = rotEmp + " • Mês(es): " + rotMes + (esc.temLivro ? " • com livro" : "");
+
+  // Agrupa por CFOP
+  var grupos = {};
+  function g(cf) { var k = _cfopDig(cf) || "—"; return grupos[k] = grupos[k] || { cfop: k, qtdPlan: 0, valPlan: 0, qtdLivro: 0, valLivro: 0 }; }
+  esc.notas.forEach(function (n) { var x = g(n.cfop); x.qtdPlan++; x.valPlan += Number(n.valor || 0); });
+  esc.livro.forEach(function (it) { var x = g(it.cfop); x.qtdLivro++; x.valLivro += Number(it.valor || 0); });
+  var lista = Object.keys(grupos).map(function (k) { return grupos[k]; })
+    .sort(function (a, b) { return (b.valPlan + b.valLivro) - (a.valPlan + a.valLivro); });
+
+  if (!lista.length) {
+    listaEl.innerHTML = '<div class="px-3 py-6 text-center text-xs text-slate-400">Nenhuma nota de entrada para a empresa/mês selecionados.</div>';
+  } else {
+    listaEl.innerHTML =
+      '<div class="grid grid-cols-[72px_1fr_1fr] gap-2 px-3 py-2 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">' +
+        '<span>CFOP</span><span class="text-right">Planilha</span><span class="text-right">' + (esc.temLivro ? "Livro" : "&nbsp;") + '</span></div>' +
+      lista.map(function (x) {
+        var sel = _cfopsSelecionados.length && _bateCfop(x.cfop, _cfopsSelecionados);
+        var dif = esc.temLivro && Math.abs(x.valPlan - x.valLivro) > 0.05;
+        return '<button type="button" onclick="selecionarCfopDaLista(\'' + (x.cfop === "—" ? "" : x.cfop) + '\')" ' +
+          'class="w-full grid grid-cols-[72px_1fr_1fr] gap-2 px-3 py-2 text-left border-b border-slate-100 transition cursor-pointer ' +
+          (sel ? "bg-teal-50 ring-1 ring-inset ring-teal-400" : "hover:bg-slate-50") + '">' +
+          '<span class="font-mono text-xs font-bold text-teal-900">' + escapeHtml(x.cfop === "—" ? "sem CFOP" : formatarCfop(x.cfop)) + '</span>' +
+          '<span class="text-right"><span class="block text-xs font-bold text-slate-800 font-mono tabular-nums">' + escapeHtml(formatarMoeda(x.valPlan)) + '</span>' +
+            '<span class="block text-[10px] text-slate-500">' + x.qtdPlan + ' linha(s)</span></span>' +
+          '<span class="text-right">' + (esc.temLivro
+            ? '<span class="block text-xs font-bold font-mono tabular-nums ' + (dif ? "text-rose-700" : "text-slate-800") + '">' + escapeHtml(formatarMoeda(x.valLivro)) + '</span>' +
+              '<span class="block text-[10px] text-slate-500">' + x.qtdLivro + ' linha(s)' + (dif ? " • ≠" : "") + '</span>'
+            : "") + '</span>' +
+        '</button>';
+      }).join("");
+  }
+
+  if (!_cfopsSelecionados.length) {
+    resumoEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 px-4 py-5 text-center text-xs text-slate-500">' +
+      'Digite um CFOP acima ou clique em um da lista para ver a soma e as notas.</div>';
+    return;
+  }
+
+  var notasCf = esc.notas.filter(function (n) { return _bateCfop(n.cfop, _cfopsSelecionados); });
+  var livroCf = esc.livro.filter(function (it) { return _bateCfop(it.cfop, _cfopsSelecionados); });
+  var valPlan = notasCf.reduce(function (a, n) { return a + Number(n.valor || 0); }, 0);
+  var valLivro = livroCf.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0);
+  var comDrive = notasCf.filter(function (n) { return n.urlDriveArq || n.urlDrivePasta; }).length;
+  var desc = notasCf.filter(function (n) { return /desconsider/i.test(String(n.statusFiscal || "") + " " + String(n.statusOriginal || "")); }).length;
+  var notasUnicas = new Set(notasCf.map(function (n) { return _cfopDig(n.chave) || (n.empresa + "::" + n.numero); })).size;
+  var rotCf = _cfopsSelecionados.map(function (c) { return c.length === 4 ? formatarCfop(c) : c + "…"; }).join(", ");
+
+  var porEmp = {};
+  notasCf.forEach(function (n) { var e = n.empresa || "-"; porEmp[e] = porEmp[e] || { q: 0, v: 0 }; porEmp[e].q++; porEmp[e].v += Number(n.valor || 0); });
+  var empsCf = Object.keys(porEmp).sort();
+
+  var dif = valPlan - valLivro;
+  var copia = "CFOP " + rotCf + " • " + rotEmp + " • Mês(es) " + rotMes + "\n" +
+    "Planilha: " + notasCf.length + " linha(s) (" + notasUnicas + " nota(s)) • " + formatarMoeda(valPlan) + "\n" +
+    (esc.temLivro ? "Livro: " + livroCf.length + " linha(s) • " + formatarMoeda(valLivro) + "\nDiferença (planilha − livro): " + formatarMoeda(dif) + "\n" : "") +
+    "Com link no Drive: " + comDrive + " • Desconsideradas: " + desc;
+
+  var top = notasCf.slice().sort(function (a, b) { return Number(b.valor || 0) - Number(a.valor || 0); }).slice(0, 150);
+
+  resumoEl.innerHTML =
+    '<div class="rounded-xl border border-teal-300 bg-gradient-to-br from-teal-50 to-white p-3.5 space-y-3">' +
+      '<div class="flex items-center justify-between gap-2">' +
+        '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#0d7369] text-white">CFOP ' + escapeHtml(rotCf) + '</span>' +
+        '<span class="text-[11px] font-semibold text-slate-500">' + notasUnicas + ' nota(s) • ' + notasCf.length + ' linha(s)</span>' +
+      '</div>' +
+      '<div class="grid ' + (esc.temLivro ? "grid-cols-3" : "grid-cols-1") + ' gap-2">' +
+        '<div class="rounded-lg bg-white border border-slate-200 px-2.5 py-2"><div class="text-[10px] font-bold uppercase text-slate-500">Planilha</div>' +
+          '<div class="text-sm font-extrabold font-mono tabular-nums text-[#063f3a]">' + escapeHtml(formatarMoeda(valPlan)) + '</div></div>' +
+        (esc.temLivro
+          ? '<div class="rounded-lg bg-white border border-slate-200 px-2.5 py-2"><div class="text-[10px] font-bold uppercase text-slate-500">Livro</div>' +
+              '<div class="text-sm font-extrabold font-mono tabular-nums text-[#6e1c0c]">' + escapeHtml(formatarMoeda(valLivro)) + '</div>' +
+              '<div class="text-[10px] text-slate-500">' + livroCf.length + ' linha(s)</div></div>' +
+            '<div class="rounded-lg border px-2.5 py-2 ' + (Math.abs(dif) > 0.05 ? "bg-rose-50 border-rose-200" : "bg-emerald-50 border-emerald-200") + '"><div class="text-[10px] font-bold uppercase text-slate-500">Diferença</div>' +
+              '<div class="text-sm font-extrabold font-mono tabular-nums ' + (Math.abs(dif) > 0.05 ? "text-rose-700" : "text-emerald-700") + '">' + escapeHtml(formatarMoeda(dif)) + '</div></div>'
+          : "") +
+      '</div>' +
+      '<div class="flex flex-wrap gap-1.5 text-[11px]">' +
+        '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-semibold">🟢 Com Drive: ' + comDrive + '</span>' +
+        '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">Sem link: ' + (notasCf.length - comDrive) + '</span>' +
+        (desc ? '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-semibold">🔴 Desconsideradas: ' + desc + '</span>' : "") +
+      '</div>' +
+      (empsCf.length > 1
+        ? '<div class="text-[11px] text-slate-600 space-y-0.5">' + empsCf.map(function (e) {
+            return '<div class="flex justify-between"><span class="font-semibold">' + escapeHtml(e) + ' (' + porEmp[e].q + ')</span><span class="font-mono">' + escapeHtml(formatarMoeda(porEmp[e].v)) + '</span></div>';
+          }).join("") + '</div>'
+        : "") +
+      '<div class="flex flex-wrap gap-2">' +
+        '<button type="button" onclick="copiarResumoCfop()" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">📋 Copiar resumo</button>' +
+        (_cfopsSelecionados.length === 1 && (estado.resultadosConferencia || []).length
+          ? '<button type="button" onclick="filtrarTabelaConferenciaPorCfop()" class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-[#064e46] cursor-pointer">Filtrar resultados por este CFOP</button>'
+          : "") +
+      '</div>' +
+      '<textarea id="textoCopiaCfop" class="hidden">' + escapeHtml(copia) + '</textarea>' +
+    '</div>' +
+    '<div class="mt-3">' +
+      '<div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Notas da planilha com esse CFOP' + (notasCf.length > top.length ? " (150 maiores)" : "") + '</div>' +
+      (top.length
+        ? '<div class="rounded-xl border border-slate-200 divide-y divide-slate-100">' + top.map(function (n) {
+            var link = n.urlDriveArq || n.urlDrivePasta || "";
+            return '<div class="px-3 py-2 flex items-start justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-bold text-slate-800">Nº ' + escapeHtml(formatarNumeroNota(n.numero)) + ' <span class="font-mono text-[10px] text-teal-800">' + escapeHtml(formatarCfop(n.cfop)) + '</span></div>' +
+                '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(n.parceiro || "-") + ' • ' + escapeHtml(n.data || "-") + (esc.empresas.length > 1 ? " • " + escapeHtml(n.empresa) : "") + '</div>' +
+                '<div class="text-[10px] text-slate-500 truncate">' + escapeHtml(n.statusFiscal || "") + '</div>' +
+              '</div>' +
+              '<div class="text-right shrink-0">' +
+                '<div class="text-xs font-bold font-mono tabular-nums">' + escapeHtml(formatarMoeda(n.valor)) + '</div>' +
+                (link ? '<a href="' + escapeHtml(link) + '" target="_blank" rel="noopener" class="text-[10px] font-bold text-[#0d7369] hover:underline">Abrir Drive</a>' : "") +
+              '</div>' +
+            '</div>';
+          }).join("") + '</div>'
+        : '<div class="text-xs text-slate-400">Nenhuma nota da planilha com esse CFOP neste escopo.</div>') +
+    '</div>';
+}
+
+// ================= "FULANO está conferindo" + "Conferido, Enviar!" =================
+var _presencaTimer = null;
+var _conferindoAtivo = false;
+var _presencaInfo = { ativos: [], conferidas: [] };
+
+function _meuEmail() { return String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase(); }
+function _meuNome() { var e = _meuEmail(); try { return obterNomeExibicaoUsuario(e) || e.split("@")[0]; } catch (x) { return e.split("@")[0]; } }
+
+function _anoConferencia(ctx) {
+  if (ctx.anos && ctx.anos.length === 1) return ctx.anos[0];
+  if (estado.fonteDados) return estado.fonteDados;
+  var cont = {};
+  (ctx.notasBase || []).forEach(function (n) { var iso = _isoDataConf(n.data); if (iso) cont[iso.slice(0, 4)] = (cont[iso.slice(0, 4)] || 0) + 1; });
+  var anos = Object.keys(cont).sort(function (a, b) { return cont[b] - cont[a]; });
+  return anos[0] || String(new Date().getFullYear());
+}
+
+function _rotuloConferencia(ctx) {
+  var ano = _anoConferencia(ctx);
+  var emp = ctx.empresas.length === 1 ? ctx.empresas[0] : ctx.empresas.length + " empresas";
+  var meses = ctx.meses.length ? ctx.meses.map(function (m) { return m + "/" + ano; }).join(", ") : "todos os meses de " + ano;
+  return emp + " • " + meses;
+}
+
+function _sobrepoe(a, b) { return (a || []).some(function (x) { return (b || []).indexOf(x) !== -1; }); }
+
+async function enviarPresencaConferencia(ativo) {
+  var ctx = estado.ctxConferencia;
+  var urlAtiva = _urlWebAppFiscal();
+  var token = obterTokenSessaoValido();
+  if (!ctx || !urlAtiva || !token || estado.modo === "demo") { renderizarFaixaConferindo(); return; }
+  try {
+    var sep = urlAtiva.includes("?") ? "&" : "?";
+    var url = urlAtiva + sep + "action=presenca_conferencia&token=" + encodeURIComponent(token) +
+      "&ativo=" + (ativo ? "1" : "0") +
+      "&nome=" + encodeURIComponent(_meuNome()) +
+      "&empresas=" + encodeURIComponent(ctx.empresas.join(",")) +
+      "&meses=" + encodeURIComponent(ctx.meses.join(",")) +
+      "&ano=" + encodeURIComponent(_anoConferencia(ctx)) + "&_t=" + Date.now();
+    var resp = await fetch(url, { method: "GET", keepalive: !ativo });
+    var json = await resp.json();
+    if (json && json.ok) _presencaInfo = { ativos: json.ativos || [], conferidas: json.conferidas || [] };
+  } catch (e) {
+    console.warn("Presença da conferência indisponível (Banco.gs implantado?)", e);
+  }
+  renderizarFaixaConferindo();
+}
+
+function iniciarPresencaConferencia() {
+  _conferindoAtivo = true;
+  renderizarFaixaConferindo();
+  enviarPresencaConferencia(true);
+  if (_presencaTimer) clearInterval(_presencaTimer);
+  _presencaTimer = setInterval(function () {
+    if (document.hidden || !estado.ctxConferencia) return;
+    enviarPresencaConferencia(_conferindoAtivo);
+  }, 60000);
+}
+
+window.addEventListener("pagehide", function () {
+  if (_conferindoAtivo) { try { enviarPresencaConferencia(false); } catch (e) {} }
+});
+
+function renderizarFaixaConferindo() {
+  var faixa = document.getElementById("faixaConferindo");
+  var ctx = estado.ctxConferencia;
+  if (!faixa) return;
+  if (!ctx) { faixa.classList.add("hidden"); return; }
+  faixa.classList.remove("hidden");
+
+  var txt = document.getElementById("textoConferindo");
+  var sub = document.getElementById("subtextoConferindo");
+  var btn = document.getElementById("btnEnviarConferido");
+  var ponto = document.getElementById("pontoConferindo");
+  var rot = _rotuloConferencia(ctx);
+  var ano = _anoConferencia(ctx);
+  var eu = _meuEmail();
+
+  var outros = (_presencaInfo.ativos || []).filter(function (p) {
+    return String(p.email || "").toLowerCase() !== eu && p.ano === ano && _sobrepoe(p.empresas, ctx.empresas) && _sobrepoe(p.meses, ctx.meses);
+  });
+  var jaConferidas = (_presencaInfo.conferidas || []).filter(function (c) {
+    return c.ano === ano && ctx.empresas.indexOf(c.empresa) !== -1 && _sobrepoe(c.meses, ctx.meses);
+  });
+
+  var partes = [];
+  if (ctx.enviadoEm) {
+    txt.textContent = "✅ Conferência de " + rot + " enviada por " + _meuNome() + " às " +
+      new Date(ctx.enviadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (ponto) ponto.classList.add("hidden");
+  } else {
+    txt.textContent = "👤 " + _meuNome() + " está conferindo " + rot;
+    if (ponto) ponto.classList.remove("hidden");
+  }
+  if (outros.length) {
+    partes.push("⚠️ " + outros.map(function (p) {
+      var min = Math.max(0, Math.round((Date.now() - Number(p.em || 0)) / 60000));
+      return p.nome + " (" + (min ? "há " + min + " min" : "agora") + ")";
+    }).join(", ") + (outros.length > 1 ? " também estão" : " também está") + " conferindo esta empresa/mês.");
+  } else if (!ctx.enviadoEm) {
+    partes.push("Ninguém mais está conferindo esta empresa/mês agora.");
+  }
+  if (jaConferidas.length) {
+    var ult = jaConferidas[jaConferidas.length - 1];
+    var dt = new Date(ult.em);
+    partes.push("📨 Já enviada como conferida por " + ult.nome + " em " + dt.toLocaleDateString("pt-BR") + " " +
+      dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + (jaConferidas.length > 1 ? " (" + jaConferidas.length + " envios)" : "") + ".");
+  }
+  if (ctx.empresas.length !== 1) partes.push("Para enviar, a conferência precisa ser de UMA empresa.");
+  sub.textContent = partes.join("  ");
+
+  if (btn) {
+    var pode = ctx.empresas.length === 1 && ctx.meses.length >= 1 && !ctx.enviadoEm && !btn.dataset.enviando;
+    btn.disabled = !pode;
+    btn.textContent = ctx.enviadoEm ? "✓ Enviado" : (btn.dataset.enviando ? "Enviando..." : "✅ Conferido, Enviar!");
+    btn.title = ctx.empresas.length !== 1 ? "Selecione uma única empresa e rode a conferência" : (ctx.meses.length ? "" : "Selecione o mês e rode a conferência");
+  }
+}
+
+async function enviarConferenciaConcluida() {
+  var ctx = estado.ctxConferencia;
+  if (!ctx || !ctx.decomp) { mostrarAlerta("Rode a conferência com o livro antes de enviar.", "warn"); return; }
+  if (ctx.empresas.length !== 1 || !ctx.meses.length) { mostrarAlerta("Selecione uma única empresa e o(s) mês(es), e rode a conferência de novo.", "warn"); return; }
+  var d = ctx.decomp;
+  var ano = _anoConferencia(ctx);
+  var rot = _rotuloConferencia(ctx);
+  var valorNotas = (ctx.notasBase || []).reduce(function (a, n) { return a + Number(n.valor || 0); }, 0);
+  var resumo = {
+    qtdLivro: ctx.qtdLivro || 0,
+    valorLivro: Math.round(Number(d.somaLivroTexto || 0) * 100) / 100,
+    qtdAmbos: d.qtdAmbos || 0,
+    valorCasadoPlanilha: Math.round(Number(d.somaPlanCasada || 0) * 100) / 100,
+    qtdSoLivro: d.qtdSoLivro || 0,
+    valorSoLivro: Math.round(Number(d.soLivro || 0) * 100) / 100,
+    qtdDifValor: d.qtdDifValor || 0,
+    qtdDivergentes: ctx.qtdDivergentes || 0,
+    valorNotasEscopo: Math.round(valorNotas * 100) / 100,
+    diferenca: Math.round((Number(d.somaPlanCasada || 0) - Number(d.somaLivroTexto || 0)) * 100) / 100
+  };
+
+  var msg = "Enviar para controladoria8@medic.com.br que as notas de\n\n" + rot + "\n\nestão CONFERIDAS por " + _meuNome() + "?\n\n" +
+    "• Livro: " + resumo.qtdLivro + " nota(s) • " + formatarMoeda(resumo.valorLivro) + "\n" +
+    "• Encontradas na planilha: " + resumo.qtdAmbos + "\n" +
+    "• Só no livro (faltando): " + resumo.qtdSoLivro + "\n" +
+    "• Com diferença de valor: " + resumo.qtdDifValor;
+  if (resumo.qtdSoLivro > 0) msg += "\n\n⚠️ Ainda há " + resumo.qtdSoLivro + " nota(s) do livro sem correspondência na planilha. Enviar mesmo assim?";
+  if (!window.confirm(msg)) return;
+
+  var btn = document.getElementById("btnEnviarConferido");
+  if (btn) { btn.dataset.enviando = "1"; renderizarFaixaConferindo(); }
+  try {
+    var urlAtiva = _urlWebAppFiscal();
+    var sep = urlAtiva.includes("?") ? "&" : "?";
+    var resp = await fetch(urlAtiva + sep + "_t=" + Date.now(), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "enviar_conferencia",
+        token: obterTokenSessaoValido(),
+        empresa: ctx.empresas[0],
+        meses: ctx.meses,
+        ano: ano,
+        nome: _meuNome(),
+        fonte: estado.fonteDados ? "banco de dados " + estado.fonteDados : "planilha do robô",
+        resumo: resumo
+      })
+    });
+    var json = await resp.json();
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida do Web App");
+    ctx.enviadoEm = json.enviadoEm || new Date().toISOString();
+    _conferindoAtivo = false;
+    _presencaInfo.conferidas = (_presencaInfo.conferidas || []).concat([{ em: ctx.enviadoEm, empresa: ctx.empresas[0], meses: ctx.meses, ano: ano, email: _meuEmail(), nome: _meuNome() }]);
+    mostrarAlerta("E-mail enviado: " + rot + " conferida por " + _meuNome() + ".", "success");
+    try { registrarExecucaoArea("fiscal", "Enviou conferência " + rot + " como CONFERIDA", "CONFERÊNCIA"); } catch (e) {}
+  } catch (err) {
+    mostrarAlerta("Não consegui enviar (" + (err && err.message ? err.message : err) + "). Confira se o Banco.gs novo foi implantado como Nova versão.", "error");
+  } finally {
+    if (btn) delete btn.dataset.enviando;
+    renderizarFaixaConferindo();
+  }
+}
+// =======================================================================
+
 function executarConferencia() {
   var empresasAlvo = estado.empresasSelecionadas;
   var mesesAlvo = estado.mesesSelecionados;
@@ -7236,6 +7715,15 @@ function executarConferencia() {
     });
   }
   var setBase = new Set(notasBase);
+  estado.ctxConferencia = {
+    empresas: Array.from(empresasAlvo || []).sort(),
+    meses: Array.from(mesesAlvo || []).sort(),
+    anos: Array.from(anosLivro).sort(),
+    notasBase: notasBase,
+    livroLinhas: itensLivroBrutos,
+    temLivro: itensLivroBrutos.length > 0,
+    enviadoEm: null
+  };
 
   // Índices
   var porChave = new Map();
@@ -7435,6 +7923,11 @@ function executarConferencia() {
 
   decomp.somaLivroTexto = itensLivro.reduce(function (a, it) { return a + Number(it.valor || 0); }, 0);
   estado.resultadosConferencia = resultados;
+  estado.ctxConferencia.decomp = decomp;
+  estado.ctxConferencia.qtdLivro = itensLivro.length;
+  estado.ctxConferencia.qtdDivergentes = resultados.filter(function (r) { return r.divergencia; }).length;
+  try { iniciarPresencaConferencia(); } catch (e) { console.warn(e); }
+  try { if (_painelCfopAberto()) renderizarPainelCfop(); } catch (e) {}
   atualizarResumoComparativoConferencia(notasCasadas, decomp);
   renderizarResultadoConferencia();
 
