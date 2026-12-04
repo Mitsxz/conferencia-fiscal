@@ -7642,7 +7642,7 @@ async function tentarIniciarConferencia() {
       var p = json.por;
       var rot = _rotuloEscopoConf(p.empresas || [], p.meses || [], p.ano || esc.ano);
       mostrarAlerta("🔒 " + p.nome + " já está conferindo " + rot + " (desde " + _haQuanto(p.desde || p.em).replace("há ", "") + "). " +
-        "Só uma pessoa confere cada empresa/mês por vez. Aguarde ele(a) enviar ou sair.", "warn");
+        "Só uma pessoa confere cada empresa por vez. Escolha outra empresa ou aguarde ele(a) enviar ou sair.", "warn");
       return;
     }
     // json null = Web App sem o Banco.gs novo: deixa conferir (sem bloqueio)
@@ -7666,7 +7666,7 @@ function iniciarPresencaConferencia() {
       try { fecharPainelCfop(); } catch (e) {}
       renderizarFaixaConferindo();
       mostrarAlerta("🔒 " + p.nome + " já está conferindo " + _rotuloEscopoConf(p.empresas || [], p.meses || [], p.ano || "") +
-        ". Só uma pessoa confere cada empresa/mês por vez — o resultado foi descartado. Aguarde ele(a) enviar ou sair.", "warn");
+        ". Só uma pessoa confere cada empresa por vez — o resultado foi descartado. Escolha outra empresa ou aguarde ele(a) enviar ou sair.", "warn");
     }
   });
 }
@@ -7705,8 +7705,7 @@ function _conferenciaOcupadaPorOutro() {
   var meses = Array.from(estado.mesesSelecionados || []);
   return (_presencaInfo.ativos || []).filter(function (p) {
     if (String(p.email || "").toLowerCase() === eu) return false;
-    if (estado.fonteDados && p.ano && p.ano !== estado.fonteDados) return false;
-    return _sobrepoe(p.empresas, emps) && (!meses.length || _sobrepoe(p.meses, meses));
+    return _sobrepoe(p.empresas, emps); // bloqueio só por empresa
   });
 }
 
@@ -7725,7 +7724,8 @@ function renderizarOverlayConferencia() {
   var outrasPessoas = ocupada.slice(1).map(function (o) { return o.nome + " (" + _rotuloEscopoConf(o.empresas || [], o.meses || [], o.ano || "") + ")"; });
   document.getElementById("overlayConfDetalhe").innerHTML =
     (outrasPessoas.length ? "Também conferindo: " + escapeHtml(outrasPessoas.join(", ")) + "<br>" : "") +
-    "Para conferir outra empresa ou outro mês, mude a seleção <b>acima</b>.<br>" +
+    "A empresa fica bloqueada para os outros enquanto isso. Para conferir <b>outra empresa</b>, mude a seleção acima" +
+    (emps => emps.length > 1 ? " (deixe marcada só a empresa que você vai conferir)" : "")(Array.from(estado.empresasSelecionadas || [])) + ".<br>" +
     "Esta tela é liberada quando " + escapeHtml(p.nome.split(" ")[0]) + " clicar em <b>Conferido, Enviar!</b>, sair do site ou ficar " +
     MINUTOS_INATIVIDADE_CONFERENCIA + " min parado(a).";
 
@@ -7749,7 +7749,7 @@ function renderizarConferenciasAtivas() {
   el.innerHTML = '<div class="font-extrabold mb-0.5">🔒 Em conferência agora</div>' + outros.map(function (p) {
     return '<div><b>' + escapeHtml(p.nome) + '</b> está conferindo <b>' + escapeHtml(_rotuloEscopoConf(p.empresas || [], p.meses || [], p.ano || "")) + '</b>' +
       ' <span class="text-amber-800/80">(começou ' + escapeHtml(_haQuanto(p.desde || p.em)) + ')</span></div>';
-  }).join("") + '<div class="mt-1 text-[11px] text-amber-800/80">Essas empresas/meses ficam bloqueados para os outros até a pessoa enviar como conferido, sair do site ou ficar ' + MINUTOS_INATIVIDADE_CONFERENCIA + ' min parada.</div>';
+  }).join("") + '<div class="mt-1 text-[11px] text-amber-800/80">Essas empresas ficam bloqueadas para os outros (qualquer mês) até a pessoa enviar como conferido, sair do site ou ficar ' + MINUTOS_INATIVIDADE_CONFERENCIA + ' min parada.</div>';
 }
 
 function renderizarFaixaConferindo() {
@@ -7768,7 +7768,7 @@ function renderizarFaixaConferindo() {
   var eu = _meuEmail();
 
   var outros = (_presencaInfo.ativos || []).filter(function (p) {
-    return String(p.email || "").toLowerCase() !== eu && p.ano === ano && _sobrepoe(p.empresas, ctx.empresas) && _sobrepoe(p.meses, ctx.meses);
+    return String(p.email || "").toLowerCase() !== eu && _sobrepoe(p.empresas, ctx.empresas);
   });
   var jaConferidas = (_presencaInfo.conferidas || []).filter(function (c) {
     return c.ano === ano && ctx.empresas.indexOf(c.empresa) !== -1 && _sobrepoe(c.meses, ctx.meses);
@@ -7782,7 +7782,7 @@ function renderizarFaixaConferindo() {
   } else if (_conferindoAtivo) {
     txt.textContent = "👤 " + _meuNome() + " está conferindo " + rot;
     if (ponto) ponto.classList.remove("hidden");
-    partes.push("Os outros usuários veem que você está conferindo e não conseguem conferir esta empresa/mês ao mesmo tempo.");
+    partes.push("Os outros usuários veem que você está conferindo e não conseguem conferir esta empresa ao mesmo tempo (as outras empresas ficam livres).");
   } else {
     txt.textContent = "⏸️ Conferência de " + rot + " não está reservada para você";
     if (ponto) ponto.classList.add("hidden");
@@ -7790,7 +7790,7 @@ function renderizarFaixaConferindo() {
   }
   if (outros.length) {
     partes.unshift("⚠️ " + outros.map(function (p) { return p.nome + " (" + _haQuanto(p.desde || p.em) + ")"; }).join(", ") +
-      (outros.length > 1 ? " estão" : " está") + " conferindo esta empresa/mês.");
+      (outros.length > 1 ? " estão" : " está") + " conferindo esta empresa.");
   }
   if (jaConferidas.length) {
     var ult = jaConferidas[jaConferidas.length - 1];
@@ -7807,7 +7807,7 @@ function renderizarFaixaConferindo() {
     btn.disabled = !pode;
     btn.textContent = ctx.enviadoEm ? "✓ Enviado" : (btn.dataset.enviando ? "Enviando..." : "✅ Conferido, Enviar!");
     btn.title = ctx.empresas.length !== 1 ? "Selecione uma única empresa e rode a conferência" :
-      (outros.length ? "Outra pessoa está conferindo esta empresa/mês" : (!_conferindoAtivo ? "Clique em Conferir Notas Agora para reservar" : ""));
+      (outros.length ? "Outra pessoa está conferindo esta empresa" : (!_conferindoAtivo ? "Clique em Conferir Notas Agora para reservar" : ""));
   }
 }
 
