@@ -1010,6 +1010,43 @@
       </div>
     </section>
 
+    <!-- GERADOR: planilhas Viman (Caixa Duplo + Movimento Simples) -->
+    <div id="painelGeradorViman" class="hidden fixed inset-0 z-[85] bg-slate-950/55 backdrop-blur-[2px] flex items-start justify-center p-4 overflow-y-auto">
+      <div class="w-full max-w-6xl mt-6 rounded-2xl bg-white shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 bg-gradient-to-r from-[#064e46] to-[#0d7a6f] text-white flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-teal-200">Conciliação bancária • só o que NÓS lançamos</div>
+            <div class="text-lg font-extrabold">📤 Planilhas para lançar no Viman</div>
+          </div>
+          <button type="button" onclick="fecharGeradorViman()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-bold cursor-pointer">✕</button>
+        </div>
+        <div class="p-5 space-y-5">
+          <div id="avisosGeradorViman" class="text-xs text-slate-600"></div>
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="px-4 py-3 bg-teal-50 border-b border-teal-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-extrabold text-[#064e46]">1. Caixa Duplo <span class="font-mono text-xs bg-white border border-teal-200 rounded px-1.5 py-0.5 ml-1">504</span></div>
+                <div class="text-[11px] text-slate-600">Transferência entre contas da mesma empresa (inclui aplicação ↔ resgate)</div>
+              </div>
+              <button type="button" onclick="baixarPlanilhaViman('DUPLO')" class="px-4 py-2 text-xs font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">⬇ Baixar Caixa Duplo (.xlsx)</button>
+            </div>
+            <div id="tabelaGeradorDuplo" class="max-h-[38vh] overflow-auto"></div>
+          </div>
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="px-4 py-3 bg-orange-50 border-b border-orange-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-extrabold text-[#9a2b15]">2. Movimento Simples de Caixa</div>
+                <div class="text-[11px] text-slate-600">Tarifas, IOF, juros • 506 (Salvador, Alpine, Allivia/Eras, Neuropharma, Neosurgical, Avant, Medic) • 507 DMF • 503 DNA • 610 Orthoprime</div>
+              </div>
+              <button type="button" onclick="baixarPlanilhaViman('SIMPLES')" class="px-4 py-2 text-xs font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">⬇ Baixar Movimento Simples (.xlsx)</button>
+            </div>
+            <div id="tabelaGeradorSimples" class="max-h-[38vh] overflow-auto"></div>
+          </div>
+          <datalist id="listaCaixasViman"></datalist>
+        </div>
+      </div>
+    </div>
+
     <!-- ACESSOS: e-mails permitidos (só administradores) -->
     <div id="painelAcessos" class="hidden fixed inset-0 z-[85] bg-slate-950/55 backdrop-blur-[2px] flex items-start justify-center p-4 overflow-y-auto">
       <div class="w-full max-w-4xl mt-8 rounded-2xl bg-white shadow-2xl overflow-hidden">
@@ -1588,6 +1625,15 @@
                 class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#c9381c] hover:bg-[#a92c14] disabled:opacity-60 text-white shadow-md transition cursor-pointer"
               >
                 ⚡ Marcar OK / EXEC na Planilha
+              </button>
+              <button
+                id="btnGerarPlanilhasViman"
+                type="button"
+                onclick="abrirGeradorViman()"
+                title="Gera as planilhas de Caixa Duplo e Movimento Simples só com o que a controladoria lança"
+                class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#064e46] hover:bg-[#0a5f55] disabled:opacity-60 text-white shadow-md transition cursor-pointer"
+              >
+                📤 Gerar planilhas Viman
               </button>
             </div>
           </div>
@@ -13190,6 +13236,275 @@ function renderizarBadgeStatusConferencia(r) {
       '<strong class="text-amber-700">EXEC</strong> = financeiro lança (recebimento/TED/PIX de terceiro, salários, tributos, câmbio) ou é para conferir • ' +
       '<strong class="text-slate-600">SEM EXTRATO</strong> = conta sem extrato do banco: não é gravada na planilha.</div>';
     }
+
+    // ================= GERADOR DE PLANILHAS VIMAN (o que a controladoria lança) =================
+    var _geradorViman = { duplos: [], simples: [] };
+
+    function _empNormViman(e) { return normalizarTextoSimples(e).replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+
+    // Código da operação de tarifa (movimento simples) por empresa
+    function codigoTarifaEmpresaViman(emp) {
+      var e = _empNormViman(emp);
+      if (!e) return "";
+      if (/\bORTHOPRIME\b/.test(e)) return "610";
+      if (/^INSTITUTO\b/.test(e)) return "";
+      if (/^DMF\b/.test(e)) return "507";
+      if (/^DNA\b/.test(e)) return "503";
+      if (/\b(SALVADOR|ALPINE|ALLIVIA|ERAS|NEUROPHARMA|NEOSURGICAL|AVANT|MEDIC)\b/.test(e)) return "506";
+      return "";
+    }
+    var CODIGO_TRANSFERENCIA_VIMAN = "504";
+
+    function _tipoLancNossoViman(cl) {
+      var mt = normalizarTextoSimples(cl && cl.motivo);
+      if (!cl || cl.resp !== "NOS") return "";
+      if (mt.indexOf("EMPRESAS DO GRUPO") !== -1) return "";        // entre empresas: não é pelo site
+      if (mt.indexOf("TARIFA") === 0) return "TARIFA";
+      if (mt.indexOf("TRANSFERENCIA ENTRE CONTAS") === 0) return "TRANSF";
+      if (mt.indexOf("APLICACAO") === 0) return "APLIC";
+      if (mt.indexOf("RESGATE") === 0) return "RESGATE";
+      return "";
+    }
+
+    function _dataDeOrdemViman(o) {
+      var s = String(o || "");
+      return s.length === 8 ? s.slice(6, 8) + "/" + s.slice(4, 6) + "/" + s.slice(0, 4) : "";
+    }
+    function _diasEntreOrdens(a, b) {
+      function d(o) { o = String(o); return Date.UTC(+o.slice(0, 4), +o.slice(4, 6) - 1, +o.slice(6, 8)); }
+      return Math.abs(d(a) - d(b)) / 86400000;
+    }
+    function _histMovViman(m) {
+      var h = String(m.historico || m.descricao || "").replace(/\s+/g, " ").trim();
+      var cp = String(m.contraparte || "").replace(/\s+/g, " ").trim();
+      return (h + (cp && h.indexOf(cp) === -1 ? " " + cp : "")).slice(0, 120);
+    }
+    function _bancoCurto(b) { return normalizarTextoSimples(b).split(" ")[0] || ""; }
+
+    // contas (planilha de marcação) da empresa → para achar a outra ponta
+    function _contasDaEmpresaViman(emp) {
+      return (estadoContabil.contasPlanilha || []).filter(function (c) { return c.codigoViman && empresasEquivalentesFront(c.empresa, emp); });
+    }
+    function _rotuloContaViman(c) {
+      return c ? ((c.banco || "") + (c.tipo ? " " + c.tipo : "") + (c.conta ? " " + c.conta : "")).replace(/\s+/g, " ").trim() : "";
+    }
+    function _palpiteContraparteViman(c) {
+      var contas = _contasDaEmpresaViman(c.empresa).filter(function (x) { return x.codigoViman !== c.codigo; });
+      if (c.tipo === "APLIC" || c.tipo === "RESGATE") {
+        var aplic = contas.filter(function (x) { return /APLIC|INVEST|CDB|CONTAMAX|CONTA MAX/.test(normalizarTextoSimples(x.tipo + " " + x.banco)); });
+        var mesmoBanco = aplic.filter(function (x) { return _bancoCurto(x.banco) === _bancoCurto(c.banco); });
+        var escolha = mesmoBanco.length === 1 ? mesmoBanco[0] : (aplic.length === 1 ? aplic[0] : null);
+        if (escolha) return { codigo: escolha.codigoViman, nome: _rotuloContaViman(escolha), como: "conta de aplicação do mesmo banco" };
+        return null;
+      }
+      // transferência: nº da conta da outra ponta aparece no histórico do banco?
+      var digHist = String(c.historicoBruto || "").replace(/\D/g, "");
+      var porConta = contas.filter(function (x) {
+        var dc = String(x.conta || "").replace(/\D/g, "");
+        return dc.length >= 4 && digHist.indexOf(dc.replace(/^0+/, "")) !== -1;
+      });
+      if (porConta.length === 1) return { codigo: porConta[0].codigoViman, nome: _rotuloContaViman(porConta[0]), como: "nº da conta no histórico" };
+      return null;
+    }
+
+    function coletarLancamentosNossosViman() {
+      var blocos = estadoContabil.blocosConferencia || [];
+      var STATUS_SEM_ACAO = { OK: 1, SALDO_IGUAL: 1, SEM_LANCAMENTO: 1, SEM_EXTRATO: 1 };
+      var simples = [], cand = [], avisos = { blocosOk: 0, semCodigo: {} };
+      blocos.forEach(function (b) {
+        var nossos = (b.movimentosBanco || []).filter(function (m) { return !m.par && m.classe && _tipoLancNossoViman(m.classe); });
+        if (!nossos.length) return;
+        if (STATUS_SEM_ACAO[b.status]) { avisos.blocosOk++; return; } // vocês marcaram como OK: já está resolvido
+        nossos.forEach(function (m) {
+          var tipo = _tipoLancNossoViman(m.classe);
+          var base = {
+            uid: b.chaveBloco + "::" + (m.uid || (m.ordemData + "_" + m.valor + "_" + _histMovViman(m))),
+            empresa: b.empresa, ordem: m.ordemData || b.ordemData, data: _dataDeOrdemViman(m.ordemData || b.ordemData),
+            codigo: b.codigoViman, banco: b.bancoPlanilha || b.nomeBancoViman || "",
+            valor: Math.round(Number(m.valor || 0) * 100) / 100, historico: _histMovViman(m),
+            historicoBruto: String(m.historico || "") + " " + String(m.contraparte || "") + " " + String(m.descricao || ""),
+            motivo: m.classe.motivo, tipo: tipo, incluir: true
+          };
+          if (tipo === "TARIFA") {
+            base.operacao = codigoTarifaEmpresaViman(b.empresa);
+            if (!base.operacao) { avisos.semCodigo[b.empresa] = true; base.incluir = false; }
+            simples.push(base);
+          } else {
+            cand.push(base);
+          }
+        });
+      });
+
+      // junta as duas pontas da mesma transferência (saída numa conta + entrada na outra)
+      var usados = {}, duplos = [];
+      cand.sort(function (a, b) { return a.ordem - b.ordem; });
+      cand.forEach(function (c, i) {
+        if (usados[i]) return;
+        var j = -1;
+        for (var k = 0; k < cand.length; k++) {
+          var d = cand[k];
+          if (k === i || usados[k]) continue;
+          if (!empresasEquivalentesFront(d.empresa, c.empresa) || d.codigo === c.codigo) continue;
+          if (Math.abs(d.valor + c.valor) > 0.01 || _diasEntreOrdens(d.ordem, c.ordem) > 2) continue;
+          j = k; break;
+        }
+        usados[i] = true;
+        var saida, entrada, como;
+        if (j !== -1) {
+          usados[j] = true;
+          saida = c.valor < 0 ? c : cand[j];
+          entrada = c.valor < 0 ? cand[j] : c;
+          como = "as duas pontas estão nos extratos";
+          duplos.push({
+            uid: saida.uid, empresa: saida.empresa, ordem: Math.min(saida.ordem, entrada.ordem), data: saida.data,
+            origemCod: saida.codigo, origemNome: saida.banco, destinoCod: entrada.codigo, destinoNome: entrada.banco,
+            valor: Math.abs(saida.valor), historico: saida.historico, motivo: saida.motivo, como: como, incluir: true
+          });
+          return;
+        }
+        var palpite = _palpiteContraparteViman(c);
+        var outro = palpite ? palpite : { codigo: "", nome: "", como: "outra ponta não encontrada — preencha" };
+        duplos.push({
+          uid: c.uid, empresa: c.empresa, ordem: c.ordem, data: c.data,
+          origemCod: c.valor < 0 ? c.codigo : outro.codigo, origemNome: c.valor < 0 ? c.banco : outro.nome,
+          destinoCod: c.valor < 0 ? outro.codigo : c.codigo, destinoNome: c.valor < 0 ? outro.nome : c.banco,
+          valor: Math.abs(c.valor), historico: c.historico, motivo: c.motivo, como: outro.como, incluir: true,
+          faltaPonta: !palpite
+        });
+      });
+
+      var ord = function (a, b) { return a.empresa.localeCompare(b.empresa) || a.ordem - b.ordem; };
+      return { duplos: duplos.sort(ord), simples: simples.sort(ord), avisos: avisos };
+    }
+
+    function abrirGeradorViman() {
+      if (!(estadoContabil.blocosConferencia || []).length) {
+        mostrarAlerta("Rode a conciliação primeiro (carregue o extrato do Viman e os extratos dos bancos).", "warn");
+        return;
+      }
+      var r = coletarLancamentosNossosViman();
+      _geradorViman = { duplos: r.duplos, simples: r.simples };
+      var av = [];
+      av.push("Só entram lançamentos do banco que <b>faltam no Viman</b> e são <b>nossos</b>. Dias/contas marcados como <b>OK</b> ficam de fora" +
+        (r.avisos.blocosOk ? " (" + r.avisos.blocosOk + " bloco(s) OK ignorados)" : "") + ". Transferências entre empresas do grupo e o que é do financeiro não entram.");
+      var semCod = Object.keys(r.avisos.semCodigo);
+      if (semCod.length) av.push('<span class="text-rose-700 font-semibold">⚠️ Sem código de tarifa cadastrado para: ' + escapeHtml(semCod.join(", ")) + ' — essas linhas ficaram desmarcadas.</span>');
+      var faltam = r.duplos.filter(function (d) { return !d.origemCod || !d.destinoCod; }).length;
+      if (faltam) av.push('<span class="text-amber-700 font-semibold">⚠️ ' + faltam + ' transferência(s) sem a outra conta: preencha o código do caixa (em amarelo) antes de baixar.</span>');
+      document.getElementById("avisosGeradorViman").innerHTML = av.map(function (t) { return "<div>" + t + "</div>"; }).join("");
+
+      var caixas = {};
+      (estadoContabil.contasPlanilha || []).forEach(function (c) { if (c.codigoViman) caixas[c.codigoViman] = c.empresa + " • " + _rotuloContaViman(c); });
+      document.getElementById("listaCaixasViman").innerHTML = Object.keys(caixas).map(function (k) { return '<option value="' + escapeHtml(k) + '">' + escapeHtml(caixas[k]) + '</option>'; }).join("");
+
+      renderizarGeradorViman();
+      document.getElementById("painelGeradorViman").classList.remove("hidden");
+    }
+
+    function fecharGeradorViman() { document.getElementById("painelGeradorViman").classList.add("hidden"); }
+
+    function _nomeCaixaPorCodigo(emp, cod) {
+      var c = _contasDaEmpresaViman(emp).filter(function (x) { return x.codigoViman === String(cod); })[0] ||
+              (estadoContabil.contasPlanilha || []).filter(function (x) { return x.codigoViman === String(cod); })[0];
+      return c ? _rotuloContaViman(c) : "";
+    }
+
+    function alterarGeradorViman(tipo, i, campo, valor) {
+      var lista = tipo === "DUPLO" ? _geradorViman.duplos : _geradorViman.simples;
+      var it = lista[i];
+      if (!it) return;
+      if (campo === "incluir") it.incluir = !!valor;
+      else {
+        it[campo] = String(valor || "").replace(/\D/g, "");
+        if (campo === "origemCod") it.origemNome = _nomeCaixaPorCodigo(it.empresa, it.origemCod);
+        if (campo === "destinoCod") it.destinoNome = _nomeCaixaPorCodigo(it.empresa, it.destinoCod);
+      }
+      renderizarGeradorViman();
+    }
+
+    function renderizarGeradorViman() {
+      var th = function (t, dir) { return '<th class="px-3 py-2 text-' + (dir || "left") + ' text-[10px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50 sticky top-0">' + t + '</th>'; };
+      var D = _geradorViman.duplos, S = _geradorViman.simples;
+      var inputCod = function (i, campo, val) {
+        return '<input list="listaCaixasViman" value="' + escapeHtml(val || "") + '" onchange="alterarGeradorViman(\'DUPLO\',' + i + ',\'' + campo + '\',this.value)" ' +
+          'class="w-16 rounded border px-1.5 py-0.5 text-xs font-mono ' + (val ? "border-slate-300" : "border-amber-400 bg-amber-50") + '" placeholder="cód."/>';
+      };
+      document.getElementById("tabelaGeradorDuplo").innerHTML = !D.length
+        ? '<div class="px-4 py-6 text-center text-xs text-slate-400">Nenhuma transferência entre contas pendente para nós.</div>'
+        : '<table class="min-w-full text-xs"><thead><tr>' + th("✓") + th("Data") + th("Empresa") + th("Caixa origem") + th("Caixa destino") + th("Valor", "right") + th("Histórico (banco)") + th("Como achou") + '</tr></thead><tbody>' +
+          D.map(function (d, i) {
+            return '<tr class="border-t border-slate-100 ' + (d.incluir ? "" : "opacity-40") + '">' +
+              '<td class="px-3 py-1.5"><input type="checkbox" ' + (d.incluir ? "checked" : "") + ' onchange="alterarGeradorViman(\'DUPLO\',' + i + ',\'incluir\',this.checked)"/></td>' +
+              '<td class="px-3 py-1.5 whitespace-nowrap">' + escapeHtml(d.data) + '</td>' +
+              '<td class="px-3 py-1.5 font-semibold">' + escapeHtml(d.empresa) + '</td>' +
+              '<td class="px-3 py-1.5 whitespace-nowrap">' + inputCod(i, "origemCod", d.origemCod) + ' <span class="text-slate-600">' + escapeHtml(d.origemNome || "") + '</span></td>' +
+              '<td class="px-3 py-1.5 whitespace-nowrap">' + inputCod(i, "destinoCod", d.destinoCod) + ' <span class="text-slate-600">' + escapeHtml(d.destinoNome || "") + '</span></td>' +
+              '<td class="px-3 py-1.5 text-right font-mono font-bold">' + escapeHtml(formatarMoeda(d.valor)) + '</td>' +
+              '<td class="px-3 py-1.5 text-slate-600 max-w-[260px] truncate" title="' + escapeHtml(d.historico) + '">' + escapeHtml(d.historico) + '</td>' +
+              '<td class="px-3 py-1.5 text-[10px] ' + (d.faltaPonta ? "text-amber-700 font-semibold" : "text-slate-500") + '">' + escapeHtml(d.como) + '</td></tr>';
+          }).join("") + '</tbody></table>';
+      document.getElementById("tabelaGeradorSimples").innerHTML = !S.length
+        ? '<div class="px-4 py-6 text-center text-xs text-slate-400">Nenhuma tarifa/IOF/juros pendente para nós.</div>'
+        : '<table class="min-w-full text-xs"><thead><tr>' + th("✓") + th("Data") + th("Empresa") + th("Caixa") + th("Operação") + th("Tipo") + th("Valor", "right") + th("Histórico (banco)") + th("Motivo") + '</tr></thead><tbody>' +
+          S.map(function (m, i) {
+            return '<tr class="border-t border-slate-100 ' + (m.incluir ? "" : "opacity-40") + '">' +
+              '<td class="px-3 py-1.5"><input type="checkbox" ' + (m.incluir ? "checked" : "") + ' onchange="alterarGeradorViman(\'SIMPLES\',' + i + ',\'incluir\',this.checked)"/></td>' +
+              '<td class="px-3 py-1.5 whitespace-nowrap">' + escapeHtml(m.data) + '</td>' +
+              '<td class="px-3 py-1.5 font-semibold">' + escapeHtml(m.empresa) + '</td>' +
+              '<td class="px-3 py-1.5 whitespace-nowrap"><span class="font-mono font-bold">' + escapeHtml(m.codigo) + '</span> <span class="text-slate-600">' + escapeHtml(m.banco) + '</span></td>' +
+              '<td class="px-3 py-1.5"><input value="' + escapeHtml(m.operacao || "") + '" onchange="alterarGeradorViman(\'SIMPLES\',' + i + ',\'operacao\',this.value)" class="w-14 rounded border px-1.5 py-0.5 text-xs font-mono ' + (m.operacao ? "border-slate-300" : "border-amber-400 bg-amber-50") + '"/></td>' +
+              '<td class="px-3 py-1.5">' + (m.valor < 0 ? '<span class="text-rose-700 font-semibold">Saída</span>' : '<span class="text-emerald-700 font-semibold">Entrada</span>') + '</td>' +
+              '<td class="px-3 py-1.5 text-right font-mono font-bold">' + escapeHtml(formatarMoeda(m.valor)) + '</td>' +
+              '<td class="px-3 py-1.5 text-slate-600 max-w-[260px] truncate" title="' + escapeHtml(m.historico) + '">' + escapeHtml(m.historico) + '</td>' +
+              '<td class="px-3 py-1.5 text-[10px] text-slate-500">' + escapeHtml(m.motivo) + '</td></tr>';
+          }).join("") + '</tbody></table>';
+    }
+
+    function baixarPlanilhaViman(tipo) {
+      if (!window.XLSX) { mostrarAlerta("Biblioteca de planilhas (SheetJS) não carregou. Recarregue a página.", "error"); return; }
+      var hoje = new Date();
+      var dataArq = ("0" + hoje.getDate()).slice(-2) + "-" + ("0" + (hoje.getMonth() + 1)).slice(-2) + "-" + hoje.getFullYear();
+      var linhas, nomeArq, larguras;
+      if (tipo === "DUPLO") {
+        var D = _geradorViman.duplos.filter(function (d) { return d.incluir; });
+        var semCaixa = D.filter(function (d) { return !d.origemCod || !d.destinoCod; });
+        if (semCaixa.length) { mostrarAlerta(semCaixa.length + " transferência(s) sem caixa de origem/destino. Preencha os códigos em amarelo ou desmarque a linha.", "warn"); return; }
+        if (!D.length) { mostrarAlerta("Nenhuma linha marcada em Caixa Duplo.", "warn"); return; }
+        linhas = [["Data", "Empresa", "Cód. Caixa Origem", "Caixa Origem", "Cód. Caixa Destino", "Caixa Destino", "Operação", "Valor", "Histórico"]]
+          .concat(D.map(function (d) {
+            return [d.data, d.empresa, Number(d.origemCod), d.origemNome, Number(d.destinoCod), d.destinoNome, Number(CODIGO_TRANSFERENCIA_VIMAN), d.valor,
+              ((/^APLICA/i.test(d.motivo) ? "APLICACAO " : (/^RESGATE/i.test(d.motivo) ? "RESGATE " : "TRANSF. ENTRE CONTAS ")) + d.historico).slice(0, 120)];
+          }));
+        larguras = [12, 22, 10, 30, 10, 30, 10, 14, 60];
+        nomeArq = "Viman - Caixa Duplo - " + dataArq + ".xlsx";
+      } else {
+        var S = _geradorViman.simples.filter(function (m) { return m.incluir; });
+        var semOp = S.filter(function (m) { return !m.operacao; });
+        if (semOp.length) { mostrarAlerta(semOp.length + " linha(s) sem código de operação. Preencha em amarelo ou desmarque.", "warn"); return; }
+        if (!S.length) { mostrarAlerta("Nenhuma linha marcada em Movimento Simples.", "warn"); return; }
+        linhas = [["Data", "Empresa", "Cód. Caixa", "Caixa", "Operação", "Tipo", "Valor", "Histórico"]]
+          .concat(S.map(function (m) {
+            return [m.data, m.empresa, Number(m.codigo), m.banco, Number(m.operacao), m.valor < 0 ? "S" : "E", m.valor, m.historico];
+          }));
+        larguras = [12, 22, 10, 30, 10, 6, 14, 60];
+        nomeArq = "Viman - Movimento Simples - " + dataArq + ".xlsx";
+      }
+      var ws = XLSX.utils.aoa_to_sheet(linhas);
+      ws["!cols"] = larguras.map(function (w) { return { wch: w }; });
+      var colValor = tipo === "DUPLO" ? 7 : 6;
+      for (var r = 1; r < linhas.length; r++) {
+        var ref = XLSX.utils.encode_cell({ r: r, c: colValor });
+        if (ws[ref]) ws[ref].z = "#,##0.00";
+      }
+      ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: linhas.length - 1, c: linhas[0].length - 1 } }) };
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, tipo === "DUPLO" ? "Caixa Duplo" : "Movimento Simples");
+      XLSX.writeFile(wb, nomeArq);
+      var total = linhas.slice(1).reduce(function (a, l) { return a + Math.abs(Number(l[colValor]) || 0); }, 0);
+      mostrarAlerta(nomeArq + " gerada: " + (linhas.length - 1) + " lançamento(s), " + formatarMoeda(total) + ".", "success");
+      try { registrarExecucaoArea("contabil", "Gerou planilha Viman " + (tipo === "DUPLO" ? "Caixa Duplo" : "Movimento Simples") + " (" + (linhas.length - 1) + " lançamentos)", "VIMAN"); } catch (e) {}
+    }
+    // =======================================================================
 
     function recalcularConferenciaViman() {
       if (estadoContabil.arquivosViman.length === 0) {
