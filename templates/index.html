@@ -7790,6 +7790,26 @@ function renderizarBadgeStatusConferencia(r) {
         localStorage.setItem(STORAGE_KEY_EXECUCOES_AREA, JSON.stringify(execucoesPorArea));
       } catch (e) {}
       renderizarConteudoGavetaArea(area);
+
+      // Envia para a aba oculta REGISTRO_EXECUCOES na planilha (compartilhado com a equipe)
+      try {
+        var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+        var tokenSessao = obterTokenSessaoValido();
+        if (urlAtiva && tokenSessao) {
+          fetch(urlAtiva, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "registrar_execucao",
+              token: tokenSessao,
+              area: area,
+              nome: nomePessoa,
+              tipo: registro.tipo,
+              descricao: registro.acao
+            })
+          }).catch(function () {});
+        }
+      } catch (e) {}
     }
 
     var STORAGE_KEY_NOMES_USUARIOS = "surgilog_nomes_usuarios_v1";
@@ -7933,6 +7953,43 @@ function renderizarBadgeStatusConferencia(r) {
         }).join("");
       }
     }
+    
+    async function carregarExecucoesCompartilhadasDaArea(area) {
+      var painel = document.getElementById("painelExecucoesGaveta");
+      var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+      var tokenSessao = obterTokenSessaoValido();
+      if (!painel || !urlAtiva || !tokenSessao) return;
+
+      painel.innerHTML = '<div class="text-[11px] text-slate-500 text-center py-3">Carregando execuções da equipe...</div>';
+      try {
+        var sep = urlAtiva.includes("?") ? "&" : "?";
+        var resp = await fetch(
+          urlAtiva + sep + "action=listar_execucoes&token=" + encodeURIComponent(tokenSessao) +
+          "&area=" + encodeURIComponent(area) + "&_t=" + Date.now()
+        );
+        var json = await resp.json();
+        var lista = (json && json.ok && Array.isArray(json.execucoes)) ? json.execucoes : [];
+
+        if (lista.length === 0) {
+          painel.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-3">Nenhuma execução registrada nesta área ainda.</div>';
+          return;
+        }
+
+        painel.innerHTML = lista.map(function (item) {
+          return (
+            '<div class="rounded-lg bg-white border border-slate-200 px-2.5 py-2 space-y-1">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-[11px] font-bold text-[#064e46] truncate">' + escapeHtml(item.nome || item.email) + '</span>' +
+                '<span class="text-[10px] font-mono text-slate-400 shrink-0">' + escapeHtml(item.dataHora) + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] text-slate-700 leading-snug">' + escapeHtml(item.descricao) + '</div>' +
+            '</div>'
+          );
+        }).join("");
+      } catch (err) {
+        painel.innerHTML = '<div class="text-[11px] text-rose-600 text-center py-3">Erro ao carregar histórico compartilhado.</div>';
+      }
+    }
 
     function abrirGavetaArea(setor) {
       var area = setor === "contabil" ? "contabil" : "fiscal";
@@ -7951,6 +8008,7 @@ function renderizarBadgeStatusConferencia(r) {
       var backdrop = document.getElementById("backdropGavetaArea");
       if (gaveta) gaveta.classList.add("aberto");
       if (backdrop) backdrop.classList.remove("hidden");
+      carregarExecucoesCompartilhadasDaArea(area);
     }
 
     function fecharGavetaArea() {
