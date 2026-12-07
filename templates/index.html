@@ -802,6 +802,14 @@
             </span>
             <div class="flex items-center gap-2">
               <button
+                id="btnAbrirLivroSalvo"
+                type="button"
+                title="Coloca aqui o livro fiscal já salvo da empresa e mês(es) selecionados"
+                class="px-3 py-2 text-xs font-semibold rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-[#064e46] cursor-pointer"
+              >
+                📂 Abrir livro salvo
+              </button>
+              <button
                 id="btnLimparLivro"
                 type="button"
                 class="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
@@ -6385,7 +6393,8 @@
         estado.livrosSalvos[chave] = {
           empresa: emp,
           mes: mes,
-          atualizadoEm: "",
+          atualizadoEm: (itens[0] && itens[0].salvoEm) || "",
+          salvoPor: (itens[0] && itens[0].salvoPor) || "",
           quantidade: itens.length,
           valorTotal: itens.reduce(function (acc, it) { return acc + Number(it.valor || 0); }, 0),
           itens: itens
@@ -6414,7 +6423,8 @@
               competencia: competencia,
               itens: (liv.itens || []).map(function (it) {
                 return { numero: it.numero || "", chave: it.chave || "", data: it.data || "", valor: Number(it.valor || 0),
-                         parceiro: it.parceiro || "", cnpj: it.cnpj || "", cfop: it.cfop || "" };
+                         parceiro: it.parceiro || "", cnpj: it.cnpj || "", cfop: it.cfop || "",
+                         dataEmissao: it.dataEmissao || "", emitenteCod: it.emitenteCod || "", raw: it.raw || "" };
               })
             })
           });
@@ -7294,6 +7304,48 @@ function parsearLivroFiscal(texto, notasReferencia) {
   } catch (e) {}
 }
 
+// Remonta o texto do livro salvo (empresa + meses selecionados) para conferir de novo sem colar.
+function abrirLivroSalvo() {
+  var arrEmp = Array.from(estado.empresasSelecionadas || []);
+  var arrMes = Array.from(estado.mesesSelecionados || []).sort();
+  if (arrEmp.length !== 1 || !arrMes.length) {
+    mostrarAlerta("Selecione UMA empresa e o(s) mês(es) para abrir o livro salvo.", "warn");
+    return;
+  }
+  var emp = String(arrEmp[0]).toUpperCase();
+  var cnpjEmp = Object.keys(CNPJ_EMPRESA_LIVRO).find(function (c) { return CNPJ_EMPRESA_LIVRO[c] === emp; }) || "";
+  var cab = cnpjEmp ? ("CNPJ: " + cnpjEmp.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")) : "";
+  var linhas = cab ? [cab] : [];
+  var achados = [], semTexto = 0, autores = [];
+  arrMes.forEach(function (mc) {
+    var liv = estado.livrosSalvos[chaveLivroEmpresaMes(emp, mc)];
+    if (!liv || !Array.isArray(liv.itens) || !liv.itens.length) return;
+    achados.push(mc);
+    if (liv.salvoPor && autores.indexOf(liv.salvoPor) === -1) autores.push(liv.salvoPor);
+    liv.itens.forEach(function (it) {
+      if (it.raw) { linhas.push(String(it.raw)); return; }
+      // livro salvo antes de guardar a linha original: remonta a linha no formato do livro
+      var cfop = String(it.cfop || "").replace(/\D/g, "");
+      if (!it.data || !it.numero || cfop.length !== 4) { semTexto++; return; }
+      var valor = Number(it.valor || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      linhas.push(it.data + " Nota " + String(it.numero).replace(/\D/g, "") + " " + (it.dataEmissao || it.data) + " " +
+        (String(it.emitenteCod || "").replace(/\D/g, "") || "0") + " SP " + valor + " " + cfop.charAt(0) + "-" + cfop.slice(1));
+    });
+  });
+  if (!achados.length) {
+    mostrarAlerta("Não há livro salvo de " + emp + " para o(s) mês(es) " + arrMes.join(", ") + ".", "warn");
+    return;
+  }
+  var campo = document.getElementById("textoLivroFiscal");
+  if (campo.value.trim() && !confirm("Substituir o texto que já está no campo pelo livro salvo?")) return;
+  campo.value = linhas.join("\n");
+  atualizarContadorLinhasLivro();
+  var msg = "Livro salvo de " + emp + " (mês " + achados.join(", ") + ") colocado no campo" +
+    (autores.length ? " — salvo por " + autores.join(", ") : "") + ". Clique em Conferir Notas Agora.";
+  if (semTexto) msg += " Atenção: " + semTexto + " nota(s) foram salvas sem CFOP e ficaram de fora: cole o livro de novo para completar.";
+  mostrarAlerta(msg, semTexto ? "warn" : "success");
+}
+
 function salvarLivrosNoArmazenamento(itensLivro, empresasAlvo, mesesAlvo) {
   if (!Array.isArray(itensLivro) || itensLivro.length === 0) return;
   if (!estado.livrosSalvos || typeof estado.livrosSalvos !== "object") {
@@ -7322,6 +7374,11 @@ function salvarLivrosNoArmazenamento(itensLivro, empresasAlvo, mesesAlvo) {
       numero: item.numero || "",
       chave: item.chave || "",
       data: item.data || "",
+      dataEmissao: item.dataEmissao || "",
+      emitenteCod: item.emitenteCod || "",
+      cfop: String(item.cfop || "").replace(/\D/g, ""),
+      parceiro: item.parceiro || "",
+      cnpj: item.cnpj || "",
       valor: Number(item.valor || 0),
       raw: item.raw || ""
     });
@@ -8856,6 +8913,7 @@ function renderizarBadgeStatusConferencia(r) {
     });
 
     document.getElementById("textoLivroFiscal").addEventListener("input", atualizarContadorLinhasLivro);
+    document.getElementById("btnAbrirLivroSalvo").addEventListener("click", abrirLivroSalvo);
     document.getElementById("btnLimparLivro").addEventListener("click", function () {
       document.getElementById("textoLivroFiscal").value = "";
       document.getElementById("progressoArquivoLivro").classList.add("hidden");
