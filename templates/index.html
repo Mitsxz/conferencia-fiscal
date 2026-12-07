@@ -6263,6 +6263,17 @@
       return urlAtiva + (estado.fonteDados ? "#banco=" + estado.fonteDados : "");
     }
 
+    // Meses em que o banco tem notas DE VERDADE. Notas emitidas antes e lançadas depois
+    // caem em meses antigos (poucas notas); esses meses não contam como "início" do banco.
+    function _mesesReaisDoBanco(ano) {
+      var lista = (estado.competenciasBanco || []).filter(function (c) { return String(c.competencia || "").indexOf(ano + "-") === 0; });
+      var maior = lista.reduce(function (m, c) { return Math.max(m, Number(c.notas || 0)); }, 0);
+      var minimo = Math.max(20, Math.round(maior * 0.1));
+      var reais = lista.filter(function (c) { return Number(c.notas || 0) >= minimo; });
+      if (!reais.length) reais = lista;
+      return reais.map(function (c) { return String(c.competencia).slice(5, 7); }).sort();
+    }
+
     function _renderizarSeletorFonte() {
       var sel = document.getElementById("seletorFonteDados");
       if (!sel) return;
@@ -6290,10 +6301,9 @@
       }
       anosOrdem.forEach(function (ano) {
         var NOMES_MES = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-        var ini = anos[ano].primeiro, fim = anos[ano].ultimo;
-        var periodo = ini
-          ? ("desde " + NOMES_MES[Number(ini)] + (fim && fim !== ini ? " até " + NOMES_MES[Number(fim)] : ""))
-          : (anos[ano].meses + " mês(es)");
+        var reais = _mesesReaisDoBanco(ano);
+        var ini = reais[0] || anos[ano].primeiro;
+        var periodo = ini ? ("desde " + NOMES_MES[Number(ini)] + " (mês " + ini + ")") : (anos[ano].meses + " mês(es)");
         html += '<option value="' + ano + '" class="text-slate-900" title="' + anos[ano].notas.toLocaleString("pt-BR") + ' notas no banco">🗄️ Banco ' + ano + ' • ' + periodo + '</option>';
       });
       sel.innerHTML = html;
@@ -6314,9 +6324,10 @@
           _competenciasBancoCarregadas = true;
           _renderizarSeletorFonte();
           if (primeiraVez && estado.fonteDados) {
-            var mesesIni = json.competencias
-              .filter(function (c) { return String(c.competencia).indexOf(estado.fonteDados + "-") === 0; })
-              .map(function (c) { return String(c.competencia).slice(5, 7); });
+            var reaisIni = _mesesReaisDoBanco(estado.fonteDados), mesesIni = [];
+            if (reaisIni.length) {
+              for (var mi = Number(reaisIni[0]); mi <= Number(reaisIni[reaisIni.length - 1]); mi++) mesesIni.push(("0" + mi).slice(-2));
+            }
             if (mesesIni.length) { estado.mesesSelecionados = new Set(mesesIni); sincronizarControlesEmpresa(); }
           }
         }
@@ -6344,10 +6355,13 @@
       _lembrarFonteDados();
 
       if (novo) {
-        var mesesDoAno = (estado.competenciasBanco || [])
-          .filter(function (c) { return String(c.competencia).indexOf(novo + "-") === 0; })
-          .map(function (c) { return String(c.competencia).slice(5, 7); });
-        if (mesesDoAno.length) estado.mesesSelecionados = new Set(mesesDoAno);
+        // já abre marcando só os meses que têm notas de verdade no banco (ex.: de 09 em diante)
+        var mesesDoAno = _mesesReaisDoBanco(novo);
+        if (mesesDoAno.length) {
+          var desde = mesesDoAno[0], ate = mesesDoAno[mesesDoAno.length - 1], sel = [];
+          for (var mm = Number(desde); mm <= Number(ate); mm++) sel.push(("0" + mm).slice(-2));
+          estado.mesesSelecionados = new Set(sel);
+        }
       }
 
       estado.notas = [];
