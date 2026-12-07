@@ -920,6 +920,7 @@
               <option value="NO_DRIVE">Em Ambos (Com Link no Drive)</option>
               <option value="SEM_LINK_DRIVE">Em Ambos (Sem Link no Drive)</option>
               <option value="FALTANDO_PLANILHA">Só no Livro / Não Localizada na Planilha</option>
+              <option value="DIF_VALOR">⚠️ Valor diferente (livro × planilha)</option>
             </select>
             <label for="filtroStatusFiscalConferencia" class="text-xs font-semibold text-slate-600 ml-1">
               Status Fiscal:
@@ -6269,9 +6270,14 @@
       (estado.competenciasBanco || []).forEach(function (c) {
         var ano = String(c.competencia || "").slice(0, 4);
         if (!/^\d{4}$/.test(ano)) return;
-        anos[ano] = anos[ano] || { meses: 0, notas: 0 };
+        anos[ano] = anos[ano] || { meses: 0, notas: 0, primeiro: "", ultimo: "" };
         anos[ano].meses++;
         anos[ano].notas += Number(c.notas || 0);
+        var mesC = String(c.competencia || "").slice(5, 7);
+        if (/^\d{2}$/.test(mesC)) {
+          if (!anos[ano].primeiro || mesC < anos[ano].primeiro) anos[ano].primeiro = mesC;
+          if (!anos[ano].ultimo || mesC > anos[ano].ultimo) anos[ano].ultimo = mesC;
+        }
       });
       var html = "";
       var anosOrdem = Object.keys(anos).sort().reverse();
@@ -6283,8 +6289,12 @@
         setTimeout(function () { trocarFonteDados(anosOrdem[0]); }, 0);
       }
       anosOrdem.forEach(function (ano) {
-        html += '<option value="' + ano + '" class="text-slate-900">🗄️ Banco ' + ano + ' (' + anos[ano].meses + ' mês(es) • ' +
-          anos[ano].notas.toLocaleString("pt-BR") + ' notas)</option>';
+        var NOMES_MES = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+        var ini = anos[ano].primeiro, fim = anos[ano].ultimo;
+        var periodo = ini
+          ? ("desde " + NOMES_MES[Number(ini)] + (fim && fim !== ini ? " até " + NOMES_MES[Number(fim)] : ""))
+          : (anos[ano].meses + " mês(es)");
+        html += '<option value="' + ano + '" class="text-slate-900" title="' + anos[ano].notas.toLocaleString("pt-BR") + ' notas no banco">🗄️ Banco ' + ano + ' • ' + periodo + '</option>';
       });
       sel.innerHTML = html;
       sel.value = estado.fonteDados || "";
@@ -8370,9 +8380,11 @@ function executarConferencia() {
       grupo.forEach(function (g) {
         if (!setBase.has(g)) { decomp.outroMes += parsearValorMoedaSeguro(g.valor); decomp.qtdOutroMes++; }
       });
+      var difValorNota = 0;
       if (Math.abs(valPlan - valLivroItem) > 0.05) {
         obs.push("valor livro " + formatarMoeda(valLivroItem) + " ≠ planilha " + formatarMoeda(valPlan));
         decomp.qtdDifValor++;
+        difValorNota = Math.round((valPlan - valLivroItem) * 100) / 100;
       }
       var cfopsGrupo = grupo.map(function (g) { return String(g.cfop || "").replace(/\D/g, ""); }).filter(Boolean);
       if (item.cfop && cfopsGrupo.length && cfopsGrupo.indexOf(item.cfop) === -1) obs.push("CFOP livro " + formatarCfop(item.cfop) + " ≠ planilha " + cfopsGrupo.map(formatarCfop).join(" + "));
@@ -8398,6 +8410,8 @@ function executarConferencia() {
         valor: valLivroItem || valPlan,
         valorPlanilha: valPlan,
         valorLivro: item.valor,
+        difValorNota: difValorNota,
+        parceiro: match.parceiro || item.parceiro || "",
         urlArquivo: match.urlArquivo || "",
         urlPasta: match.urlPasta || "",
         urlDriveArq: match.urlDriveArq || "",
@@ -8542,6 +8556,8 @@ function renderizarBadgeStatusConferencia(r) {
       var visiveis = todos.filter(function (r) {
         if (filtroStatus === "EM_AMBOS") {
           if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE") return false;
+        } else if (filtroStatus === "DIF_VALOR") {
+          if (!r.difValorNota) return false;
         } else if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) {
           return false;
         }
@@ -8592,7 +8608,7 @@ function renderizarBadgeStatusConferencia(r) {
 
       var html = lote.map(function (r) {
         return (
-          '<tr class="even:bg-slate-50/70 hover:bg-teal-50/65 transition-colors">' +
+          '<tr class="' + (r.difValorNota ? 'bg-amber-50 hover:bg-amber-100' : 'even:bg-slate-50/70 hover:bg-teal-50/65') + ' transition-colors">' +
             '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarBadgeStatusConferencia(r) + '</td>' +
             '<td class="px-3 py-2.5 text-xs whitespace-nowrap">' + renderizarBadgeStatus(r) + '</td>' +
             '<td class="px-3 py-2.5 font-semibold text-slate-800 whitespace-nowrap">' + escapeHtml(r.empresa) + '</td>' +
@@ -8600,7 +8616,12 @@ function renderizarBadgeStatusConferencia(r) {
             '<td class="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap tabular-nums">' + escapeHtml(formatarNumeroNota(r.numero)) + '</td>' +
             '<td class="px-3 py-2.5 whitespace-nowrap">' + renderizarCelulaChaveCopiavel(r.chave) + '</td>' +
             '<td class="px-3 py-2.5 whitespace-nowrap text-slate-600 tabular-nums">' + escapeHtml(r.data) + '</td>' +
-            '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">' + formatarMoeda(r.valor) + '</td>' +
+            (r.difValorNota
+              ? '<td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums" title="Diferença planilha − livro: ' + escapeHtml(_sinalMoeda(r.difValorNota)) + '">' +
+                  '<div class="text-[11px] text-slate-600">Livro ' + formatarMoeda(r.valorLivro) + '</div>' +
+                  '<div class="text-[11px] text-slate-600">Planilha ' + formatarMoeda(r.valorPlanilha) + '</div>' +
+                  '<div class="font-extrabold text-amber-800">⚠️ ' + escapeHtml(_sinalMoeda(r.difValorNota)) + '</div></td>'
+              : '<td class="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">' + formatarMoeda(r.valor) + '</td>') +
             '<td class="px-3 py-2.5 text-center whitespace-nowrap">' + renderizarBotoesDrive(r) + '</td>' +
           '</tr>'
         );
@@ -8650,8 +8671,34 @@ function renderizarBadgeStatusConferencia(r) {
       var explicado = _r2(difValor - decomp.soLivro);
       var resto = _r2(dif - explicado);
       add("Livro salvo ≠ livro conferido agora", 0, resto);
-      if (!linhas.length) { el.remove(); return; }
-      el.innerHTML = '<div class="text-[10px] uppercase tracking-wider font-extrabold text-slate-500 mb-0.5">De onde vem a diferença</div>' + linhas.join("");
+
+      // Mesma quantidade de notas no livro e na planilha, mas valor diferente: aponta QUAL nota diverge
+      var notasDif = (estado.resultadosConferencia || []).filter(function (r) { return r.difValorNota; })
+        .sort(function (a, b) { return Math.abs(b.difValorNota) - Math.abs(a.difValorNota); });
+      var qtdLivroCtx = Number((estado.ctxConferencia && estado.ctxConferencia.qtdLivro) || 0);
+      var mesmaQtd = qtdLivroCtx > 0 && decomp.qtdAmbos === qtdLivroCtx && !decomp.qtdSoLivro;
+      var blocoNotas = "";
+      if (notasDif.length) {
+        var MAX = 10;
+        blocoNotas =
+          '<div class="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1.5">' +
+            '<div class="text-[11px] font-extrabold text-amber-900">' +
+              (mesmaQtd
+                ? '⚠️ Mesma quantidade de notas (' + qtdLivroCtx + '), mas ' + (notasDif.length === 1 ? 'esta nota tem valor diferente:' : 'estas ' + notasDif.length + ' notas têm valor diferente:')
+                : '⚠️ ' + (notasDif.length === 1 ? 'Nota' : notasDif.length + ' notas') + ' com valor diferente:') +
+            '</div>' +
+            notasDif.slice(0, MAX).map(function (r) {
+              return '<div class="flex justify-between gap-3 text-[11px] text-amber-950">' +
+                '<span>Nº <b>' + escapeHtml(formatarNumeroNota(r.numero)) + '</b>' + (r.parceiro ? ' · ' + escapeHtml(String(r.parceiro).slice(0, 28)) : '') +
+                ' — livro ' + escapeHtml(formatarMoeda(r.valorLivro)) + ' × planilha ' + escapeHtml(formatarMoeda(r.valorPlanilha)) + '</span>' +
+                '<span class="font-mono tabular-nums font-bold">' + escapeHtml(_sinalMoeda(r.difValorNota)) + '</span></div>';
+            }).join("") +
+            (notasDif.length > MAX ? '<div class="text-[11px] text-amber-900">… e mais ' + (notasDif.length - MAX) + '</div>' : '') +
+            '<button type="button" onclick="filtrarPorCardConferencia(\'DIF_VALOR\')" class="mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-white border border-amber-400 text-amber-900 hover:bg-amber-100 cursor-pointer">Mostrar só essas na tabela</button>' +
+          '</div>';
+      }
+      if (!linhas.length && !blocoNotas) { el.remove(); return; }
+      el.innerHTML = (linhas.length ? '<div class="text-[10px] uppercase tracking-wider font-extrabold text-slate-500 mb-0.5">De onde vem a diferença</div>' + linhas.join("") : '') + blocoNotas;
     }
 
     function atualizarResumoComparativoConferencia(notasBaseParam, decomp) {
