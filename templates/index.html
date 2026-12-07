@@ -6539,7 +6539,9 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     }
     var verif = payload.verificacoes || json.verificacoes;
     if (verif && typeof verif === "object") {
-      estado.verificacoesNotas = Object.assign({}, estado.verificacoesNotas, verif);
+      // [CORREÇÃO] o servidor manda a lista completa: substitui em vez de mesclar.
+      // Mesclando, um check desmarcado por outra pessoa nunca sumia da tela dos demais.
+      estado.verificacoesNotas = Object.assign({}, verif);
       try { localStorage.setItem(STORAGE_KEY_VERIFICACOES, JSON.stringify(estado.verificacoesNotas)); } catch (e) {}
     }
 
