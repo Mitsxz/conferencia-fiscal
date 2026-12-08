@@ -14776,8 +14776,9 @@ async function descCarregarPedidos() {
     var json = await _chamarAcessos({ action: "descarte_pedidos" });
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     descEstado.pedidos = json.pedidos || [];
-    if (!descEstado.pedidos.length) { box.innerHTML = "Nenhum e-mail com \"descarte\" no assunto e planilha anexa nos últimos 6 meses."; return; }
-    box.innerHTML =
+    var linhaCaixa = json.caixa ? '<p class="mb-2 text-[11px] text-slate-500">Caixa de e-mail lida: <b class="text-slate-800">' + escapeHtml(json.caixa) + '</b></p>' : '';
+    if (!descEstado.pedidos.length) { box.innerHTML = linhaCaixa + "Nenhum e-mail com \"descarte\" no assunto e planilha anexa nos últimos 6 meses."; return; }
+    box.innerHTML = linhaCaixa +
       '<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500 border-b">' +
       '<th class="py-2 pr-3">Chegou</th><th class="py-2 pr-3">De</th><th class="py-2 pr-3">Assunto</th><th class="py-2 pr-3">Anexo</th><th class="py-2 pr-3">Situação</th><th class="py-2">Setor / Importar</th></tr></thead><tbody>' +
       descEstado.pedidos.map(function (p, i) {
