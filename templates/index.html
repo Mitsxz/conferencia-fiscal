@@ -374,6 +374,14 @@
           >
             CONTÁBIL
           </button>
+          <button
+            id="btnSetorControladoria"
+            type="button"
+            onclick="selecionarSetor('controladoria')"
+            class="hidden px-3 py-1 rounded-lg text-xs font-bold tracking-wide transition cursor-pointer text-white/85 hover:text-white"
+          >
+            CONTROLADORIA
+          </button>
         </div>
         <button
           id="badgeUsuarioLogado"
@@ -462,6 +470,19 @@
           class="py-3 text-sm font-medium border-b-[3px] border-transparent text-teal-100/80 hover:text-white transition cursor-pointer"
         >
           3. Notas Verificadas
+        </button>
+      </nav>
+    </div>
+
+    <!-- Navegação de Abas do Setor CONTROLADORIA -->
+    <div id="navAbasControladoria" class="hidden max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
+      <nav class="flex flex-wrap items-center gap-5 border-t border-white/15" aria-label="Abas do Setor Controladoria">
+        <button
+          id="tabBtnPainelControladoria"
+          type="button"
+          class="py-3 text-sm font-bold border-b-[3px] border-[#ff7a59] text-white transition cursor-pointer"
+        >
+          Painel da Controladoria
         </button>
       </nav>
     </div>
@@ -1136,6 +1157,20 @@
         </div>
       </div>
     </aside>
+
+    <!-- SETOR CONTROLADORIA (só quem o servidor reconhece como Controladoria) -->
+    <section id="abaControladoria" class="hidden space-y-5">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-950 text-white">🔒 CONTROLADORIA</span>
+          <h2 class="text-lg font-extrabold text-slate-900">Setor Controladoria</h2>
+        </div>
+        <p class="text-sm text-slate-600">Este setor só aparece para quem é da Controladoria.</p>
+        <div id="conteudoControladoria" class="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
+          Conteúdo da Controladoria em construção.
+        </div>
+      </div>
+    </section>
 
     <!-- ABA: NOTAS VERIFICADAS -->
     <section id="abaVerificadas" class="hidden space-y-5">
@@ -6557,6 +6592,20 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
       throw new Error(json && json.error ? json.error : "Resposta inválida do Web App.");
     }
 
+    // Aba Controladoria: quem decide é o servidor (não dá para liberar pelo navegador)
+    if (json.usuario) {
+      var eraControl = estado.ehControladoria;
+      estado.ehControladoria = json.usuario.controladoria === true;
+      var btnCtrl = document.getElementById("btnSetorControladoria");
+      if (btnCtrl) btnCtrl.classList.toggle("hidden", !estado.ehControladoria);
+      var setorSalvo = "";
+      try { setorSalvo = localStorage.getItem(STORAGE_KEY_SETOR_ATIVO) || ""; } catch (e) {}
+      if (!estado.ehControladoria && estadoContabil.setorAtivo === "controladoria") {
+        selecionarSetor("fiscal");
+      } else if (estado.ehControladoria && eraControl !== true && setorSalvo === "controladoria" && estadoContabil.setorAtivo !== "controladoria") {
+        selecionarSetor("controladoria"); // volta para onde a pessoa estava
+      }
+    }
     if (json.usuario && (json.usuario.nome || json.usuario.nomeUsuario)) {
       var nomeUsr = String(json.usuario.nome || json.usuario.nomeUsuario).trim();
       try { localStorage.setItem(STORAGE_KEY_AUTH_NOME, nomeUsr); } catch (e) {}
@@ -11162,8 +11211,14 @@ function renderizarBadgeStatusConferencia(r) {
     function selecionarSetor(setor) {
       var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
       var infoCargo = identificarAreaECargoUsuario(emailAtual);
-      var desejado = setor === "contabil" ? "contabil" : "fiscal";
-      if (desejado === "contabil" && !infoCargo.podeContabil) {
+      var desejado = setor === "contabil" ? "contabil" : (setor === "controladoria" ? "controladoria" : "fiscal");
+      var manterSetorSalvo = false;
+      if (desejado === "controladoria" && !estado.ehControladoria) {
+        manterSetorSalvo = estado.ehControladoria === undefined; // ainda carregando: não esquece a escolha
+        // o servidor ainda não confirmou (ou não é da Controladoria): fica no Fiscal
+        if (estado.ehControladoria === false) mostrarAlerta("Acesso bloqueado: o setor CONTROLADORIA é só para a Controladoria.", "warn");
+        desejado = infoCargo.podeFiscal ? "fiscal" : "contabil";
+      } else if (desejado === "contabil" && !infoCargo.podeContabil) {
         mostrarAlerta("Acesso bloqueado: seu perfil (" + infoCargo.cargoLabel + ") pertence apenas ao FISCAL.", "warn");
         desejado = "fiscal";
       } else if (desejado === "fiscal" && !infoCargo.podeFiscal) {
@@ -11173,19 +11228,35 @@ function renderizarBadgeStatusConferencia(r) {
       var novoSetor = desejado;
       estadoContabil.setorAtivo = novoSetor;
       var selFonteSetor = document.getElementById("seletorFonteDados");
-      if (selFonteSetor) selFonteSetor.classList.toggle("hidden", novoSetor === "contabil");
-      try { localStorage.setItem(STORAGE_KEY_SETOR_ATIVO, novoSetor); } catch (e) {}
+      if (selFonteSetor) selFonteSetor.classList.toggle("hidden", novoSetor !== "fiscal");
+      if (!manterSetorSalvo) { try { localStorage.setItem(STORAGE_KEY_SETOR_ATIVO, novoSetor); } catch (e) {} }
 
       var btnFiscal = document.getElementById("btnSetorFiscal");
       var btnContabil = document.getElementById("btnSetorContabil");
       var navFiscal = document.getElementById("navAbasFiscal");
       var navContabil = document.getElementById("navAbasContabil");
       var tituloHeader = document.getElementById("tituloSetorHeader");
+      var btnControl = document.getElementById("btnSetorControladoria");
+      var navControl = document.getElementById("navAbasControladoria");
+      var secControl = document.getElementById("abaControladoria");
 
       var clsAtivo = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide transition cursor-pointer bg-white text-[#064e46] shadow-sm";
       var clsInativo = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold tracking-wide transition cursor-pointer text-white/85 hover:text-white";
+      if (btnControl) btnControl.className = (estado.ehControladoria ? "" : "hidden ") + (novoSetor === "controladoria" ? clsAtivo : clsInativo);
+      if (navControl) navControl.classList.toggle("hidden", novoSetor !== "controladoria");
+      if (secControl) secControl.classList.toggle("hidden", novoSetor !== "controladoria");
 
-      if (novoSetor === "contabil") {
+      if (novoSetor === "controladoria") {
+        if (btnFiscal) btnFiscal.className = clsInativo;
+        if (btnContabil) btnContabil.className = clsInativo;
+        if (navFiscal) navFiscal.classList.add("hidden");
+        if (navContabil) navContabil.classList.add("hidden");
+        if (tituloHeader) tituloHeader.textContent = "Setor Controladoria";
+        ["abaNotas", "abaConferencia", "abaVerificadas", "abaContabilViman"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.add("hidden");
+        });
+      } else if (novoSetor === "contabil") {
         if (btnFiscal) btnFiscal.className = clsInativo;
         if (btnContabil) btnContabil.className = clsAtivo;
         if (navFiscal) navFiscal.classList.add("hidden");
