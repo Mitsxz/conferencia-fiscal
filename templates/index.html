@@ -231,6 +231,70 @@
     @media (max-width:640px){ .sl-logo-tag{ padding:8px 12px 7px; } }
     @media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
   </style>
+  <style id="anim-surgilog">
+    /* ===== Movimento: entradas, toques e transições ===== */
+    html{ scroll-behavior:smooth; }
+    :root{ --sl-ease:cubic-bezier(.22,.9,.24,1); --sl-spring:cubic-bezier(.34,1.56,.64,1); }
+
+    @keyframes slFadeUp{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
+    @keyframes slFade{ from{ opacity:0; } to{ opacity:1; } }
+    @keyframes slPop{ 0%{ opacity:0; transform:translateY(10px) scale(.96); } 100%{ opacity:1; transform:none; } }
+    @keyframes slRow{ from{ opacity:0; transform:translateX(-10px); } to{ opacity:1; transform:none; } }
+    @keyframes slToast{ 0%{ opacity:0; transform:translateY(18px) scale(.92); } 60%{ opacity:1; transform:translateY(-3px) scale(1.02); } 100%{ transform:none; } }
+    @keyframes slPin{ 0%{ opacity:0; transform:translateY(-10px) rotate(-45deg) scale(.4); } 70%{ opacity:1; transform:translateY(1px) rotate(-45deg) scale(1.15); } 100%{ transform:rotate(-45deg) scale(1); } }
+    @keyframes slDrop{ from{ transform:translateY(-110%); } to{ transform:none; } }
+    @keyframes slRipple{ to{ transform:scale(2.6); opacity:0; } }
+    @keyframes slShimmer{ from{ background-position:-200% 0; } to{ background-position:200% 0; } }
+    @keyframes slBarra{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+
+    .sl-enter{ animation:slFadeUp .5s var(--sl-ease) both; }
+    .sl-enter-soft{ animation:slFade .35s ease-out both; }
+    .sl-pop{ animation:slPop .42s var(--sl-spring) both; }
+    .sl-row{ animation:slRow .38s var(--sl-ease) both; }
+
+    /* Carregamento da página: cabeçalho desce, faixa colorida "corre", conteúdo sobe em cascata */
+    .header-pika{ animation:slDrop .55s var(--sl-ease) both; }
+    .header-pika::after{ transform-origin:left; animation:slBarra .9s .25s var(--sl-ease) both; }
+    .sl-logo-tag{ animation:slPop .6s .2s var(--sl-spring) both; transition:transform .25s var(--sl-spring); }
+    .sl-logo-tag:hover{ transform:translateY(2px) rotate(-1deg); }
+    #telaLoginOtp > div{ animation:slPop .6s .1s var(--sl-spring) both; }
+
+    /* Abas: pin vermelho "cai" na aba ativa; texto acende suave */
+    nav button{ transition:color .2s ease, background-color .2s ease, transform .15s ease; }
+    nav button[class*="border-[#C2340A]"]::after{ animation:slPin .45s var(--sl-spring) both; }
+    nav button:active{ transform:translateY(1px); }
+
+    /* Botões: sobem no hover, afundam no clique, ondinha no toque */
+    button, a[class*="rounded"]{ transition:transform .18s var(--sl-spring), box-shadow .2s ease, background-color .2s ease, color .2s ease, border-color .2s ease, filter .2s ease; }
+    button:not(:disabled):hover, a[class*="rounded"][href]:hover{ transform:translateY(-1px); box-shadow:0 6px 14px -8px rgba(3,51,47,.55); }
+    button:not(:disabled):active, a[class*="rounded"][href]:active{ transform:translateY(0) scale(.96); box-shadow:none; transition-duration:.06s; }
+    nav button:not(:disabled):hover{ box-shadow:none; }
+    .sl-ripple-host{ position:relative; overflow:hidden; }
+    .sl-ripple{ position:absolute; border-radius:50%; pointer-events:none; background:currentColor; opacity:.22;
+      transform:scale(0); animation:slRipple .55s ease-out forwards; }
+
+    /* Cartões e tabelas */
+    .surface-card, .bg-white.rounded-2xl, .bg-white.rounded-xl, .rounded-xl.border{ transition:box-shadow .25s ease, border-color .25s ease; }
+    .surface-card:hover, .bg-white.rounded-2xl:hover{ box-shadow:0 10px 28px -18px rgba(3,51,47,.45); }
+    .table-wrap tbody tr > td{ transition:background-color .18s ease; }
+    .table-wrap tbody tr:hover > td{ background-color:#EAF4F2; }
+
+    /* Campos: o foco "acende" */
+    input, select, textarea{ transition:border-color .2s ease, box-shadow .2s ease; }
+    input:focus, select:focus, textarea:focus{ border-color:var(--sl-teal) !important; box-shadow:0 0 0 3px rgba(4,115,106,.18); }
+
+    /* Aviso flutuante entra com mola */
+    #bannerAlerta:not(.hidden){ animation:slToast .5s var(--sl-spring) both; }
+
+    /* Textos de "carregando…" ganham brilho que corre */
+    .sl-carregando{ background:linear-gradient(90deg,var(--sl-mute) 0%,var(--sl-teal) 45%,var(--sl-mute) 90%) 0 0/200% 100%;
+      -webkit-background-clip:text; background-clip:text; color:transparent !important; animation:slShimmer 1.4s linear infinite; }
+
+    @media (prefers-reduced-motion:reduce){
+      html{ scroll-behavior:auto; }
+      *, *::before, *::after{ animation:none !important; transition:none !important; }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Tela de Login Corporativo (OTP 6 Dígitos) -->
@@ -15163,6 +15227,124 @@ async function descGravar() {
   }
 }
 
+</script>
+<script id="anim-surgilog-js">
+(function () {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  function reanimar(el, cls) {
+    // quem já usa transform (centralizado com translate etc.) só faz fade, para não "pular"
+    if (cls !== "sl-enter-soft" && getComputedStyle(el).transform !== "none") cls = "sl-enter-soft";
+    el.classList.remove("sl-enter", "sl-enter-soft", "sl-pop");
+    void el.offsetWidth;
+    el.classList.add(cls);
+    el.addEventListener("animationend", function fim(ev) {
+      if (ev.target !== el) return;
+      el.classList.remove(cls);
+      el.removeEventListener("animationend", fim);
+    });
+  }
+
+  function ehOverlay(el) {
+    return el.classList.contains("fixed") && el.classList.contains("inset-0");
+  }
+
+  // 1) Qualquer bloco que estava escondido (aba, painel, prévia, modal) entra animado
+  function aoMostrar(el) {
+    if (el.id === "bannerAlerta") return;
+    if (ehOverlay(el)) {
+      reanimar(el, "sl-enter-soft");
+      var caixa = el.firstElementChild;
+      if (caixa) reanimar(caixa, "sl-pop");
+      return;
+    }
+    reanimar(el, "sl-enter");
+  }
+
+  // 2) Linhas novas de tabela entram em cascata
+  var filaLinhas = new Map();
+  function agendarLinha(tr) {
+    var tb = tr.parentNode;
+    var n = filaLinhas.get(tb) || 0;
+    filaLinhas.set(tb, n + 1);
+    if (n < 40) {
+      tr.style.animationDelay = (n * 22) + "ms";
+      tr.classList.add("sl-row");
+      tr.addEventListener("animationend", function () { tr.classList.remove("sl-row"); tr.style.animationDelay = ""; }, { once: true });
+    }
+    requestAnimationFrame(function () { filaLinhas.delete(tb); });
+  }
+
+  // 3) Conteúdo trocado por innerHTML (listas, resultados) aparece suave
+  function aoInserir(el) {
+    if (el.tagName === "TR") { agendarLinha(el); return; }
+    if (el.tagName === "TBODY") { Array.prototype.forEach.call(el.rows, agendarLinha); return; }
+    if (el.closest && el.closest("#bannerAlerta, nav, select, .sl-ripple-host > .sl-ripple")) return;
+    if (/^(DIV|TABLE|SECTION|UL|FORM)$/.test(el.tagName)) {
+      el.querySelectorAll && el.querySelectorAll("tbody > tr").forEach(agendarLinha);
+      reanimar(el, "sl-enter-soft");
+    }
+  }
+
+  // 4) Mensagens "Buscando… / Carregando…" brilham enquanto esperam
+  function marcarCarregando(el) {
+    if (!el || el.nodeType !== 1 || el.children.length) return;
+    var t = (el.textContent || "").trim();
+    el.classList.toggle("sl-carregando", t.length < 90 && /(…|\.\.\.)$/.test(t) && /^(buscando|carregando|abrindo|criando|lendo|gravando|cruzando|processando|enviando|sincronizando|atualizando|salvando|verificando|aguarde)/i.test(t));
+  }
+
+  var obs = new MutationObserver(function (lista) {
+    lista.forEach(function (m) {
+      if (m.type === "attributes") {
+        var el = m.target;
+        var antes = (" " + (m.oldValue || "") + " ").indexOf(" hidden ") !== -1;
+        if (antes && !el.classList.contains("hidden")) aoMostrar(el);
+        return;
+      }
+      if (m.type === "childList") {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1) aoInserir(n);
+        });
+        marcarCarregando(m.target);
+      }
+    });
+  });
+
+  function iniciar() {
+    obs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+
+    // Ondinha nos botões
+    document.addEventListener("pointerdown", function (ev) {
+      var b = ev.target.closest && ev.target.closest("button, a[class*='rounded'][href]");
+      if (!b || b.disabled || b.querySelector(".absolute, .fixed")) return;
+      var r = b.getBoundingClientRect();
+      var tam = Math.max(r.width, r.height);
+      var o = document.createElement("span");
+      o.className = "sl-ripple";
+      o.style.width = o.style.height = tam + "px";
+      o.style.left = (ev.clientX - r.left - tam / 2) + "px";
+      o.style.top = (ev.clientY - r.top - tam / 2) + "px";
+      var pos = getComputedStyle(b).position;
+      if (pos === "static") b.classList.add("sl-ripple-host");
+      else if (pos !== "relative") return;
+      else b.classList.add("sl-ripple-host");
+      b.appendChild(o);
+      setTimeout(function () { o.remove(); }, 600);
+    }, { passive: true });
+
+    // Entrada da página: blocos principais sobem em cascata
+    var blocos = document.querySelectorAll("main > *, main section, .surface-card");
+    Array.prototype.slice.call(blocos, 0, 12).forEach(function (el, i) {
+      if (el.offsetParent === null) return;
+      el.style.animationDelay = (120 + i * 70) + "ms";
+      reanimar(el, "sl-enter");
+      setTimeout(function () { el.style.animationDelay = ""; }, 1200 + i * 70);
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();
 </script>
 </body>
 </html>
