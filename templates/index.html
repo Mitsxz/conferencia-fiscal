@@ -229,7 +229,6 @@
       background:linear-gradient(90deg,var(--sl-teal) 0 72%,var(--sl-red) 72% 100%); }
 
     @media (max-width:640px){ .sl-logo-tag{ padding:8px 12px 7px; } }
-    @media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
   </style>
   <style id="anim-surgilog">
     /* ===== Movimento discreto e consistente (curtas, sem quique, sem flash) ===== */
@@ -306,9 +305,6 @@
       transition:transform .5s var(--sl-drawer), opacity .2s ease; }
     .sl-pino::before{ content:""; position:absolute; inset:-2px; border-radius:inherit; }
 
-    @media (prefers-reduced-motion:reduce){
-      *, *::before, *::after{ animation:none !important; transition:none !important; }
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -15245,7 +15241,9 @@ async function descGravar() {
 </script>
 <script id="anim-surgilog-js">
 (function () {
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Animações sempre ligadas (o Windows com "efeitos de animação" desligado não as apaga mais)
+  window.__slAnimVersao = "anim-4";
+  try { console.info("[SurgiLog] animações", window.__slAnimVersao); } catch (e) {}
 
   function animar(el, cls) {
     if (cls === "sl-enter" && getComputedStyle(el).transform !== "none") cls = "sl-enter-soft";
@@ -15275,7 +15273,8 @@ async function descGravar() {
 
   function aoMostrar(el) {
     if (IGNORAR[el.id] || el.closest(".drawer-gaveta-area, .drawer-cfop")) return;
-    if (window.__slTransicao && (el.closest("main") || el.closest("header"))) return;
+    var ehJanela = el.classList.contains("fixed") && el.classList.contains("inset-0");
+    if (window.__slTransicao && !ehJanela && (el.closest("main") || el.closest("header"))) return;
     pendentes.add(el);
     if (!agendado) { agendado = true; requestAnimationFrame(processar); }
   }
@@ -15309,6 +15308,22 @@ async function descGravar() {
     requestAnimationFrame(function () { contagem.delete(tb); });
   }
 
+  // Conteúdo que muda dentro de um bloco (listas, resultados, mensagens): aparece com fade curto
+  var ultimaTroca = new WeakMap();
+  function conteudoTrocado(m) {
+    var alvo = m.target;
+    if (!alvo || alvo.nodeType !== 1 || !alvo.id || !m.addedNodes.length) return;
+    if (alvo.tagName === "TBODY" || alvo.tagName === "SELECT" || alvo.tagName === "OPTION" || alvo.isContentEditable) return;
+    if (alvo.closest("nav, #bannerAlerta, header")) return;
+    var temElemento = Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && n.tagName !== "TR"; });
+    if (!temElemento) return;
+    var agora = Date.now();
+    if (agora - (ultimaTroca.get(alvo) || 0) < 350) return;
+    ultimaTroca.set(alvo, agora);
+    if (window.__slTransicao || dentroDeAnimacao(alvo)) return;
+    animar(alvo, "sl-enter-soft");
+  }
+
   function marcarCarregando(el) {
     if (!el || el.nodeType !== 1 || el.children.length) return;
     var t = (el.textContent || "").trim();
@@ -15322,6 +15337,7 @@ async function descGravar() {
         if ((" " + (m.oldValue || "") + " ").indexOf(" hidden ") !== -1 && !m.target.classList.contains("hidden")) aoMostrar(m.target);
         return;
       }
+      conteudoTrocado(m);
       m.addedNodes.forEach(function (n) {
         if (n.nodeType !== 1) return;
         if (n.tagName === "TR" && n.parentNode && n.parentNode.tagName === "TBODY" && !n.closest(".drawer-gaveta-area, .drawer-cfop")) linhaNova(n);
@@ -15334,10 +15350,10 @@ async function descGravar() {
   // 1) o conteúdo atual some rápido  2) a tela troca  3) os cartões da tela nova sobem em cascata
   var emTransicao = false;
 
-  function cliqueDoUsuario() {
-    var ev = window.event;
-    return !!(ev && (ev.type === "click" || ev.type === "pointerup" || ev.type === "keydown"));
-  }
+  // Durante o carregamento inicial não anima a troca; depois, toda troca anima
+  var paginaPronta = false;
+  window.addEventListener("load", function () { setTimeout(function () { paginaPronta = true; }, 1200); });
+  function cliqueDoUsuario() { return paginaPronta; }
 
   function cascata() {
     var main = document.querySelector("main");
