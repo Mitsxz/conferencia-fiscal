@@ -482,7 +482,7 @@
           type="button"
           class="py-3 text-sm font-bold border-b-[3px] border-[#ff7a59] text-white transition cursor-pointer"
         >
-          Painel da Controladoria
+          Descarte
         </button>
       </nav>
     </div>
@@ -1163,11 +1163,40 @@
       <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
         <div class="flex items-center gap-3 mb-2">
           <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-950 text-white">🔒 CONTROLADORIA</span>
-          <h2 class="text-lg font-extrabold text-slate-900">Setor Controladoria</h2>
+          <h2 class="text-lg font-extrabold text-slate-900">Descarte de produtos</h2>
         </div>
-        <p class="text-sm text-slate-600">Este setor só aparece para quem é da Controladoria.</p>
-        <div id="conteudoControladoria" class="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
-          Conteúdo da Controladoria em construção.
+        <p class="text-sm text-slate-600">Pedidos que chegam por e-mail → aba SOLIC na planilha Controle Descarte → cruzamento com o Viman.</p>
+        <div id="conteudoControladoria" class="mt-5 space-y-5">
+          <!-- 1) PEDIDOS NO E-MAIL -->
+          <div class="rounded-xl border border-slate-200 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">📥 1. Pedidos de descarte no e-mail</h3>
+                <p class="text-xs text-slate-500">E-mails com "descarte" no assunto e planilha anexa. Importar cria a aba oculta <b>SOLIC. DD-MM-AA - SETOR</b> na planilha Controle Descarte.</p>
+              </div>
+              <button type="button" onclick="descCarregarPedidos()" class="px-3 py-2 text-xs font-bold rounded-lg bg-[#064e46] hover:bg-[#0d7369] text-white cursor-pointer">↻ Atualizar pedidos</button>
+            </div>
+            <div id="descListaPedidos" class="text-xs text-slate-500">Clique em "Atualizar pedidos".</div>
+            <div id="descPreviewImport" class="hidden mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3"></div>
+          </div>
+
+          <!-- 2) CRUZAR COM O VIMAN -->
+          <div class="rounded-xl border border-slate-200 p-4">
+            <h3 class="text-sm font-extrabold text-slate-900">🔄 2. Cruzar o pedido com os extratos do Viman</h3>
+            <p class="text-xs text-slate-500 mb-3">Escolha a aba do pedido, coloque os extratos (813TE, 971TE, MTR389, MTR374 — .xlsx, .xls, .ods ou .csv) e clique em Cruzar. Nada é gravado até você clicar em Gravar.</p>
+            <div class="flex flex-wrap items-end gap-3">
+              <label class="text-xs font-bold text-slate-700">Pedido (aba)
+                <select id="descSelAba" class="block mt-1 min-w-[280px] px-2 py-2 rounded-lg border border-slate-300 text-sm"></select>
+              </label>
+              <button type="button" onclick="descCarregarAbas()" class="px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">↻ Abas</button>
+              <label class="text-xs font-bold text-slate-700">Extratos do Viman
+                <input id="descArquivosViman" type="file" multiple accept=".xlsx,.xls,.xlsm,.ods,.csv" class="block mt-1 text-xs" />
+              </label>
+              <button type="button" id="descBtnCruzar" onclick="descCruzar()" class="px-4 py-2 text-xs font-extrabold rounded-lg bg-[#ff7a59] hover:bg-[#e8603d] text-white cursor-pointer">Cruzar</button>
+            </div>
+            <div id="descExtratosLidos" class="mt-2 text-xs text-slate-600"></div>
+            <div id="descResultado" class="mt-4"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -11252,6 +11281,7 @@ function renderizarBadgeStatusConferencia(r) {
         if (navFiscal) navFiscal.classList.add("hidden");
         if (navContabil) navContabil.classList.add("hidden");
         if (tituloHeader) tituloHeader.textContent = "Setor Controladoria";
+        try { if (typeof descInit === "function") descInit(); } catch (e) {}
         ["abaNotas", "abaConferencia", "abaVerificadas", "abaContabilViman"].forEach(function (id) {
           var el = document.getElementById(id);
           if (el) el.classList.add("hidden");
@@ -14344,5 +14374,457 @@ function renderizarBadgeStatusConferencia(r) {
     sincronizarControlesEmpresa();
     iniciarAplicacaoComAutenticacao();
   </script>
+<script>
+// ================= SETOR CONTROLADORIA • DESCARTE =================
+var descEstado = { iniciado: false, pedidos: [], importando: null, abaValores: null, extratos: {}, resultado: null };
+
+function descInit() {
+  if (descEstado.iniciado) return;
+  descEstado.iniciado = true;
+  descCarregarPedidos();
+  descCarregarAbas();
+}
+
+function _descN(s) {
+  return String(s === null || s === undefined ? "" : s).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+function _descLote(v) {
+  if (v === null || v === undefined) return "";
+  var s = (typeof v === "number") ? (Number.isInteger(v) ? String(v) : String(v)) : String(v);
+  s = s.trim().replace(/^'+/, "").replace(/\.0+$/, "");
+  return s.toUpperCase().normalize("NFD").replace(/[^A-Z0-9]/g, "");
+}
+function _descLtInt(v) {
+  var s = (typeof v === "number") ? String(Math.round(v)) : String(v || "").replace(/\.0+$/, "");
+  return s.replace(/\D/g, "").replace(/^0+/, "");
+}
+function _descProd(v) { return String(v || "").toUpperCase().replace(/\.0+$/, "").replace(/[^A-Z0-9]/g, ""); }
+function _descNum(v) {
+  if (typeof v === "number") return v;
+  var s = String(v || "").replace(/[R$\s]/g, "");
+  if (!s) return NaN;
+  if (s.indexOf(",") !== -1) s = s.replace(/\./g, "").replace(",", ".");
+  return parseFloat(s);
+}
+function _descDataTxt(v) {
+  if (v instanceof Date && !isNaN(v)) return ("0" + v.getDate()).slice(-2) + "/" + ("0" + (v.getMonth() + 1)).slice(-2) + "/" + v.getFullYear();
+  return String(v || "");
+}
+function _descParaServidor(v) {
+  if (v instanceof Date && !isNaN(v)) {
+    return { d: v.getFullYear() + "-" + ("0" + (v.getMonth() + 1)).slice(-2) + "-" + ("0" + v.getDate()).slice(-2) };
+  }
+  return v;
+}
+
+// acha a coluna pelo nome (exato primeiro, depois "começa com")
+function _descCol(cab, nomes) {
+  var n = cab.map(_descN);
+  for (var i = 0; i < nomes.length; i++) { var k = n.indexOf(nomes[i]); if (k !== -1) return k; }
+  for (var j = 0; j < nomes.length; j++) {
+    for (var c = 0; c < n.length; c++) if (n[c] && n[c].indexOf(nomes[j]) === 0) return c;
+  }
+  return -1;
+}
+
+var DESC_ALIAS = {
+  produto: ["PRODUTO", "CODIGO DO PRODUTO", "COD PRODUTO", "CODIGO"],
+  descricao: ["DESCRICAO DO PRODUTO", "DESCRICAO"],
+  loteFab: ["LOTE FABRICANTE", "LOTE FORNECEDOR", "LOTE"],
+  loteInt: ["LT INTERNO", "LOTE INTERNO"],
+  qtd: ["QUANTIDADE", "QUANTID", "QTDE", "QTD"],
+  empresa: ["EMPRESA"]
+};
+
+// linha do cabeçalho: a primeira (até a 25ª) que tem produto e (lote ou quantidade)
+function _descAcharCabecalho(m) {
+  for (var r = 0; r < Math.min(m.length, 25); r++) {
+    var cab = (m[r] || []).map(function (x) { return String(x); });
+    if (_descCol(cab, DESC_ALIAS.produto) !== -1 &&
+        (_descCol(cab, DESC_ALIAS.loteFab) !== -1 || _descCol(cab, DESC_ALIAS.loteInt) !== -1 || _descCol(cab, DESC_ALIAS.qtd) !== -1)) return r;
+  }
+  return -1;
+}
+
+function _descLerArquivo(buf) {
+  var wb = window.XLSX.read(buf, { type: "array", cellDates: true });
+  var melhor = null;
+  wb.SheetNames.forEach(function (nm) {
+    var m = window.XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: "" });
+    if (!melhor || m.length > melhor.length) melhor = m;
+  });
+  return melhor || [];
+}
+
+// ---------------- 1) PEDIDOS NO E-MAIL ----------------
+async function descCarregarPedidos() {
+  var box = document.getElementById("descListaPedidos");
+  box.innerHTML = "Buscando pedidos no e-mail…";
+  try {
+    var json = await _chamarAcessos({ action: "descarte_pedidos" });
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
+    descEstado.pedidos = json.pedidos || [];
+    if (!descEstado.pedidos.length) { box.innerHTML = "Nenhum e-mail com \"descarte\" no assunto e planilha anexa nos últimos 6 meses."; return; }
+    box.innerHTML =
+      '<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500 border-b">' +
+      '<th class="py-2 pr-3">Chegou</th><th class="py-2 pr-3">De</th><th class="py-2 pr-3">Assunto</th><th class="py-2 pr-3">Anexo</th><th class="py-2 pr-3">Situação</th><th class="py-2">Setor / Importar</th></tr></thead><tbody>' +
+      descEstado.pedidos.map(function (p, i) {
+        var d = new Date(p.data);
+        var quando = d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        var situ = p.importado
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">✓ ' + escapeHtml(p.importado.aba) + '</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Novo</span>';
+        return '<tr class="border-b border-slate-100 align-top">' +
+          '<td class="py-2 pr-3 whitespace-nowrap">' + escapeHtml(quando) + '</td>' +
+          '<td class="py-2 pr-3">' + escapeHtml(String(p.de).replace(/<.*>/, "").trim() || p.de) + '</td>' +
+          '<td class="py-2 pr-3">' + escapeHtml(p.assunto) + '</td>' +
+          '<td class="py-2 pr-3">' + escapeHtml(p.anexo) + '</td>' +
+          '<td class="py-2 pr-3">' + situ + '</td>' +
+          '<td class="py-2 whitespace-nowrap"><input id="descSetor' + i + '" value="' + escapeHtml(p.setorSugerido || "") + '" placeholder="LOG, RT…" class="w-24 px-2 py-1 rounded border border-slate-300 text-xs uppercase" /> ' +
+          '<button type="button" onclick="descPrepararImport(' + i + ')" class="px-2 py-1 rounded bg-[#064e46] hover:bg-[#0d7369] text-white font-bold cursor-pointer">' + (p.importado ? "Importar de novo" : "Importar") + '</button></td>' +
+          '</tr>';
+      }).join("") + '</tbody></table></div>';
+  } catch (e) {
+    box.innerHTML = '<span class="text-red-700">Não foi possível ler os pedidos: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+async function descPrepararImport(i) {
+  var p = descEstado.pedidos[i];
+  var setor = String((document.getElementById("descSetor" + i) || {}).value || "").trim().toUpperCase();
+  if (!setor) { mostrarAlerta("Informe o setor que pediu (ex.: LOG, RT, LOG + RT).", "warn"); return; }
+  var prev = document.getElementById("descPreviewImport");
+  prev.classList.remove("hidden");
+  prev.innerHTML = "Abrindo a planilha do e-mail…";
+  try {
+    var json = await _chamarAcessos({ action: "descarte_anexo", msgId: p.msgId, idxAnexo: p.idxAnexo });
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
+    var bin = atob(json.base64), bytes = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    var m = _descLerArquivo(bytes);
+    var h = _descAcharCabecalho(m);
+    if (h === -1) h = 0;
+    m = m.slice(h).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ""; }); });
+    if (m.length < 2) throw new Error("a planilha do e-mail não tem linhas de produtos.");
+    var dt = new Date(p.data);
+    var nome = "SOLIC. " + ("0" + dt.getDate()).slice(-2) + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + String(dt.getFullYear()).slice(-2) + " - " + setor;
+    descEstado.importando = { pedido: p, setor: setor, matriz: m, nome: nome };
+    var cab = m[0];
+    var faltam = [];
+    if (_descCol(cab, DESC_ALIAS.produto) === -1) faltam.push("Produto");
+    if (_descCol(cab, DESC_ALIAS.loteFab) === -1 && _descCol(cab, DESC_ALIAS.loteInt) === -1) faltam.push("Lote");
+    if (_descCol(cab, DESC_ALIAS.qtd) === -1) faltam.push("Quantidade");
+    prev.innerHTML =
+      '<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div class="text-xs"><b>' + escapeHtml(nome) + '</b> • ' + (m.length - 1) + ' linha(s) • anexo ' + escapeHtml(p.anexo) +
+      (faltam.length ? ' <span class="ml-2 text-red-700 font-bold">⚠️ não achei a coluna: ' + faltam.join(", ") + '</span>' : '') + '</div>' +
+      '<div class="flex gap-2"><button type="button" onclick="descConfirmarImport()" class="px-3 py-1.5 rounded bg-[#ff7a59] hover:bg-[#e8603d] text-white text-xs font-extrabold cursor-pointer">Criar aba oculta</button>' +
+      '<button type="button" onclick="document.getElementById(\'descPreviewImport\').classList.add(\'hidden\')" class="px-3 py-1.5 rounded border border-slate-300 bg-white text-xs cursor-pointer">Cancelar</button></div></div>' +
+      _descTabelaSimples(m.slice(0, 8));
+  } catch (e) {
+    prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível abrir o anexo: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+function _descTabelaSimples(m) {
+  return '<div class="overflow-x-auto"><table class="text-[11px] bg-white"><tbody>' + m.map(function (r, i) {
+    return '<tr class="' + (i === 0 ? "font-bold bg-slate-100" : "") + '">' + r.map(function (c) {
+      return '<td class="px-2 py-1 border border-slate-200 whitespace-nowrap">' + escapeHtml(_descDataTxt(c)) + '</td>';
+    }).join("") + '</tr>';
+  }).join("") + '</tbody></table></div>';
+}
+
+async function descConfirmarImport() {
+  var imp = descEstado.importando;
+  if (!imp) return;
+  var prev = document.getElementById("descPreviewImport");
+  prev.innerHTML = "Criando a aba na planilha de descarte…";
+  try {
+    var json = await _chamarAcessos({
+      action: "descarte_criar_aba", msgId: imp.pedido.msgId, dataEmail: imp.pedido.data, de: imp.pedido.de,
+      assunto: imp.pedido.assunto, anexo: imp.pedido.anexo, setor: imp.setor,
+      matriz: imp.matriz.map(function (r) { return r.map(_descParaServidor); })
+    }, true);
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
+    prev.innerHTML = '<span class="text-emerald-800 font-bold text-xs">✓ Aba "' + escapeHtml(json.aba) + '" criada (oculta) com ' + json.linhas + ' linha(s).</span>';
+    mostrarAlerta("Aba " + json.aba + " criada na planilha de descarte.", "success");
+    descEstado.importando = null;
+    await descCarregarAbas(json.aba);
+    descCarregarPedidos();
+  } catch (e) {
+    prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível criar a aba: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+// ---------------- 2) CRUZAR COM O VIMAN ----------------
+async function descCarregarAbas(selecionar) {
+  var sel = document.getElementById("descSelAba");
+  try {
+    var json = await _chamarAcessos({ action: "descarte_abas" });
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
+    var abas = (json.abas || []).slice().reverse();
+    sel.innerHTML = abas.map(function (a) {
+      return '<option value="' + escapeHtml(a.nome) + '"' + (a.nome === selecionar ? " selected" : "") + '>' +
+        escapeHtml(a.nome) + ' (' + a.linhas + ' linhas' + (a.oculta ? ', oculta' : '') + ')</option>';
+    }).join("");
+  } catch (e) {
+    sel.innerHTML = '<option value="">Erro ao listar abas: ' + escapeHtml(e.message) + '</option>';
+  }
+}
+
+function _descTipoExtrato(cab) {
+  var n = cab.map(_descN);
+  var tem = function (x) { return n.indexOf(x) !== -1; };
+  if (tem("DATA MOVTO") && tem("TP MOVTO")) return "MTR374";
+  if (tem("ORIGEM DO LOTE") || (tem("FABRICACAO") && tem("LOTE INTERNO"))) return "MTR389";
+  if (tem("NR ROE") && (tem("NAO CONFORMIDADE") || tem("DESCRICAO DA NAO CONFORMIDADE"))) return "971TE";
+  if ((tem("LT INTERNO") || tem("LOTE INTERNO")) && tem("LOCALIZACAO") && (tem("TIPO DOCUMENTO") || tem("VR COMPRA DO LOTE"))) return "813TE";
+  return "";
+}
+
+async function _descLerExtratos() {
+  var arqs = document.getElementById("descArquivosViman").files || [];
+  var lidos = {};
+  for (var i = 0; i < arqs.length; i++) {
+    var m = _descLerArquivo(new Uint8Array(await arqs[i].arrayBuffer()));
+    var achou = false;
+    for (var r = 0; r < Math.min(m.length, 25) && !achou; r++) {
+      var tipo = _descTipoExtrato((m[r] || []).map(String));
+      if (tipo) { (lidos[tipo] = lidos[tipo] || []).push({ arquivo: arqs[i].name, cab: m[r].map(String), linhas: m.slice(r + 1) }); achou = true; }
+    }
+    if (!achou) (lidos["?"] = lidos["?"] || []).push({ arquivo: arqs[i].name });
+  }
+  return lidos;
+}
+
+function _descIndexar(lidos) {
+  var ix = { e813li: {}, e813lf: {}, e971li: {}, e971lf: {}, m389: {}, m374: {} };
+  var seq = 0;
+  var add = function (mapa, k, v) { if (!k) return; if (v.__id === undefined) v.__id = ++seq; (mapa[k] = mapa[k] || []).push(v); };
+  (lidos["813TE"] || []).forEach(function (x) {
+    var c = function (n) { return _descCol(x.cab, n); };
+    var cp = c(["PRODUTO"]), cli = c(["LT INTERNO", "LOTE INTERNO"]), clf = c(["LOTE FABRICANTE"]);
+    var cols = { emp: c(["EMPRESA"]), qtd: c(["QUANTIDADE"]), loc: c(["LOCALIZACAO"]), tdoc: c(["TIPO DOCUMENTO"]), doc: c(["DOCUMENTO"]),
+      nf: c(["NF COMPRA"]), vlote: c(["VR COMPRA DO LOTE"]), vmedio: c(["VR DO CUSTO MEDIO ATUAL"]), vult: c(["VR ULTIMA COMPRA"]), li: cli };
+    x.linhas.forEach(function (l) {
+      var p = _descProd(l[cp]); if (!p) return;
+      var o = { l: l, c: cols };
+      // linha colada com colunas deslocadas: "Documento" traz a localização e "Tipo Documento" o nº
+      var txtDoc = String(cols.doc !== -1 ? l[cols.doc] : "");
+      if ((cols.loc === -1 || !String(l[cols.loc]).trim()) && /CONFORME|SEGREG|DISPON|QUARENT|VENCID/i.test(txtDoc)) {
+        o = { l: l, c: cols, fix: { loc: txtDoc, doc: l[cols.tdoc], tdoc: "ROE" } };
+      }
+      add(ix.e813li, p + "|" + _descLtInt(l[cli]), o);
+      if (clf !== -1) add(ix.e813lf, p + "|" + _descLote(l[clf]), o);
+    });
+  });
+  (lidos["971TE"] || []).forEach(function (x) {
+    var c = function (n) { return _descCol(x.cab, n); };
+    var cp = c(["PRODUTO"]), cli = c(["LOTE INTERNO", "LT INTERNO"]), clf = c(["LOTE FABRICANTE"]);
+    var cols = { emp: c(["EMPRESA"]), roe: c(["NR ROE"]), nc: c(["DESCRICAO DA NAO CONFORMIDADE"]), qtd: c(["QTDE NAO CONFORME"]),
+      nf: c(["NF COMPRA"]), vmedio: c(["VR CUSTO MEDIO"]) };
+    x.linhas.forEach(function (l) {
+      var p = _descProd(l[cp]); if (!p) return;
+      var o = { l: l, c: cols };
+      if (cli !== -1) add(ix.e971li, p + "|" + _descLtInt(l[cli]), o);
+      if (clf !== -1) add(ix.e971lf, p + "|" + _descLote(l[clf]), o);
+    });
+  });
+  (lidos["MTR389"] || []).forEach(function (x) {
+    var c = function (n) { return _descCol(x.cab, n); };
+    var cli = c(["LOTE INTERNO"]), cols = { fab: c(["FABRICACAO"]), orig: c(["ORIGEM DO LOTE"]), cod: c(["CODIGO"]) };
+    x.linhas.forEach(function (l) { add(ix.m389, _descLtInt(l[cli]), { l: l, c: cols }); });
+  });
+  (lidos["MTR374"] || []).forEach(function (x) {
+    var n = x.cab.map(_descN);
+    var c = function (nm) { return _descCol(x.cab, nm); };
+    var ctp = n.indexOf("TP MOVTO");
+    var cTipo = n.indexOf("TIPO", ctp + 1);
+    var cols = { doc: c(["NO DOCTO"]), custo: c(["CUSTO MEDIO"]), data: c(["DATA MOVTO"]), tipo: cTipo, desc: ctp !== -1 ? ctp + 1 : -1, nome: c(["NOME"]) };
+    var cp = c(["PRODUTO"]), cli = c(["LOTE INTERNO"]);
+    x.linhas.forEach(function (l) {
+      if (!/ENTRADA/.test(_descN(l[cols.tipo]))) return;
+      add(ix.m374, _descProd(l[cp]) + "|" + _descLtInt(l[cli]), { l: l, c: cols });
+    });
+  });
+  return ix;
+}
+
+var DESC_CAB_SAIDA = ["VIMAN STATUS", "LT.INTERNO (VIMAN)", "TIPO", "NF COMPRA / DOC ORIGEM", "VALOR UNIT", "ORIGEM DO VALOR",
+  "VALOR TOTAL", "CUSTO MÉDIO ATUAL", "TIPO DOCUMENTO", "DOCUMENTO (ROE)", "LOCALIZAÇÃO", "NÃO CONFORMIDADE", "DATA FABRICAÇÃO", "QTD NO VIMAN"];
+
+function _descDistintos(lista, f) {
+  var vistos = {}, out = [];
+  lista.forEach(function (o) { var v = String(f(o) === undefined ? "" : f(o)).trim(); if (v && !vistos[v]) { vistos[v] = 1; out.push(v); } });
+  return out.join(" / ");
+}
+
+function _descCruzarLinha(req, ix, usados) {
+  usados = usados || {};
+  var p = _descProd(req.produto), li = _descLtInt(req.loteInt), lf = _descLote(req.loteFab), emp = _descN(req.empresa);
+  var porEmpresa = function (arr) {
+    if (!emp || !arr || !arr.length) return arr || [];
+    var f = arr.filter(function (o) { return o.c.emp === undefined || o.c.emp === -1 || _descN(o.l[o.c.emp]) === emp; });
+    return f.length ? f : arr;
+  };
+  // mesmo lote em várias linhas do Viman (um ROE por linha): pega a linha com a mesma quantidade
+  // que ainda não foi usada por outra linha do pedido
+  var escolher = function (arr, kQtd) {
+    if (arr.length < 2) return arr;
+    var q = _descNum(req.qtd);
+    var livres = arr.filter(function (o) { return !usados[o.__id]; });
+    var igual = livres.filter(function (o) { return o.c[kQtd] !== -1 && _descNum(o.l[o.c[kQtd]]) === q; });
+    var pega = igual.length ? [igual[0]] : (livres.length ? livres : arr);
+    if (igual.length) usados[igual[0].__id] = true;
+    return pega;
+  };
+  var r813 = escolher(porEmpresa((li && ix.e813li[p + "|" + li]) || (lf && ix.e813lf[p + "|" + lf]) || []), "qtd");
+  var r971 = escolher(porEmpresa((li && ix.e971li[p + "|" + li]) || (lf && ix.e971lf[p + "|" + lf]) || []), "qtd");
+  var liFinal = li || (r813[0] ? _descLtInt(r813[0].l[r813[0].c.li]) : "");
+  var r389 = (liFinal && ix.m389[liFinal]) || [];
+  var r374 = (liFinal && ix.m374[p + "|" + liFinal]) || [];
+
+  var v = function (o, k) {
+    if (o && o.fix && o.fix[k] !== undefined) return o.fix[k];
+    return o && o.c[k] !== -1 && o.c[k] !== undefined ? o.l[o.c[k]] : "";
+  };
+  var primeiroNum = function (arr, k) { for (var i = 0; i < arr.length; i++) { var n = _descNum(v(arr[i], k)); if (n > 0) return n; } return NaN; };
+
+  var origem = r389.length ? _descN(v(r389[0], "orig")) : "";
+  var entradaProducao = r374.filter(function (o) { return /PRODU/.test(_descN(v(o, "desc"))); });
+  if (!origem && entradaProducao.length) origem = "FABRICADO";
+  var tipo = origem.indexOf("FABRIC") === 0 ? "Fabricado"
+    : (r971.length || /ROE/.test(_descN(_descDistintos(r813, function (o) { return v(o, "tdoc"); })))) ? "ROE"
+    : (r374.length || r813.length) ? "Comprado" : "";
+
+  var unit = NaN, fonte = "";
+  var tenta = function (n, f) { if (isNaN(unit) && n > 0) { unit = n; fonte = f; } };
+  tenta(primeiroNum(r813, "vlote"), "813TE vr. compra do lote");
+  tenta(primeiroNum(r971, "vmedio"), "971TE custo médio");
+  tenta(primeiroNum(entradaProducao.length ? entradaProducao : r374, "custo"), entradaProducao.length ? "MTR374 custo da produção" : "MTR374 custo da entrada");
+  tenta(primeiroNum(r813, "vmedio"), "813TE custo médio atual");
+
+  var qtd = _descNum(req.qtd);
+  var qtdViman = r813.reduce(function (s, o) { var n = _descNum(v(o, "qtd")); return s + (isNaN(n) ? 0 : n); }, 0);
+  if (!qtdViman) qtdViman = r971.reduce(function (s, o) { var n = _descNum(v(o, "qtd")); return s + (isNaN(n) ? 0 : n); }, 0);
+
+  var achou = r813.length || r971.length || r389.length || r374.length;
+  var status = !achou ? "❌ Não encontrado no Viman"
+    : (qtdViman && qtd > qtdViman) ? "⚠️ Viman tem só " + qtdViman
+    : isNaN(unit) ? "⚠️ Sem valor no Viman" : "✅ OK";
+
+  var fab = r389.length ? v(r389[0], "fab") : "";
+  var nf = _descDistintos(r813, function (o) { return v(o, "nf"); }) || _descDistintos(r971, function (o) { return v(o, "nf"); }) ||
+    (entradaProducao.length ? "OP " + v(entradaProducao[0], "doc") : _descDistintos(r374.slice(0, 1), function (o) { return v(o, "doc"); }));
+  return [
+    status,
+    liFinal,
+    tipo,
+    nf,
+    isNaN(unit) ? "" : Math.round(unit * 100) / 100,
+    fonte,
+    (isNaN(unit) || isNaN(qtd)) ? "" : Math.round(unit * qtd * 100) / 100,
+    (function () { var n = primeiroNum(r813, "vmedio"); if (isNaN(n)) n = primeiroNum(r971, "vmedio"); return isNaN(n) ? "" : n; })(),
+    _descDistintos(r813, function (o) { return v(o, "tdoc"); }) || (r971.length ? "ROE" : ""),
+    _descDistintos(r813, function (o) { return v(o, "doc"); }) || _descDistintos(r971, function (o) { return v(o, "roe"); }),
+    _descDistintos(r813, function (o) { return v(o, "loc"); }),
+    _descDistintos(r971, function (o) { return v(o, "nc"); }),
+    fab instanceof Date ? fab : (fab ? String(fab) : ""),
+    qtdViman || ""
+  ];
+}
+
+async function descCruzar() {
+  var nomeAba = document.getElementById("descSelAba").value;
+  var out = document.getElementById("descResultado");
+  if (!nomeAba) { mostrarAlerta("Escolha a aba do pedido.", "warn"); return; }
+  if (!(document.getElementById("descArquivosViman").files || []).length) { mostrarAlerta("Coloque os extratos do Viman.", "warn"); return; }
+  out.innerHTML = "Lendo o pedido e os extratos…";
+  try {
+    var json = await _chamarAcessos({ action: "descarte_ler_aba", aba: nomeAba });
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
+    var m = json.valores || [];
+    if (m.length < 2) throw new Error("a aba está vazia.");
+    var cab = m[0];
+    var col = {};
+    Object.keys(DESC_ALIAS).forEach(function (k) { col[k] = _descCol(cab, DESC_ALIAS[k]); });
+    if (col.produto === -1) throw new Error("não achei a coluna Produto na aba.");
+
+    var lidos = await _descLerExtratos();
+    document.getElementById("descExtratosLidos").innerHTML = ["813TE", "971TE", "MTR389", "MTR374", "?"].filter(function (t) { return lidos[t]; }).map(function (t) {
+      return '<span class="inline-block mr-2 mb-1 px-2 py-0.5 rounded-full ' + (t === "?" ? "bg-red-100 text-red-800" : "bg-teal-50 text-teal-900") + ' font-bold">' +
+        (t === "?" ? "Não reconhecido" : t) + ': ' + escapeHtml(lidos[t].map(function (x) { return x.arquivo; }).join(", ")) + '</span>';
+    }).join("");
+    var ix = _descIndexar(lidos);
+
+    var linhas = [], resumo = { ok: 0, aviso: 0, nao: 0, total: 0, valor: 0 }, usados = {};
+    for (var r = 1; r < m.length; r++) {
+      var l = m[r];
+      var vazio = !l.some(function (c) { return String(c).trim() !== ""; }) || !String(l[col.produto] || "").trim();
+      if (vazio) { linhas.push(DESC_CAB_SAIDA.map(function () { return ""; })); continue; }
+      var res = _descCruzarLinha({
+        produto: l[col.produto], loteFab: col.loteFab !== -1 ? l[col.loteFab] : "", loteInt: col.loteInt !== -1 ? l[col.loteInt] : "",
+        qtd: col.qtd !== -1 ? l[col.qtd] : "", empresa: col.empresa !== -1 ? l[col.empresa] : ""
+      }, ix, usados);
+      resumo.total++;
+      if (res[0].indexOf("✅") === 0) resumo.ok++; else if (res[0].indexOf("❌") === 0) resumo.nao++; else resumo.aviso++;
+      if (typeof res[6] === "number") resumo.valor += res[6];
+      linhas.push(res);
+    }
+    descEstado.resultado = { aba: nomeAba, linhas: linhas, pedido: m, col: col };
+    _descRenderResultado();
+  } catch (e) {
+    out.innerHTML = '<span class="text-red-700 text-xs">Não foi possível cruzar: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+function _descRenderResultado() {
+  var R = descEstado.resultado, out = document.getElementById("descResultado");
+  var ok = 0, av = 0, nao = 0, total = 0;
+  R.linhas.forEach(function (l) { if (!l[0]) return; if (l[0].indexOf("✅") === 0) ok++; else if (l[0].indexOf("❌") === 0) nao++; else av++; if (typeof l[6] === "number") total += l[6]; });
+  var c = R.col, ped = R.pedido;
+  var cabVis = ["Linha", "Empresa", "Produto", "Lote fab.", "Lt.interno", "Qtd"].concat(DESC_CAB_SAIDA);
+  out.innerHTML =
+    '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+      '<div class="flex flex-wrap gap-2 text-xs font-bold">' +
+        '<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-900">✅ ' + ok + ' ok</span>' +
+        '<span class="px-2 py-1 rounded-lg bg-amber-100 text-amber-900">⚠️ ' + av + ' com aviso</span>' +
+        '<span class="px-2 py-1 rounded-lg bg-red-100 text-red-900">❌ ' + nao + ' não encontrados</span>' +
+        '<span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-900">Valor total ' + escapeHtml(formatarMoeda(total)) + '</span>' +
+      '</div>' +
+      '<button type="button" onclick="descGravar()" class="px-4 py-2 rounded-lg bg-[#064e46] hover:bg-[#0d7369] text-white text-xs font-extrabold cursor-pointer">💾 Gravar na planilha de descarte</button>' +
+    '</div>' +
+    '<div class="overflow-x-auto max-h-[60vh] border border-slate-200 rounded-lg"><table class="text-[11px] w-full"><thead class="sticky top-0 bg-slate-100"><tr>' +
+      cabVis.map(function (h) { return '<th class="px-2 py-1.5 text-left whitespace-nowrap">' + escapeHtml(h) + '</th>'; }).join("") +
+    '</tr></thead><tbody>' +
+    R.linhas.map(function (l, i) {
+      if (!l[0]) return "";
+      var p = ped[i + 1];
+      var cor = l[0].indexOf("✅") === 0 ? "" : (l[0].indexOf("❌") === 0 ? "bg-red-50" : "bg-amber-50");
+      var base = [i + 2, c.empresa !== -1 ? p[c.empresa] : "", p[c.produto], c.loteFab !== -1 ? p[c.loteFab] : "", c.loteInt !== -1 ? p[c.loteInt] : "", c.qtd !== -1 ? p[c.qtd] : ""];
+      return '<tr class="border-t border-slate-100 ' + cor + '">' + base.concat(l).map(function (v, k) {
+        var txt = (k === 10 || k === 12 || k === 13) && typeof v === "number" ? formatarMoeda(v) : _descDataTxt(v);
+        return '<td class="px-2 py-1 whitespace-nowrap">' + escapeHtml(txt) + '</td>';
+      }).join("") + '</tr>';
+    }).join("") + '</tbody></table></div>';
+}
+
+async function descGravar() {
+  var R = descEstado.resultado;
+  if (!R) return;
+  if (!window.confirm('Gravar o cruzamento na aba "' + R.aba + '" da planilha de descarte?\nAs colunas entram à direita dos dados do e-mail (se já houver um cruzamento, ele é substituído).')) return;
+  try {
+    var json = await _chamarAcessos({
+      action: "descarte_gravar", aba: R.aba, cabecalho: DESC_CAB_SAIDA,
+      linhas: R.linhas.map(function (l) { return l.map(_descParaServidor); })
+    }, true);
+    if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
+    mostrarAlerta("Cruzamento gravado na aba " + json.aba + " (" + json.linhas + " linhas).", "success");
+  } catch (e) {
+    mostrarAlerta("Não foi possível gravar: " + e.message, "error");
+  }
+}
+
+</script>
 </body>
 </html>
