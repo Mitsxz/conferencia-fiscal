@@ -1233,6 +1233,21 @@
               <button type="button" onclick="descCarregarPedidos()" class="px-3 py-2 text-xs font-bold rounded-lg bg-[#03332F] hover:bg-[#04736A] text-white cursor-pointer">↻ Atualizar pedidos</button>
             </div>
             <div id="descListaPedidos" class="text-xs text-slate-500">Clique em "Atualizar pedidos".</div>
+            <div class="mt-4 pt-3 border-t border-dashed border-slate-200">
+              <p class="text-xs font-bold text-slate-700 mb-2">Ou crie a aba a partir da planilha do pedido salva no computador</p>
+              <div class="flex flex-wrap items-end gap-3">
+                <label class="text-xs font-bold text-slate-700">Planilha do pedido
+                  <input id="descArquivoPedido" type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv" class="block mt-1 text-xs" />
+                </label>
+                <label class="text-xs font-bold text-slate-700">Data do pedido
+                  <input id="descDataPedido" type="date" class="block mt-1 px-2 py-1.5 rounded-lg border border-slate-300 text-xs" />
+                </label>
+                <label class="text-xs font-bold text-slate-700">Setor
+                  <input id="descSetorManual" placeholder="LOG, RT…" class="block mt-1 w-28 px-2 py-1.5 rounded-lg border border-slate-300 text-xs uppercase" />
+                </label>
+                <button type="button" onclick="descPrepararImportArquivo()" class="px-3 py-2 text-xs font-bold rounded-lg bg-[#03332F] hover:bg-[#04736A] text-white cursor-pointer">Ver e criar aba</button>
+              </div>
+            </div>
             <div id="descPreviewImport" class="hidden mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3"></div>
           </div>
 
@@ -14798,11 +14813,39 @@ async function descPrepararImport(i) {
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     var bin = atob(json.base64), bytes = new Uint8Array(bin.length);
     for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
-    var m = _descLerArquivo(bytes);
+    _descMostrarPrevia(p, setor, _descLerArquivo(bytes));
+  } catch (e) {
+    prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível abrir o anexo: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+// Pedido que não chegou no e-mail desta conta: a pessoa escolhe o arquivo no computador
+async function descPrepararImportArquivo() {
+  var inp = document.getElementById("descArquivoPedido");
+  var arq = inp && inp.files && inp.files[0];
+  var setor = String(document.getElementById("descSetorManual").value || "").trim().toUpperCase();
+  var dataTxt = document.getElementById("descDataPedido").value;
+  if (!arq) { mostrarAlerta("Escolha a planilha do pedido.", "warn"); return; }
+  if (!setor) { mostrarAlerta("Informe o setor que pediu (ex.: LOG, RT, LOG + RT).", "warn"); return; }
+  var dt = dataTxt ? new Date(dataTxt + "T12:00:00") : new Date();
+  var prev = document.getElementById("descPreviewImport");
+  prev.classList.remove("hidden");
+  prev.innerHTML = "Lendo a planilha…";
+  try {
+    var buf = new Uint8Array(await arq.arrayBuffer());
+    _descMostrarPrevia({ msgId: "", data: dt.toISOString(), de: "arquivo enviado pelo site", assunto: "", anexo: arq.name }, setor, _descLerArquivo(buf));
+  } catch (e) {
+    prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível ler a planilha: ' + escapeHtml(e.message) + '</span>';
+  }
+}
+
+function _descMostrarPrevia(p, setor, m) {
+  var prev = document.getElementById("descPreviewImport");
+  {
     var h = _descAcharCabecalho(m);
     if (h === -1) h = 0;
     m = m.slice(h).filter(function (r) { return r.some(function (c) { return String(c).trim() !== ""; }); });
-    if (m.length < 2) throw new Error("a planilha do e-mail não tem linhas de produtos.");
+    if (m.length < 2) throw new Error("a planilha não tem linhas de produtos.");
     var dt = new Date(p.data);
     var nome = "SOLIC. " + ("0" + dt.getDate()).slice(-2) + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + String(dt.getFullYear()).slice(-2) + " - " + setor;
     descEstado.importando = { pedido: p, setor: setor, matriz: m, nome: nome };
@@ -14817,8 +14860,6 @@ async function descPrepararImport(i) {
       '<div class="flex gap-2"><button type="button" onclick="descConfirmarImport()" class="px-3 py-1.5 rounded bg-[#C2340A] hover:bg-[#A32B08] text-white text-xs font-extrabold cursor-pointer">Criar aba oculta</button>' +
       '<button type="button" onclick="document.getElementById(\'descPreviewImport\').classList.add(\'hidden\')" class="px-3 py-1.5 rounded border border-slate-300 bg-white text-xs cursor-pointer">Cancelar</button></div></div>' +
       _descTabelaSimples(m.slice(0, 8));
-  } catch (e) {
-    prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível abrir o anexo: ' + escapeHtml(e.message) + '</span>';
   }
 }
 
