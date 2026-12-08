@@ -281,6 +281,31 @@
     .sl-carregando{ background:linear-gradient(90deg,var(--sl-mute) 0%,var(--sl-teal) 45%,var(--sl-mute) 90%) 0 0/200% 100%;
       -webkit-background-clip:text; background-clip:text; color:transparent !important; animation:slShimmer 1.8s linear infinite; }
 
+    /* ===== Troca de aba / setor ===== */
+    @keyframes slCascata{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
+    main{ transition:opacity .16s ease-in, transform .16s ease-in; }
+    main.sl-saindo{ opacity:0; transform:translateY(-6px); }
+    .sl-cascata{ animation:slCascata .5s var(--sl-ease-out) both; animation-delay:calc(var(--sl-i, 0) * 60ms); }
+    .sl-titulo-troca{ animation:slIn .4s var(--sl-ease-out) both; }
+
+    /* Seletor de setor: pílula branca que desliza até o setor escolhido */
+    .sl-seg{ position:relative; isolation:isolate; }
+    .sl-seg > button{ position:relative; z-index:1; transition:color .35s ease !important; }
+    .sl-seg > button.bg-white{ background:transparent !important; box-shadow:none !important; }
+    .sl-pill{ position:absolute; left:0; top:0; z-index:0; border-radius:.5rem; background:#fff; pointer-events:none;
+      box-shadow:0 2px 8px -2px rgba(0,0,0,.35);
+      transition:transform .5s var(--sl-drawer), width .5s var(--sl-drawer), height .5s var(--sl-drawer), opacity .2s ease; }
+
+    /* Abas: o pino vermelho desliza até a aba ativa */
+    nav.sl-nav{ position:relative; }
+    nav.sl-nav button::after{ content:none !important; }
+    nav.sl-nav button{ transition:color .35s ease !important; }
+    .sl-pino{ position:absolute; left:0; bottom:-3px; width:11px; height:11px; margin-left:-5.5px; pointer-events:none;
+      background:var(--sl-red); border-radius:50% 50% 50% 0; box-shadow:0 0 0 2px var(--sl-teal-deep);
+      transform:translateX(var(--sl-x,0)) rotate(-45deg);
+      transition:transform .5s var(--sl-drawer), opacity .2s ease; }
+    .sl-pino::before{ content:""; position:absolute; inset:-2px; border-radius:inherit; }
+
     @media (prefers-reduced-motion:reduce){
       *, *::before, *::after{ animation:none !important; transition:none !important; }
     }
@@ -15250,6 +15275,7 @@ async function descGravar() {
 
   function aoMostrar(el) {
     if (IGNORAR[el.id] || el.closest(".drawer-gaveta-area, .drawer-cfop")) return;
+    if (window.__slTransicao && (el.closest("main") || el.closest("header"))) return;
     pendentes.add(el);
     if (!agendado) { agendado = true; requestAnimationFrame(processar); }
   }
@@ -15303,6 +15329,146 @@ async function descGravar() {
       marcarCarregando(m.target);
     });
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+
+  // ================= TROCA DE ABA / SETOR =================
+  // 1) o conteúdo atual some rápido  2) a tela troca  3) os cartões da tela nova sobem em cascata
+  var emTransicao = false;
+
+  function cliqueDoUsuario() {
+    var ev = window.event;
+    return !!(ev && (ev.type === "click" || ev.type === "pointerup" || ev.type === "keydown"));
+  }
+
+  function cascata() {
+    var main = document.querySelector("main");
+    if (!main) return;
+    var n = 0;
+    Array.prototype.forEach.call(main.children, function (sec) {
+      if (sec.classList.contains("hidden") || sec.offsetParent === null || sec.tagName === "STYLE" || sec.tagName === "SCRIPT") return;
+      var itens = sec.matches("section") ? sec.children : [sec];
+      Array.prototype.forEach.call(itens, function (el) {
+        if (el.classList.contains("hidden") || el.offsetParent === null || n > 9) return;
+        el.style.setProperty("--sl-i", n++);
+        el.classList.remove("sl-cascata"); void el.offsetWidth; el.classList.add("sl-cascata");
+        el.addEventListener("animationend", function fim(e) {
+          if (e.target !== el) return;
+          el.classList.remove("sl-cascata"); el.style.removeProperty("--sl-i");
+          el.removeEventListener("animationend", fim);
+        });
+      });
+    });
+  }
+
+  function animarTitulo(antes) {
+    var t = document.getElementById("tituloSetorHeader");
+    if (t && t.textContent !== antes) animar(t, "sl-titulo-troca");
+  }
+
+  function envolverTroca(nome, ehAtivo) {
+    var original = window[nome];
+    if (typeof original !== "function" || original.__slEnvolvida) return;
+    var envolvida = function () {
+      var args = arguments, self = this;
+      if (emTransicao || !cliqueDoUsuario() || (ehAtivo && ehAtivo.apply(null, args))) {
+        var r0 = original.apply(self, args); atualizarIndicadores(); return r0;
+      }
+      var main = document.querySelector("main");
+      var tituloAntes = (document.getElementById("tituloSetorHeader") || {}).textContent;
+      emTransicao = true; window.__slTransicao = true;
+      if (main) main.classList.add("sl-saindo");
+      setTimeout(function () {
+        try { original.apply(self, args); }
+        finally {
+          window.scrollTo({ top: 0, behavior: "auto" });
+          if (main) {
+            main.style.transition = "none";
+            main.classList.remove("sl-saindo");
+            void main.offsetWidth;
+            main.style.transition = "";
+          }
+          cascata();
+          animarTitulo(tituloAntes);
+          atualizarIndicadores();
+          emTransicao = false;
+          setTimeout(function () { window.__slTransicao = false; }, 450);
+        }
+      }, 160);
+    };
+    envolvida.__slEnvolvida = true;
+    window[nome] = envolvida;
+  }
+
+  // ================= INDICADORES DESLIZANTES =================
+  var primeiraVez = new WeakSet();
+
+  function posicionar(ind, host, btn, comoPilula) {
+    if (!btn || btn.offsetParent === null || host.offsetParent === null) { ind.style.opacity = "0"; return; }
+    var semAnimacao = !primeiraVez.has(ind) || ind.style.opacity === "0";
+    if (semAnimacao) ind.style.transition = "none";
+    if (comoPilula) {
+      ind.style.width = btn.offsetWidth + "px";
+      ind.style.height = btn.offsetHeight + "px";
+      ind.style.transform = "translate(" + btn.offsetLeft + "px," + btn.offsetTop + "px)";
+    } else {
+      ind.style.setProperty("--sl-x", (btn.offsetLeft + btn.offsetWidth / 2) + "px");
+    }
+    ind.style.opacity = "1";
+    if (semAnimacao) { void ind.offsetWidth; ind.style.transition = ""; primeiraVez.add(ind); }
+  }
+
+  function atualizarIndicadores() {
+    // pílula do setor
+    var bf = document.getElementById("btnSetorFiscal");
+    var seg = bf && bf.parentElement;
+    if (seg) {
+      seg.classList.add("sl-seg");
+      var pill = seg.querySelector(":scope > .sl-pill");
+      if (!pill) { pill = document.createElement("span"); pill.className = "sl-pill"; pill.style.opacity = "0"; seg.insertBefore(pill, seg.firstChild); }
+      var ativo = Array.prototype.find.call(seg.querySelectorAll(":scope > button"), function (b) { return b.classList.contains("bg-white"); });
+      posicionar(pill, seg, ativo, true);
+    }
+    // pino das abas
+    ["navAbasFiscal", "navAbasContabil", "navAbasControladoria"].forEach(function (id) {
+      var wrap = document.getElementById(id);
+      var nav = wrap && wrap.querySelector("nav");
+      if (!nav) return;
+      nav.classList.add("sl-nav");
+      var pino = nav.querySelector(":scope > .sl-pino");
+      if (!pino) { pino = document.createElement("span"); pino.className = "sl-pino"; pino.style.opacity = "0"; nav.appendChild(pino); }
+      var ativo = Array.prototype.find.call(nav.querySelectorAll("button"), function (b) { return /border-\[#C2340A\]/.test(b.className); });
+      posicionar(pino, nav, ativo, false);
+    });
+  }
+
+  var indAgendado = false;
+  function agendarIndicadores() {
+    if (indAgendado) return;
+    indAgendado = true;
+    requestAnimationFrame(function () { indAgendado = false; atualizarIndicadores(); });
+  }
+
+  new MutationObserver(agendarIndicadores).observe(document.querySelector("header") || document.body,
+    { subtree: true, attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", agendarIndicadores);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(agendarIndicadores);
+
+  function iniciarTrocas() {
+    envolverTroca("selecionarSetor", function (setor) {
+      var mapa = { fiscal: "btnSetorFiscal", contabil: "btnSetorContabil", controladoria: "btnSetorControladoria" };
+      var b = document.getElementById(mapa[setor] || "btnSetorFiscal");
+      return b && b.classList.contains("bg-white");
+    });
+    envolverTroca("trocarAba", function (aba) {
+      var mapa = { notas: "tabBtnNotas", conferencia: "tabBtnConferencia", verificadas: "tabBtnVerificadas" };
+      var b = document.getElementById(mapa[aba] || "tabBtnNotas");
+      var setorFiscal = document.getElementById("btnSetorFiscal");
+      return b && /border-\[#C2340A\]/.test(b.className) && setorFiscal && setorFiscal.classList.contains("bg-white");
+    });
+    atualizarIndicadores();
+    setTimeout(atualizarIndicadores, 400);
+  }
+  if (document.readyState === "complete") iniciarTrocas();
+  else window.addEventListener("load", iniciarTrocas);
 })();
 </script>
 </body>
