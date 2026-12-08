@@ -924,7 +924,8 @@
             class="dropzone-upload flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl bg-slate-50/80 hover:bg-slate-50 px-4 py-3 cursor-pointer"
           >
             <div class="text-xs text-slate-600">
-              <strong class="text-slate-800">Arraste e solte o arquivo do Livro Fiscal aqui</strong> (.pdf, .csv, .txt) ou clique para selecionar no computador
+              <strong class="text-slate-800">Não precisa mais anexar:</strong> ao clicar em Conferir, o livro de entrada de cada empresa e mês é buscado sozinho no Drive (FISCAL_empresa › Livros Fiscais › Entradas).
+              <span class="block mt-0.5 text-slate-500">Se quiser usar outro arquivo, arraste aqui (.pdf, .csv, .txt) ou clique para escolher.</span>
             </div>
             <span class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 shrink-0 shadow-2xs">
               Escolher Arquivo
@@ -953,6 +954,15 @@
               0 linhas carregadas no livro fiscal
             </span>
             <div class="flex items-center gap-2">
+              <button
+                id="btnBuscarLivroDrive"
+                type="button"
+                onclick="buscarLivrosNoDrive(false)"
+                title="Busca no Drive o livro de entrada de cada empresa e mês selecionados"
+                class="px-3 py-2 text-xs font-semibold rounded-lg bg-[#03332F] hover:bg-[#04736A] text-white cursor-pointer"
+              >
+                ☁️ Buscar livro no Drive
+              </button>
               <button
                 id="btnAbrirLivroSalvo"
                 type="button"
@@ -7530,11 +7540,16 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
       if (!window.pdfjsLib) {
         throw new Error("Biblioteca PDF.js não carregou no navegador.");
       }
+      return extrairTextoPdfBytes(await file.arrayBuffer(), file.name);
+    }
+
+    async function extrairTextoPdfBytes(arrayBuffer, nomeArquivo) {
+      if (!window.pdfjsLib) throw new Error("Biblioteca PDF.js não carregou no navegador.");
+      var file = { name: nomeArquivo || "livro.pdf" };
       var progEl = document.getElementById("progressoArquivoLivro");
       progEl.classList.remove("hidden");
       progEl.textContent = 'Lendo PDF "' + file.name + '"...';
 
-      var arrayBuffer = await file.arrayBuffer();
       var pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       var paginasTexto = [];
 
@@ -8460,8 +8475,76 @@ function _escopoPrevistoConferencia() {
   return { empresas: Array.from(emps).sort(), meses: Array.from(meses).sort(), ano: ano };
 }
 
+// ===== Livro fiscal direto do Drive =====
+var _buscandoLivroDrive = false;
+async function buscarLivrosNoDrive(automatico) {
+  if (_buscandoLivroDrive) return false;
+  var emps = Array.from(estado.empresasSelecionadas || []).map(function (e) { return String(e).toUpperCase(); }).sort();
+  var meses = Array.from(estado.mesesSelecionados || []).sort();
+  if (!emps.length || !meses.length) {
+    mostrarAlerta("Selecione a(s) empresa(s) e o(s) mês(es) para buscar o livro no Drive.", "warn");
+    return false;
+  }
+  var ano = String(estado.fonteDados || _anoPrevistoConferencia() || new Date().getFullYear());
+  var campo = document.getElementById("textoLivroFiscal");
+  if (!automatico && campo.value.trim() && !confirm("Substituir o texto que já está no campo pelos livros do Drive?")) return false;
+
+  var prog = document.getElementById("progressoArquivoLivro");
+  var btn = document.getElementById("btnBuscarLivroDrive");
+  var textoBtn = btn ? btn.textContent : "";
+  _buscandoLivroDrive = true;
+  if (btn) { btn.disabled = true; btn.textContent = "Buscando no Drive…"; }
+  var textos = [], achados = [], faltando = [];
+  try {
+    var total = emps.length * meses.length, n = 0;
+    for (var i = 0; i < emps.length; i++) {
+      for (var j = 0; j < meses.length; j++) {
+        n++;
+        prog.className = "rounded-lg bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-800";
+        prog.classList.remove("hidden");
+        prog.textContent = "Buscando no Drive o livro de entrada de " + emps[i] + " " + meses[j] + "/" + ano + " (" + n + " de " + total + ")…";
+        var json;
+        try {
+          json = await _chamarAcessos({ action: "livro_fiscal_drive", empresa: emps[i], ano: ano, mes: meses[j] }, true);
+        } catch (e) { json = { ok: false, error: e.message }; }
+        if (!json || !json.ok || !json.base64) {
+          faltando.push(emps[i] + " " + meses[j] + "/" + ano + (json && json.error && !json.naoEncontrado ? " (" + json.error + ")" : ""));
+          continue;
+        }
+        var bin = atob(json.base64), bytes = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        var texto = await extrairTextoPdfBytes(bytes.buffer, json.nome);
+        if (texto && texto.trim()) { textos.push(texto); achados.push(emps[i] + " " + meses[j] + " (" + json.nome + ")"); }
+        else faltando.push(emps[i] + " " + meses[j] + "/" + ano + " (PDF sem texto)");
+      }
+    }
+  } finally {
+    _buscandoLivroDrive = false;
+    if (btn) { btn.disabled = false; btn.textContent = textoBtn || "☁️ Buscar livro no Drive"; }
+  }
+
+  if (textos.length) {
+    campo.value = textos.join("\n");
+    atualizarContadorLinhasLivro();
+    prog.className = "rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800";
+    prog.innerHTML = "☁️ Livro(s) trazidos do Drive: <b>" + escapeHtml(achados.join(" • ")) + "</b>" +
+      (faltando.length ? '<br><span class="text-amber-700">Não encontrado(s): ' + escapeHtml(faltando.join(" • ")) + "</span>" : "");
+  } else {
+    prog.className = "rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800";
+    prog.textContent = "Nenhum livro de entrada encontrado no Drive para " + faltando.join(" • ") + ". Confira se o PDF está em FISCAL_empresa › Livros Fiscais › Entradas › " + ano + " ou anexe o arquivo.";
+  }
+  if (faltando.length && !automatico) mostrarAlerta("Livro não encontrado no Drive: " + faltando.join(" • "), "warn");
+  return textos.length > 0;
+}
+
 // Clique em "Conferir Notas Agora": reserva a empresa/mês; se outra pessoa já está conferindo, bloqueia
 async function tentarIniciarConferencia() {
+  // sem livro no campo: busca sozinho no Drive antes de conferir
+  var campoLivro = document.getElementById("textoLivroFiscal");
+  if (campoLivro && !campoLivro.value.trim() && (estado.empresasSelecionadas || new Set()).size && (estado.mesesSelecionados || new Set()).size) {
+    var trouxe = await buscarLivrosNoDrive(true);
+    if (!trouxe) { mostrarAlerta("Não achei o livro no Drive para a empresa/mês escolhidos. Anexe o arquivo ou confira a pasta.", "warn"); return; }
+  }
   var previsto = _escopoPrevistoConferencia();
   var empresas = previsto.empresas;
   var meses = previsto.meses;
