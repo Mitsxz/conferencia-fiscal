@@ -15293,11 +15293,11 @@ function _descIndexar(lidos) {
       nf: c(["NF COMPRA"]), vlote: c(["VR COMPRA DO LOTE"]), vmedio: c(["VR DO CUSTO MEDIO ATUAL"]), vult: c(["VR ULTIMA COMPRA"]), li: cli };
     x.linhas.forEach(function (l) {
       var p = _descProd(l[cp]); if (!p) return;
-      var o = { l: l, c: cols };
+      var o = { l: l, c: cols, cab: x.cab };
       // linha colada com colunas deslocadas: "Documento" traz a localização e "Tipo Documento" o nº
       var txtDoc = String(cols.doc !== -1 ? l[cols.doc] : "");
       if ((cols.loc === -1 || !String(l[cols.loc]).trim()) && /CONFORME|SEGREG|DISPON|QUARENT|VENCID/i.test(txtDoc)) {
-        o = { l: l, c: cols, fix: { loc: txtDoc, doc: l[cols.tdoc], tdoc: "ROE" } };
+        o = { l: l, c: cols, cab: x.cab, fix: { loc: txtDoc, doc: l[cols.tdoc], tdoc: "ROE" } };
       }
       add(ix.e813li, p + "|" + _descLtInt(l[cli]), o);
       if (clf !== -1) add(ix.e813lf, p + "|" + _descLote(l[clf]), o);
@@ -15310,7 +15310,8 @@ function _descIndexar(lidos) {
       nf: c(["NF COMPRA"]), vmedio: c(["VR CUSTO MEDIO"]) };
     x.linhas.forEach(function (l) {
       var p = _descProd(l[cp]); if (!p) return;
-      var o = { l: l, c: cols };
+      // a aba de destino depende do extrato: com "Lote Interno" → 971TE | LOTE INTERNO; senão → LOTE FABRICANTE
+      var o = { l: l, c: cols, cab: x.cab, tipo971: cli !== -1 ? "INTERNO" : "FABRICANTE" };
       if (cli !== -1) add(ix.e971li, p + "|" + _descLtInt(l[cli]), o);
       if (clf !== -1) add(ix.e971lf, p + "|" + _descLote(l[clf]), o);
     });
@@ -15399,6 +15400,7 @@ function _descCruzarLinha(req, ix, usados) {
     : isNaN(unit) ? "⚠️ Sem valor no Viman" : "✅ OK";
 
   var fab = r389.length ? v(r389[0], "fab") : "";
+  var registro = achou ? _descMontarRegistro(req, r813, r971, liFinal, unit, qtd) : null;
   var nf = _descDistintos(r813, function (o) { return v(o, "nf"); }) || _descDistintos(r971, function (o) { return v(o, "nf"); }) ||
     (entradaProducao.length ? "OP " + v(entradaProducao[0], "doc") : _descDistintos(r374.slice(0, 1), function (o) { return v(o, "doc"); }));
   return [
@@ -15416,7 +15418,66 @@ function _descCruzarLinha(req, ix, usados) {
     _descDistintos(r971, function (o) { return v(o, "nc"); }),
     fab instanceof Date ? fab : (fab ? String(fab) : ""),
     qtdViman || ""
-  ];
+  ].concat([registro]);
+}
+
+// valor de uma linha do extrato pelo nome da coluna
+function _descCampo(o, nomes) {
+  if (!o || !o.cab) return "";
+  var c = _descCol(o.cab, nomes);
+  return c === -1 ? "" : o.l[c];
+}
+function _descLinhaParaServidor(l) {
+  return (l || []).map(function (v) {
+    if (typeof v === "string") {
+      var m = v.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) return { d: m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2) };
+    }
+    return _descParaServidor(v === undefined || v === null ? "" : v);
+  });
+}
+
+// o que vai para o ROE da empresa, para o 813TE e para o 971TE
+function _descMontarRegistro(req, r813, r971, liFinal, unit, qtd) {
+  var a = r813[0], b = r971[0];
+  var pega = function (nomes813, nomes971) {
+    var x = a ? _descCampo(a, nomes813) : "";
+    if ((x === "" || x === null || x === undefined) && b && nomes971) x = _descCampo(b, nomes971);
+    return x === undefined || x === null ? "" : x;
+  };
+  var empresa = String(req.empresa || pega(["EMPRESA"], ["EMPRESA"]) || "").trim();
+  var vLote = _descNum(pega(["VR COMPRA DO LOTE"], null));
+  if (!(vLote > 0)) vLote = unit;
+  var vMedio = _descNum(pega(["VR DO CUSTO MEDIO ATUAL"], ["VR CUSTO MEDIO"]));
+  var roeNr = a && a.fix ? a.fix.doc : (a && /ROE/.test(_descN(_descCampo(a, ["TIPO DOCUMENTO"]))) ? _descCampo(a, ["DOCUMENTO"]) : "");
+  if (!roeNr && b) roeNr = _descCampo(b, ["NR ROE"]);
+  var nc = a ? (a.fix ? a.fix.loc : _descCampo(a, ["LOCALIZACAO"])) : "";
+  if (!nc && b) { var cod = _descCampo(b, ["NAO CONFORMIDADE"]), ds = _descCampo(b, ["DESCRICAO DA NAO CONFORMIDADE"]); nc = ds ? "Não conforme: " + (cod ? ("000" + cod).slice(-4) + "-" : "") + ds : ""; }
+  var num = function (n) { return isNaN(n) ? "" : Math.round(n * 100) / 100; };
+  var roe = {
+    "EMPRESA": empresa,
+    "PRODUTO": req.produto,
+    "DESCRICAO DO PRODUTO": pega(["DESCRICAO DO PRODUTO"], ["DESCRICAO DO PRODUTO"]),
+    "LOTE FABRICANTE": req.loteFab || pega(["LOTE FABRICANTE"], ["LOTE FABRICANTE"]),
+    "VALIDADE": pega(["VALIDADE"], ["VALIDADE"]),
+    "QUANTIDADE": isNaN(qtd) ? req.qtd : qtd,
+    "LT INTERNO": liFinal,
+    "N ROE": roeNr,
+    "NF COMPRA": pega(["NF COMPRA"], ["NF COMPRA"]),
+    "VR COMPRA DO LOTE": num(vLote),
+    "NAO CONFORMIDADE": nc,
+    "VALOR CUSTO MEDIO": num(vMedio),
+    "VALOR CUSTO MEDIO TOTAL": num(vMedio * qtd),
+    "VALOR NF COMPRA TOTAL": num(vLote * qtd),
+    "DT EMISSAO NF": pega(["DT EMISSAO NF COMPRA"], ["EMISSAO"])
+  };
+  Object.keys(roe).forEach(function (k) { roe[k] = _descLinhaParaServidor([roe[k]])[0]; });
+  return {
+    empresa: empresa,
+    roe: roe,
+    e813: r813.map(function (o) { return { cab: o.cab, linha: _descLinhaParaServidor(o.l) }; }),
+    e971: r971.map(function (o) { return { cab: o.cab, linha: _descLinhaParaServidor(o.l), tipo: o.tipo971 }; })
+  };
 }
 
 async function descCruzar() {
@@ -15451,12 +15512,14 @@ async function descCruzar() {
         produto: l[col.produto], loteFab: col.loteFab !== -1 ? l[col.loteFab] : "", loteInt: col.loteInt !== -1 ? l[col.loteInt] : "",
         qtd: col.qtd !== -1 ? l[col.qtd] : "", empresa: col.empresa !== -1 ? l[col.empresa] : ""
       }, ix, usados);
+      res.registro = res.pop();
       resumo.total++;
       if (res[0].indexOf("✅") === 0) resumo.ok++; else if (res[0].indexOf("❌") === 0) resumo.nao++; else resumo.aviso++;
       if (typeof res[6] === "number") resumo.valor += res[6];
       linhas.push(res);
     }
-    descEstado.resultado = { aba: nomeAba, linhas: linhas, pedido: m, col: col };
+    var registros = linhas.map(function (l) { return l.registro; }).filter(Boolean);
+    descEstado.resultado = { aba: nomeAba, linhas: linhas, pedido: m, col: col, registros: registros };
     _descRenderResultado();
   } catch (e) {
     out.innerHTML = '<span class="text-red-700 text-xs">Não foi possível cruzar: ' + escapeHtml(e.message) + '</span>';
@@ -15497,14 +15560,21 @@ function _descRenderResultado() {
 async function descGravar() {
   var R = descEstado.resultado;
   if (!R) return;
-  if (!window.confirm('Gravar o cruzamento na aba "' + R.aba + '" da planilha de descarte?\nAs colunas entram à direita dos dados do e-mail (se já houver um cruzamento, ele é substituído).')) return;
+  var nReg = (R.registros || []).length;
+  if (!window.confirm('Gravar o cruzamento na aba "' + R.aba + '" da planilha de descarte?\n\n' +
+    '• As colunas entram à direita dos dados do e-mail (se já houver um cruzamento, ele é substituído).\n' +
+    '• ' + nReg + ' item(ns) encontrados no Viman também entram no ROE da empresa, no 813TE (se vieram dele) e no 971TE (lote interno ou fabricante).\n' +
+    '• O que já estiver lançado nessas abas não entra de novo.')) return;
   try {
     var json = await _chamarAcessos({
       action: "descarte_gravar", aba: R.aba, cabecalho: DESC_CAB_SAIDA,
-      linhas: R.linhas.map(function (l) { return l.map(_descParaServidor); })
+      linhas: R.linhas.map(function (l) { return l.map(_descParaServidor); }),
+      registros: R.registros || []
     }, true, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
-    mostrarAlerta("Cruzamento gravado na aba " + json.aba + " (" + json.linhas + " linhas).", "success");
+    var lc = json.lancamentos;
+    var extra = lc ? " Lançado em: " + lc.resumo + "." + (lc.avisos && lc.avisos.length ? " Atenção: " + lc.avisos.join("; ") + "." : "") : "";
+    mostrarAlerta("Cruzamento gravado na aba " + json.aba + " (" + json.linhas + " linhas)." + extra, lc && lc.avisos && lc.avisos.length ? "warn" : "success");
   } catch (e) {
     mostrarAlerta("Não foi possível gravar: " + e.message, "error");
   }
