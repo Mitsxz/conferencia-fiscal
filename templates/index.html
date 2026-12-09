@@ -6191,6 +6191,8 @@
     }
 
     function verificarEntradaDestinatario(n, empresaUpper, cfopLimpo, chDig) {
+      // modo SAÍDA: todas as notas do banco de saída entram (CFOP 5/6/7 é justamente saída)
+      if (estado.tipoNotas === "saida") return true;
       if (cfopLimpo && /^[567]/.test(cfopLimpo)) {
         return false;
       }
