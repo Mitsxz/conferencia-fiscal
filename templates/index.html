@@ -15105,15 +15105,29 @@ function _descAcharCabecalho(m) {
   return -1;
 }
 
-function _descLerArquivo(buf, nome) {
+// CP850 (página de código do DOS), que o Viman usa nos CSV: "CORREÇÃO" virava "CORRE€ÇO"
+var DESC_CP850 = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00AD±‗¾¶§÷¸°¨·¹³²■\u00A0";
+function _descDecodificar(buf) {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) {}
+  var w1252 = new TextDecoder("windows-1252").decode(buf);
+  var cp850 = "";
+  for (var i = 0; i < buf.length; i++) cp850 += buf[i] < 128 ? String.fromCharCode(buf[i]) : DESC_CP850.charAt(buf[i] - 128);
+  // fica com a leitura que tem mais letras acentuadas do português e menos símbolos estranhos
+  var nota = function (t) {
+    var bom = (t.match(/[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/g) || []).length;
+    var ruim = (t.match(/[€ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ░▒▓│┤╣║╗╝┐└┴┬├─┼╚╔╩╦╠═╬┘┌█▄▀■‗¤¦]/g) || []).length;
+    return bom - 3 * ruim;
+  };
+  return nota(cp850) > nota(w1252) ? cp850 : w1252;
+}
+
+function _descLerArquivo(buf, nome, cru) {
   var wb;
   if (/\.(csv|txt)$/i.test(nome || "")) {
-    // CSV do Viman: tenta UTF-8 e, se não for, Windows-1252 (acentos de "Localização", "Descrição"…)
-    var txt;
-    try { txt = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
-    catch (e) { txt = new TextDecoder("windows-1252").decode(buf); }
-    // raw: datas ficam como texto dd/mm/aaaa (o leitor de CSV trocaria dia e mês)
-    wb = window.XLSX.read(txt, { type: "string", raw: true });
+    // CSV: UTF-8, Windows-1252 ou CP850 (Viman), o que fizer sentido
+    var txt = _descDecodificar(buf);
+    // extratos (cru): datas ficam como texto dd/mm/aaaa (o leitor de CSV trocaria dia e mês)
+    wb = window.XLSX.read(txt, cru ? { type: "string", raw: true } : { type: "string", cellDates: true });
   } else {
     wb = window.XLSX.read(buf, { type: "array", cellDates: true });
   }
@@ -15171,7 +15185,7 @@ async function descPrepararImport(i) {
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     var bin = atob(json.base64), bytes = new Uint8Array(bin.length);
     for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
-    _descMostrarPrevia(p, setor, _descLerArquivo(bytes));
+    _descMostrarPrevia(p, setor, _descLerArquivo(bytes, p.anexo));
   } catch (e) {
     prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível abrir o anexo: ' + escapeHtml(e.message) + '</span>';
   }
@@ -15191,7 +15205,7 @@ async function descPrepararImportArquivo() {
   prev.innerHTML = "Lendo a planilha…";
   try {
     var buf = new Uint8Array(await arq.arrayBuffer());
-    _descMostrarPrevia({ msgId: "", data: dt.toISOString(), de: "arquivo enviado pelo site", assunto: "", anexo: arq.name }, setor, _descLerArquivo(buf));
+    _descMostrarPrevia({ msgId: "", data: dt.toISOString(), de: "arquivo enviado pelo site", assunto: "", anexo: arq.name }, setor, _descLerArquivo(buf, arq.name));
   } catch (e) {
     prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível ler a planilha: ' + escapeHtml(e.message) + '</span>';
   }
@@ -15282,7 +15296,7 @@ async function _descLerExtratos() {
   var lidos = {};
   for (var i = 0; i < arqs.length; i++) {
     var nome = arqs[i].name;
-    var m = _descLerArquivo(new Uint8Array(await arqs[i].arrayBuffer()), nome);
+    var m = _descLerArquivo(new Uint8Array(await arqs[i].arrayBuffer()), nome, true);
     var tipo = "", r = -1;
     for (var k = 0; k < Math.min(m.length, 25) && !tipo; k++) {
       tipo = _descTipoExtrato((m[k] || []).map(String));
