@@ -7945,16 +7945,33 @@ async function _chamarAcessos(params, metodoPost) {
   var token = obterTokenSessaoValido();
   var sep = urlAtiva.includes("?") ? "&" : "?";
   var resp;
-  if (metodoPost) {
-    resp = await fetch(urlAtiva + sep + "_t=" + Date.now(), {
-      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(Object.assign({ token: token }, params))
-    });
-  } else {
-    var qs = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
-    resp = await fetch(urlAtiva + sep + qs + "&token=" + encodeURIComponent(token) + "&_t=" + Date.now());
+  // não deixa a tela presa para sempre: depois de 2 min avisa que o servidor não respondeu
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var limite = ctrl ? setTimeout(function () { ctrl.abort(); }, 120000) : null;
+  try {
+    if (metodoPost) {
+      resp = await fetch(urlAtiva + sep + "_t=" + Date.now(), {
+        method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ token: token }, params)),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+    } else {
+      var qs = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
+      resp = await fetch(urlAtiva + sep + qs + "&token=" + encodeURIComponent(token) + "&_t=" + Date.now(),
+        { signal: ctrl ? ctrl.signal : undefined });
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") throw new Error("o servidor (Apps Script) não respondeu em 2 minutos. Veja em Apps Script › Execuções se há erro ou execução presa.");
+    throw new Error("não consegui falar com o servidor (" + (e && e.message || e) + ").");
+  } finally {
+    if (limite) clearTimeout(limite);
   }
-  return resp.json();
+  var txt = await resp.text();
+  try { return JSON.parse(txt); }
+  catch (e) {
+    if (/autoriza|authoriz|Sign in|Fazer login/i.test(txt)) throw new Error("o Apps Script está pedindo autorização. Abra o editor, rode qualquer função uma vez e aceite as permissões.");
+    throw new Error("resposta inesperada do servidor: " + txt.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160));
+  }
 }
 
 async function abrirPainelAcessos() {
