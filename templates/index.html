@@ -1826,8 +1826,6 @@
                 <option value="SEM_EXTRATO"> Sem extrato do banco</option>
                 <option value="OK"> Somente OK</option>
                 <option value="SEM_VINCULO"> Sem linha correspondente na planilha</option>
-                <option value="SEM_LANCAMENTO"> Somente SEM LANÇAMENTO (azul)</option>
-                <option value="SALDO_IGUAL"> Somente SALDO IGUAL (rosa)</option>
               </select>
             </div>
             <div>
@@ -14062,11 +14060,8 @@ function renderizarBadgeStatusConferencia(r) {
           statusCalc = "EXEC";
         } else if (!b.temExtrato && !op.okSemExtrato) {
           statusCalc = "SEM_EXTRATO";
-        } else if (totalMovsDia === 0) {
-          statusCalc = "SEM_LANCAMENTO";
-        } else if (movsRefSaldo.length > 0 && Math.abs(somaLiquidaDia) < 0.01) {
-          statusCalc = "SALDO_IGUAL";
         } else {
+          // dia sem lançamento (antigo azul) e saldo igual (antigo rosa) contam como OK
           statusCalc = "OK";
         }
 
@@ -14076,6 +14071,7 @@ function renderizarBadgeStatusConferencia(r) {
         b.statusCalculado = statusCalc;
         var ov = overrides[b.chaveBloco];
         b.status = (ov && ov.status) ? ov.status : statusCalc;
+        if (b.status === "SEM_LANCAMENTO" || b.status === "SALDO_IGUAL") b.status = "OK";   // ajustes manuais antigos
         var semObs = b.status === "OK" || b.status === "SEM_EXTRATO" || b.status === "SEM_LANCAMENTO" || b.status === "SALDO_IGUAL";
         b.comentario = (ov && ov.comentario !== undefined) ? ov.comentario : (!semObs ? b.errosAuto.join("\n") : "");
         return b;
@@ -14540,8 +14536,8 @@ function renderizarBadgeStatusConferencia(r) {
       var ciclo = {
         OK: "EXEC",
         EXEC: "PENDENTE",
-        PENDENTE: "SEM_LANCAMENTO",
-        SEM_LANCAMENTO: "SALDO_IGUAL",
+        PENDENTE: "OK",
+        SEM_LANCAMENTO: "OK",
         SALDO_IGUAL: "OK",
         SEM_EXTRATO: "OK"
       };
