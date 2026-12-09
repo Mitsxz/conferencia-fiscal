@@ -7940,14 +7940,15 @@ function atualizarBotaoAcessos() {
 setInterval(atualizarBotaoAcessos, 5000);
 setTimeout(atualizarBotaoAcessos, 500);
 
-async function _chamarAcessos(params, metodoPost) {
+async function _chamarAcessos(params, metodoPost, limiteSeg) {
   var urlAtiva = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
   var token = obterTokenSessaoValido();
   var sep = urlAtiva.includes("?") ? "&" : "?";
   var resp;
   // não deixa a tela presa para sempre: depois de 2 min avisa que o servidor não respondeu
   var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-  var limite = ctrl ? setTimeout(function () { ctrl.abort(); }, 120000) : null;
+  var ms = (limiteSeg || 120) * 1000;
+  var limite = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
   try {
     if (metodoPost) {
       resp = await fetch(urlAtiva + sep + "_t=" + Date.now(), {
@@ -7961,7 +7962,7 @@ async function _chamarAcessos(params, metodoPost) {
         { signal: ctrl ? ctrl.signal : undefined });
     }
   } catch (e) {
-    if (e && e.name === "AbortError") throw new Error("o servidor (Apps Script) não respondeu em 2 minutos. Veja em Apps Script › Execuções se há erro ou execução presa.");
+    if (e && e.name === "AbortError") throw new Error("o servidor (Apps Script) não respondeu em " + Math.round(ms / 60000) + " minuto(s). Veja em Apps Script › Execuções se há erro ou execução presa.");
     throw new Error("não consegui falar com o servidor (" + (e && e.message || e) + ").");
   } finally {
     if (limite) clearTimeout(limite);
@@ -14949,7 +14950,7 @@ async function descCarregarPedidos() {
   var box = document.getElementById("descListaPedidos");
   box.innerHTML = "Buscando pedidos no e-mail…";
   try {
-    var json = await _chamarAcessos({ action: "descarte_pedidos" });
+    var json = await _chamarAcessos({ action: "descarte_pedidos" }, false, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     descEstado.pedidos = json.pedidos || [];
     var linhaCaixa = json.caixa ? '<p class="mb-2 text-[11px] text-slate-500">Caixa de e-mail lida: <b class="text-slate-800">' + escapeHtml(json.caixa) + '</b></p>' : '';
@@ -14986,7 +14987,7 @@ async function descPrepararImport(i) {
   prev.classList.remove("hidden");
   prev.innerHTML = "Abrindo a planilha do e-mail…";
   try {
-    var json = await _chamarAcessos({ action: "descarte_anexo", msgId: p.msgId, idxAnexo: p.idxAnexo });
+    var json = await _chamarAcessos({ action: "descarte_anexo", msgId: p.msgId, idxAnexo: p.idxAnexo }, false, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     var bin = atob(json.base64), bytes = new Uint8Array(bin.length);
     for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
@@ -15052,13 +15053,13 @@ async function descConfirmarImport() {
   var imp = descEstado.importando;
   if (!imp) return;
   var prev = document.getElementById("descPreviewImport");
-  prev.innerHTML = "Criando a aba na planilha de descarte…";
+  prev.innerHTML = "Criando a aba na planilha de descarte… (a planilha é pesada, pode levar alguns minutos)";
   try {
     var json = await _chamarAcessos({
       action: "descarte_criar_aba", msgId: imp.pedido.msgId, dataEmail: imp.pedido.data, de: imp.pedido.de,
       assunto: imp.pedido.assunto, anexo: imp.pedido.anexo, setor: imp.setor,
       matriz: imp.matriz.map(function (r) { return r.map(_descParaServidor); })
-    }, true);
+    }, true, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     prev.innerHTML = '<span class="text-emerald-800 font-bold text-xs">✓ Aba "' + escapeHtml(json.aba) + '" criada (oculta) com ' + json.linhas + ' linha(s).</span>';
     mostrarAlerta("Aba " + json.aba + " criada na planilha de descarte.", "success");
@@ -15074,12 +15075,12 @@ async function descConfirmarImport() {
 async function descCarregarAbas(selecionar) {
   var sel = document.getElementById("descSelAba");
   try {
-    var json = await _chamarAcessos({ action: "descarte_abas" });
+    var json = await _chamarAcessos({ action: "descarte_abas" }, false, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     var abas = (json.abas || []).slice().reverse();
     sel.innerHTML = abas.map(function (a) {
       return '<option value="' + escapeHtml(a.nome) + '"' + (a.nome === selecionar ? " selected" : "") + '>' +
-        escapeHtml(a.nome) + ' (' + a.linhas + ' linhas' + (a.oculta ? ', oculta' : '') + ')</option>';
+        escapeHtml(a.nome) + (a.oculta ? ' (oculta)' : '') + '</option>';
     }).join("");
   } catch (e) {
     sel.innerHTML = '<option value="">Erro ao listar abas: ' + escapeHtml(e.message) + '</option>';
@@ -15255,7 +15256,7 @@ async function descCruzar() {
   if (!(document.getElementById("descArquivosViman").files || []).length) { mostrarAlerta("Coloque os extratos do Viman.", "warn"); return; }
   out.innerHTML = "Lendo o pedido e os extratos…";
   try {
-    var json = await _chamarAcessos({ action: "descarte_ler_aba", aba: nomeAba });
+    var json = await _chamarAcessos({ action: "descarte_ler_aba", aba: nomeAba }, false, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     var m = json.valores || [];
     if (m.length < 2) throw new Error("a aba está vazia.");
@@ -15331,7 +15332,7 @@ async function descGravar() {
     var json = await _chamarAcessos({
       action: "descarte_gravar", aba: R.aba, cabecalho: DESC_CAB_SAIDA,
       linhas: R.linhas.map(function (l) { return l.map(_descParaServidor); })
-    }, true);
+    }, true, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     mostrarAlerta("Cruzamento gravado na aba " + json.aba + " (" + json.linhas + " linhas).", "success");
   } catch (e) {
