@@ -15105,8 +15105,18 @@ function _descAcharCabecalho(m) {
   return -1;
 }
 
-function _descLerArquivo(buf) {
-  var wb = window.XLSX.read(buf, { type: "array", cellDates: true });
+function _descLerArquivo(buf, nome) {
+  var wb;
+  if (/\.(csv|txt)$/i.test(nome || "")) {
+    // CSV do Viman: tenta UTF-8 e, se não for, Windows-1252 (acentos de "Localização", "Descrição"…)
+    var txt;
+    try { txt = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+    catch (e) { txt = new TextDecoder("windows-1252").decode(buf); }
+    // raw: datas ficam como texto dd/mm/aaaa (o leitor de CSV trocaria dia e mês)
+    wb = window.XLSX.read(txt, { type: "string", raw: true });
+  } else {
+    wb = window.XLSX.read(buf, { type: "array", cellDates: true });
+  }
   var melhor = null;
   wb.SheetNames.forEach(function (nm) {
     var m = window.XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: "" });
@@ -15271,13 +15281,29 @@ async function _descLerExtratos() {
   var arqs = document.getElementById("descArquivosViman").files || [];
   var lidos = {};
   for (var i = 0; i < arqs.length; i++) {
-    var m = _descLerArquivo(new Uint8Array(await arqs[i].arrayBuffer()));
-    var achou = false;
-    for (var r = 0; r < Math.min(m.length, 25) && !achou; r++) {
-      var tipo = _descTipoExtrato((m[r] || []).map(String));
-      if (tipo) { (lidos[tipo] = lidos[tipo] || []).push({ arquivo: arqs[i].name, cab: m[r].map(String), linhas: m.slice(r + 1) }); achou = true; }
+    var nome = arqs[i].name;
+    var m = _descLerArquivo(new Uint8Array(await arqs[i].arrayBuffer()), nome);
+    var tipo = "", r = -1;
+    for (var k = 0; k < Math.min(m.length, 25) && !tipo; k++) {
+      tipo = _descTipoExtrato((m[k] || []).map(String));
+      if (tipo) r = k;
     }
-    if (!achou) (lidos["?"] = lidos["?"] || []).push({ arquivo: arqs[i].name });
+    // não bateu pelo cabeçalho: usa o nome do arquivo (tef813…, te0971…, 389, 374)
+    if (!tipo) {
+      var n = nome.toUpperCase();
+      var pelo = /813/.test(n) ? "813TE" : /971/.test(n) ? "971TE" : /389/.test(n) ? "MTR389" : /374/.test(n) ? "MTR374" : "";
+      var rc = _descAcharCabecalho(m);
+      if (pelo && rc !== -1) { tipo = pelo; r = rc; }
+    }
+    if (!tipo) { (lidos["?"] = lidos["?"] || []).push({ arquivo: nome }); continue; }
+    var cab = m[r].map(String);
+    var origem = "";
+    if (tipo === "813TE") origem = /INTERN/i.test(nome) ? "813 INTERNO" : "813 EXTERNO";
+    if (tipo === "971TE") {
+      // 971 por lote do fabricante tem a coluna "Lote Fabricante"; o por lote interno não
+      origem = (/FABRIC/i.test(nome) || (!/INTERN/i.test(nome) && _descCol(cab, ["LOTE FABRICANTE"]) !== -1)) ? "971 FABRICANTE" : "971 INTERNO";
+    }
+    (lidos[tipo] = lidos[tipo] || []).push({ arquivo: nome, cab: cab, linhas: m.slice(r + 1), origem: origem });
   }
   return lidos;
 }
@@ -15293,11 +15319,11 @@ function _descIndexar(lidos) {
       nf: c(["NF COMPRA"]), vlote: c(["VR COMPRA DO LOTE"]), vmedio: c(["VR DO CUSTO MEDIO ATUAL"]), vult: c(["VR ULTIMA COMPRA"]), li: cli };
     x.linhas.forEach(function (l) {
       var p = _descProd(l[cp]); if (!p) return;
-      var o = { l: l, c: cols, cab: x.cab };
+      var o = { l: l, c: cols, cab: x.cab, origem: x.origem };
       // linha colada com colunas deslocadas: "Documento" traz a localização e "Tipo Documento" o nº
       var txtDoc = String(cols.doc !== -1 ? l[cols.doc] : "");
       if ((cols.loc === -1 || !String(l[cols.loc]).trim()) && /CONFORME|SEGREG|DISPON|QUARENT|VENCID/i.test(txtDoc)) {
-        o = { l: l, c: cols, cab: x.cab, fix: { loc: txtDoc, doc: l[cols.tdoc], tdoc: "ROE" } };
+        o = { l: l, c: cols, cab: x.cab, origem: x.origem, fix: { loc: txtDoc, doc: l[cols.tdoc], tdoc: "ROE" } };
       }
       add(ix.e813li, p + "|" + _descLtInt(l[cli]), o);
       if (clf !== -1) add(ix.e813lf, p + "|" + _descLote(l[clf]), o);
@@ -15311,7 +15337,7 @@ function _descIndexar(lidos) {
     x.linhas.forEach(function (l) {
       var p = _descProd(l[cp]); if (!p) return;
       // a aba de destino depende do extrato: com "Lote Interno" → 971TE | LOTE INTERNO; senão → LOTE FABRICANTE
-      var o = { l: l, c: cols, cab: x.cab, tipo971: cli !== -1 ? "INTERNO" : "FABRICANTE" };
+      var o = { l: l, c: cols, cab: x.cab, origem: x.origem, tipo971: x.origem === "971 FABRICANTE" ? "FABRICANTE" : "INTERNO" };
       if (cli !== -1) add(ix.e971li, p + "|" + _descLtInt(l[cli]), o);
       if (clf !== -1) add(ix.e971lf, p + "|" + _descLote(l[clf]), o);
     });
@@ -15337,7 +15363,7 @@ function _descIndexar(lidos) {
 }
 
 var DESC_CAB_SAIDA = ["VIMAN STATUS", "LT.INTERNO (VIMAN)", "TIPO", "NF COMPRA / DOC ORIGEM", "VALOR UNIT", "ORIGEM DO VALOR",
-  "VALOR TOTAL", "CUSTO MÉDIO ATUAL", "TIPO DOCUMENTO", "DOCUMENTO (ROE)", "LOCALIZAÇÃO", "NÃO CONFORMIDADE", "DATA FABRICAÇÃO", "QTD NO VIMAN"];
+  "VALOR TOTAL", "CUSTO MÉDIO ATUAL", "TIPO DOCUMENTO", "DOCUMENTO (ROE)", "LOCALIZAÇÃO", "NÃO CONFORMIDADE", "DATA FABRICAÇÃO", "QTD NO VIMAN", "ACHADO EM"];
 
 function _descDistintos(lista, f) {
   var vistos = {}, out = [];
@@ -15364,8 +15390,20 @@ function _descCruzarLinha(req, ix, usados) {
     if (igual.length) usados[igual[0].__id] = true;
     return pega;
   };
-  var r813 = escolher(porEmpresa((li && ix.e813li[p + "|" + li]) || (lf && ix.e813lf[p + "|" + lf]) || []), "qtd");
-  var r971 = escolher(porEmpresa((li && ix.e971li[p + "|" + li]) || (lf && ix.e971lf[p + "|" + lf]) || []), "qtd");
+  // procura em TODOS os arquivos (813 interno e externo, 971 interno e fabricante), pelo lote
+  // interno e pelo do fabricante, e escolhe a linha certa dentro de cada arquivo
+  var buscar = function (mapaLi, mapaLf) {
+    var vistos = {}, todos = [];
+    [(li && mapaLi[p + "|" + li]) || [], (lf && mapaLf[p + "|" + lf]) || []].forEach(function (arr) {
+      arr.forEach(function (o) { if (!vistos[o.__id]) { vistos[o.__id] = 1; todos.push(o); } });
+    });
+    todos = porEmpresa(todos);
+    var grupos = {}, ordem = [];
+    todos.forEach(function (o) { var g = o.origem || "?"; if (!grupos[g]) { grupos[g] = []; ordem.push(g); } grupos[g].push(o); });
+    return ordem.reduce(function (acc, g) { return acc.concat(escolher(grupos[g], "qtd")); }, []);
+  };
+  var r813 = buscar(ix.e813li, ix.e813lf);
+  var r971 = buscar(ix.e971li, ix.e971lf);
   var liFinal = li || (r813[0] ? _descLtInt(r813[0].l[r813[0].c.li]) : "");
   var r389 = (liFinal && ix.m389[liFinal]) || [];
   var r374 = (liFinal && ix.m374[p + "|" + liFinal]) || [];
@@ -15417,7 +15455,10 @@ function _descCruzarLinha(req, ix, usados) {
     _descDistintos(r813, function (o) { return v(o, "loc"); }),
     _descDistintos(r971, function (o) { return v(o, "nc"); }),
     fab instanceof Date ? fab : (fab ? String(fab) : ""),
-    qtdViman || ""
+    qtdViman || "",
+    _descDistintos(r813.concat(r971), function (o) { return o.origem; }) +
+      (r389.length ? (r813.length || r971.length ? " / " : "") + "MTR389" : "") +
+      (r374.length ? (r813.length || r971.length || r389.length ? " / " : "") + "MTR374" : "")
   ].concat([registro]);
 }
 
@@ -15430,8 +15471,13 @@ function _descCampo(o, nomes) {
 function _descLinhaParaServidor(l) {
   return (l || []).map(function (v) {
     if (typeof v === "string") {
-      var m = v.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      var t = v.trim();
+      var m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
       if (m) return { d: m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2) };
+      // números do CSV: "596,93", "R$ 1.241,48", "8" (código com zero à esquerda continua texto)
+      var sv = t.replace(/^R\$\s*/, "");
+      if (/^-?\d{1,3}(\.\d{3})*,\d+$|^-?\d+,\d+$/.test(sv)) return parseFloat(sv.replace(/\./g, "").replace(",", "."));
+      if (/^[1-9]\d{0,14}$/.test(sv)) return Number(sv);
     }
     return _descParaServidor(v === undefined || v === null ? "" : v);
   });
@@ -15475,7 +15521,7 @@ function _descMontarRegistro(req, r813, r971, liFinal, unit, qtd) {
   return {
     empresa: empresa,
     roe: roe,
-    e813: r813.map(function (o) { return { cab: o.cab, linha: _descLinhaParaServidor(o.l) }; }),
+    e813: r813.filter(function (o) { return o.origem !== "813 INTERNO"; }).map(function (o) { return { cab: o.cab, linha: _descLinhaParaServidor(o.l) }; }),
     e971: r971.map(function (o) { return { cab: o.cab, linha: _descLinhaParaServidor(o.l), tipo: o.tipo971 }; })
   };
 }
@@ -15499,7 +15545,7 @@ async function descCruzar() {
     var lidos = await _descLerExtratos();
     document.getElementById("descExtratosLidos").innerHTML = ["813TE", "971TE", "MTR389", "MTR374", "?"].filter(function (t) { return lidos[t]; }).map(function (t) {
       return '<span class="inline-block mr-2 mb-1 px-2 py-0.5 rounded-full ' + (t === "?" ? "bg-red-100 text-red-800" : "bg-teal-50 text-teal-900") + ' font-bold">' +
-        (t === "?" ? "Não reconhecido" : t) + ': ' + escapeHtml(lidos[t].map(function (x) { return x.arquivo; }).join(", ")) + '</span>';
+        (t === "?" ? "Não reconhecido" : t) + ': ' + escapeHtml(lidos[t].map(function (x) { return x.arquivo + (x.origem ? " (" + x.origem.replace(/^\d+ /, "") + ")" : ""); }).join(", ")) + '</span>';
     }).join("");
     var ix = _descIndexar(lidos);
 
