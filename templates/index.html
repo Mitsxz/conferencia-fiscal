@@ -8584,7 +8584,58 @@ function _aplicarVisualTipoNotas() {
   if (bs) bs.className = saida ? ativo.replace("text-[#03332F]", "text-[#C2340A]") : inativo;
   document.querySelectorAll(".sl-rotulo-tipo").forEach(function (el) { el.textContent = saida ? "Saída" : "Entrada"; });
   document.body.classList.toggle("modo-saida", saida);
+  _trocarRotulosTipo();
 }
+
+// Rótulos que mudam entre ENTRADA e SAÍDA (texto inteiro de um nó / trecho dentro do texto)
+var _TROCAS_TIPO_EXATAS = [
+  ["Notas de Entrada Exibidas", "Notas de Saída Exibidas"],
+  ["Valor Total de Entrada", "Valor Total de Saída"],
+  ["Empresa Destinatária (Entrada)", "Empresa Emitente (Saída)"],
+  ["Somente notas de ENTRADA onde a empresa da aba é destinatária • Clique nos títulos da tabela para ordenar",
+   "Somente notas de SAÍDA emitidas pelas empresas • Clique nos títulos da tabela para ordenar"],
+  ["Destinatário", "Emitente"],
+  ["Emitente / Remetente", "Cliente / Destinatário"]
+];
+var _TROCAS_TIPO_TRECHOS = [
+  ["notas de entrada", "notas de saída"],
+  ["nota de entrada", "nota de saída"]
+];
+var _trocandoRotulos = false;
+function _trocarRotulosTipo() {
+  if (_trocandoRotulos) return;
+  _trocandoRotulos = true;
+  try {
+    var saida = estado.tipoNotas === "saida";
+    var de = saida ? 0 : 1, para = saida ? 1 : 0;
+    var raiz = document.querySelector("main") || document.body;
+    var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = w.nextNode())) {
+      var t = n.nodeValue;
+      if (!t || !t.trim()) continue;
+      var tt = t.trim(), novo = null;
+      for (var i = 0; i < _TROCAS_TIPO_EXATAS.length; i++) {
+        if (tt === _TROCAS_TIPO_EXATAS[i][de]) { novo = t.replace(tt, _TROCAS_TIPO_EXATAS[i][para]); break; }
+      }
+      if (novo === null) {
+        var r = t;
+        _TROCAS_TIPO_TRECHOS.forEach(function (p) { r = r.split(p[de]).join(p[para]); });
+        if (r !== t) novo = r;
+      }
+      if (novo !== null && novo !== t) n.nodeValue = novo;
+    }
+  } finally { _trocandoRotulos = false; }
+}
+(function () {
+  var agendado = false;
+  new MutationObserver(function () {
+    if (_trocandoRotulos || agendado) return;
+    if (estado.tipoNotas !== "saida") return;
+    agendado = true;
+    requestAnimationFrame(function () { agendado = false; _trocarRotulosTipo(); });
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
+})();
 
 function trocarTipoNotas(tipo) {
   var novo = tipo === "saida" ? "saida" : "entrada";
