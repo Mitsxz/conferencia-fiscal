@@ -15564,21 +15564,61 @@ async function descCruzar() {
       if (typeof res[6] === "number") resumo.valor += res[6];
       linhas.push(res);
     }
-    var registros = linhas.map(function (l) { return l.registro; }).filter(Boolean);
-    descEstado.resultado = { aba: nomeAba, linhas: linhas, pedido: m, col: col, registros: registros };
+    var empLinha = linhas.map(function (l, i) {
+      return col.empresa !== -1 ? (String((m[i + 1] || [])[col.empresa] || "").trim().toUpperCase() || "(SEM EMPRESA)") : "";
+    });
+    var empresas = [];
+    empLinha.forEach(function (e, i) { if (e && linhas[i][0] && empresas.indexOf(e) === -1) empresas.push(e); });
+    empresas.sort();
+    descEstado.resultado = { aba: nomeAba, linhas: linhas, pedido: m, col: col, empLinha: empLinha, empresas: empresas };
+    descEstado.filtroEmp = {};
+    empresas.forEach(function (e) { descEstado.filtroEmp[e] = true; });
     _descRenderResultado();
   } catch (e) {
     out.innerHTML = '<span class="text-red-700 text-xs">Não foi possível cruzar: ' + escapeHtml(e.message) + '</span>';
   }
 }
 
+// a linha i do pedido entra no cruzamento? (filtro de empresas)
+function _descLinhaNoFiltro(i) {
+  var R = descEstado.resultado, f = descEstado.filtroEmp || {};
+  if (!R.empresas || !R.empresas.length) return true;
+  return !!f[R.empLinha[i]];
+}
+function descFiltroEmpresa(emp, marcado) {
+  if (emp === "*") (descEstado.resultado.empresas || []).forEach(function (e) { descEstado.filtroEmp[e] = marcado; });
+  else descEstado.filtroEmp[emp] = marcado;
+  _descRenderResultado();
+}
+function _descHtmlFiltro() {
+  var R = descEstado.resultado, f = descEstado.filtroEmp || {};
+  if (!R.empresas || R.empresas.length < 2) return "";
+  var cont = {};
+  R.linhas.forEach(function (l, i) { if (l[0]) cont[R.empLinha[i]] = (cont[R.empLinha[i]] || 0) + 1; });
+  var todas = R.empresas.every(function (e) { return f[e]; });
+  return '<div class="mb-3 p-3 rounded-lg border border-slate-200 bg-white">' +
+    '<div class="flex flex-wrap items-center justify-between gap-2 mb-2">' +
+      '<span class="text-xs font-extrabold text-slate-700">Empresas para cruzar e gravar</span>' +
+      '<button type="button" onclick="descFiltroEmpresa(\'*\',' + (todas ? 'false' : 'true') + ')" class="text-xs font-bold text-[#04736A] hover:underline cursor-pointer">' +
+        (todas ? 'Desmarcar todas' : 'Marcar todas') + '</button>' +
+    '</div><div class="flex flex-wrap gap-2">' +
+    R.empresas.map(function (e) {
+      var on = !!f[e];
+      return '<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold cursor-pointer select-none transition-colors ' +
+        (on ? 'bg-[#04736A] border-[#04736A] text-white' : 'bg-white border-slate-300 text-slate-600 hover:border-[#04736A]') + '">' +
+        '<input type="checkbox" class="accent-white" ' + (on ? 'checked' : '') +
+        ' onchange="descFiltroEmpresa(' + escapeHtml(JSON.stringify(e)).replace(/"/g, "&quot;") + ', this.checked)">' +
+        escapeHtml(e) + ' <span class="opacity-75">(' + (cont[e] || 0) + ')</span></label>';
+    }).join("") + '</div></div>';
+}
+
 function _descRenderResultado() {
   var R = descEstado.resultado, out = document.getElementById("descResultado");
   var ok = 0, av = 0, nao = 0, total = 0;
-  R.linhas.forEach(function (l) { if (!l[0]) return; if (l[0].indexOf("✅") === 0) ok++; else if (l[0].indexOf("❌") === 0) nao++; else av++; if (typeof l[6] === "number") total += l[6]; });
+  R.linhas.forEach(function (l, i) { if (!l[0] || !_descLinhaNoFiltro(i)) return; if (l[0].indexOf("✅") === 0) ok++; else if (l[0].indexOf("❌") === 0) nao++; else av++; if (typeof l[6] === "number") total += l[6]; });
   var c = R.col, ped = R.pedido;
   var cabVis = ["Linha", "Empresa", "Produto", "Lote fab.", "Lt.interno", "Qtd"].concat(DESC_CAB_SAIDA);
-  out.innerHTML =
+  out.innerHTML = _descHtmlFiltro() +
     '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
       '<div class="flex flex-wrap gap-2 text-xs font-bold">' +
         '<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-900">✅ ' + ok + ' ok</span>' +
@@ -15592,7 +15632,7 @@ function _descRenderResultado() {
       cabVis.map(function (h) { return '<th class="px-2 py-1.5 text-left whitespace-nowrap">' + escapeHtml(h) + '</th>'; }).join("") +
     '</tr></thead><tbody>' +
     R.linhas.map(function (l, i) {
-      if (!l[0]) return "";
+      if (!l[0] || !_descLinhaNoFiltro(i)) return "";
       var p = ped[i + 1];
       var cor = l[0].indexOf("✅") === 0 ? "" : (l[0].indexOf("❌") === 0 ? "bg-red-50" : "bg-amber-50");
       var base = [i + 2, c.empresa !== -1 ? p[c.empresa] : "", p[c.produto], c.loteFab !== -1 ? p[c.loteFab] : "", c.loteInt !== -1 ? p[c.loteInt] : "", c.qtd !== -1 ? p[c.qtd] : ""];
@@ -15606,16 +15646,22 @@ function _descRenderResultado() {
 async function descGravar() {
   var R = descEstado.resultado;
   if (!R) return;
-  var nReg = (R.registros || []).length;
+  var escolhidas = (R.empresas || []).filter(function (e) { return descEstado.filtroEmp[e]; });
+  var registros = R.linhas.map(function (l, i) { return _descLinhaNoFiltro(i) ? l.registro : null; }).filter(Boolean);
+  var nLinhas = R.linhas.filter(function (l, i) { return l[0] && _descLinhaNoFiltro(i); }).length;
+  if (!nLinhas) { mostrarAlerta("Marque pelo menos uma empresa com itens.", "warn"); return; }
+  var nReg = registros.length;
   if (!window.confirm('Gravar o cruzamento na aba "' + R.aba + '" da planilha de descarte?\n\n' +
+    (R.empresas && R.empresas.length > 1 ? '• Empresas: ' + escolhidas.join(", ") + ' (' + nLinhas + ' linha(s)). As outras ficam como estão na planilha.\n' : '') +
     '• As colunas entram à direita dos dados do e-mail (se já houver um cruzamento, ele é substituído).\n' +
     '• ' + nReg + ' item(ns) encontrados no Viman também entram no ROE da empresa, no 813TE (se vieram dele) e no 971TE (lote interno ou fabricante).\n' +
     '• O que já estiver lançado nessas abas não entra de novo.')) return;
   try {
     var json = await _chamarAcessos({
       action: "descarte_gravar", aba: R.aba, cabecalho: DESC_CAB_SAIDA,
-      linhas: R.linhas.map(function (l) { return l.map(_descParaServidor); }),
-      registros: R.registros || []
+      // null = linha de empresa fora do filtro: o servidor mantém o que já estiver gravado nela
+      linhas: R.linhas.map(function (l, i) { return _descLinhaNoFiltro(i) ? l.map(_descParaServidor) : null; }),
+      registros: registros
     }, true, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     var lc = json.lancamentos;
