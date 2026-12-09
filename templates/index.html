@@ -585,7 +585,7 @@
           onclick="trocarAba('notas')"
           class="py-3 text-sm font-bold border-b-[3px] border-[#C2340A] text-white transition cursor-pointer"
         >
-          1. Todas as Notas (Entrada)
+          1. Todas as Notas (<span class="sl-rotulo-tipo">Entrada</span>)
         </button>
         <button
           id="tabBtnConferencia"
@@ -603,6 +603,15 @@
         >
           3. Notas Verificadas
         </button>
+        <div class="ml-auto my-2 inline-flex items-center gap-2">
+          <span class="text-[11px] text-teal-100/70 hidden md:inline">Notas de</span>
+          <div id="seletorTipoNotas" class="inline-flex p-1 rounded-xl bg-black/25 border border-white/15" role="group" aria-label="Entrada ou saída">
+            <button id="btnTipoEntrada" type="button" onclick="trocarTipoNotas('entrada')"
+              class="px-3 py-1 text-xs font-extrabold rounded-lg bg-white text-[#03332F] cursor-pointer">ENTRADAS</button>
+            <button id="btnTipoSaida" type="button" onclick="trocarTipoNotas('saida')"
+              class="px-3 py-1 text-xs font-extrabold rounded-lg text-white/85 hover:text-white cursor-pointer">SAÍDAS</button>
+          </div>
+        </div>
       </nav>
     </div>
 
@@ -6723,7 +6732,7 @@
     }
 
     function _chaveCacheFonte(urlAtiva) {
-      return urlAtiva + (estado.fonteDados ? "#banco=" + estado.fonteDados : "");
+      return urlAtiva + (estado.fonteDados ? "#banco=" + estado.fonteDados : "") + (estado.tipoNotas === "saida" ? "#tipo=saida" : "");
     }
 
     // Meses em que o banco tem notas DE VERDADE. Notas emitidas antes e lançadas depois
@@ -7059,8 +7068,9 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
 
     var totalEntradas = estado.notas.filter(function (n) { return n.ehEntradaDestinatario; }).length;
     if (fonteBanco) {
-      statusEl.textContent = "🗄️ Banco de dados " + fonteBanco + " • " + totalEntradas + " notas de entrada (" + estado.notas.length + " totais)";
-      mostrarAlerta("Banco " + fonteBanco + " carregado: " + totalEntradas + " notas de entrada em " + estado.empresas.length + " empresas.", "success");
+      var rotTipo = estado.tipoNotas === "saida" ? "notas de SAÍDA" : "notas de entrada";
+      statusEl.textContent = "🗄️ Banco de dados " + fonteBanco + " • " + totalEntradas + " " + rotTipo + " (" + estado.notas.length + " totais)";
+      mostrarAlerta("Banco " + fonteBanco + " carregado: " + totalEntradas + " " + rotTipo + " em " + estado.empresas.length + " empresas.", "success");
     } else {
       var origem = json.origemDados === "cache" ? " (cache do servidor — clique em Atualizar Planilha para reler)" : "";
       statusEl.textContent = "Conectado à planilha • " + totalEntradas + " notas de entrada (" + estado.notas.length + " totais)" + origem;
@@ -7663,6 +7673,7 @@ function _totalDeclaradoLivro(texto) {
 function parsearLivroFiscal(texto, notasReferencia) {
   var bruto = String(texto || "").replace(/\r/g, "").replace(/ /g, " ");
   if (!bruto.trim()) return [];
+  if (estado.tipoNotas === "saida" || _ehLivroDeSaida(bruto)) return parsearLivroSaida(bruto);
 
   var empresasArr = Array.from((typeof estado !== "undefined" && estado.empresasSelecionadas) || []);
   var empresaSelecaoUnica = empresasArr.length === 1 ? String(empresasArr[0]).toUpperCase() : "";
@@ -8493,6 +8504,112 @@ function _escopoPrevistoConferencia() {
   var ano = estado.fonteDados || (anos.size === 1 ? Array.from(anos)[0] : _anoPrevistoConferencia());
   return { empresas: Array.from(emps).sort(), meses: Array.from(meses).sort(), ano: ano };
 }
+
+// ===== LIVRO DE SAÍDA (Registro de Saídas – modelo P2) =====
+// Linha típica: "Nota Fis 1   321   04 BA   5.302,50   6-102 ICMS ..."  (espécie, série, nº, dia, UF, valor contábil, CFOP)
+// O mês/ano vem do cabeçalho "MÊS OU PERÍODO/ANO: 01/09/2026 a 30/09/2026"; a empresa, do CNPJ do cabeçalho.
+function _ehLivroDeSaida(texto) {
+  var t = String(texto || "").slice(0, 4000).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "");
+  return t.indexOf("REGISTRODESAIDAS") !== -1 && t.indexOf("REGISTRODEENTRADAS") === -1;
+}
+
+function parsearLivroSaida(bruto) {
+  var linhas = String(bruto || "").split("\n");
+  var UF = "(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SE|SP|TO|EX)";
+  var reNota = new RegExp("^\\s*([A-Za-zÀ-ú][A-Za-zÀ-ú.\\-]*(?:\\s+[A-Za-zÀ-ú][A-Za-zÀ-ú.\\-]{0,7})?)\\s+(?:([A-Za-z0-9]{1,4})\\s+)?(\\d[\\d.]{0,11})(?:\\s*(?:\\/|a|A)\\s*\\d[\\d.]{0,11})?\\s+(\\d{1,2})\\s+" + UF +
+    "\\s+(\\d{1,3}(?:\\.\\d{3})*,\\d{2})\\s+(\\d[-.]?\\d{3})(?=\\s|$)");
+  var rePeriodo = /PER[IÍ]ODO\s*\/?\s*ANO\s*:?\s*\d{2}\/(\d{2})\/(\d{4})/i;
+  var rePeriodo2 = /PER[IÍ]ODO\s*:?\s*\d{2}\/(\d{2})\/(\d{4})/i;
+  var reCnpj = /CNPJ\s*[:.]?\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/i;
+  var empresasArr = Array.from((estado && estado.empresasSelecionadas) || []);
+  var empresaAtual = empresasArr.length === 1 ? String(empresasArr[0]).toUpperCase() : "";
+  var mes = "", ano = "";
+  var itens = [], ordem = 0, visto = {};
+  for (var i = 0; i < linhas.length; i++) {
+    var l = linhas[i];
+    var mp = l.match(rePeriodo) || l.match(rePeriodo2);
+    if (mp) { mes = mp[1]; ano = mp[2]; }
+    var mc = l.match(reCnpj);
+    if (mc) {
+      var c = mc[1].replace(/\D/g, "");
+      if (typeof CNPJ_EMPRESA_LIVRO !== "undefined" && CNPJ_EMPRESA_LIVRO[c]) empresaAtual = CNPJ_EMPRESA_LIVRO[c];
+    }
+    if (/DEMONSTRATIVO|^\s*TOTA/i.test(l)) continue;
+    var m = l.match(reNota);
+    if (!m || !mes) continue;
+    var numero = normalizarNumeroNotaCanonica(m[3]);
+    if (!numero) continue;
+    var data = ("0" + m[4]).slice(-2) + "/" + mes + "/" + ano;
+    var k = (empresaAtual || "") + "|" + numero + "|" + (m[2] || "");
+    if (visto[k]) continue;                   // a mesma nota não entra duas vezes
+    visto[k] = true;
+    ordem++;
+    itens.push({
+      linha: ordem, raw: l.trim(), empresa: empresaAtual,
+      numero: numero, especie: String(m[1] || "").trim(), serie: m[2] || "",
+      cfop: String(m[7]).replace(/\D/g, ""), chave: "",
+      data: data, dataEmissao: data, uf: m[5], emitenteCod: "",
+      valor: parsearValorMoedaSeguro(m[6])
+    });
+  }
+  return itens;
+}
+
+// ===== ENTRADAS × SAÍDAS =====
+// Tudo que o site pede ao Web App leva "tipo=saida" quando a chave está em SAÍDAS:
+// o servidor então abre o banco de SAÍDA (notas, livros, verificações e conferências separados).
+(function () {
+  try { estado.tipoNotas = localStorage.getItem("controle_fiscal_tipo_notas_v1") === "saida" ? "saida" : "entrada"; }
+  catch (e) { estado.tipoNotas = "entrada"; }
+  var fetchOriginal = window.fetch.bind(window);
+  window.fetch = function (url, opcoes) {
+    try {
+      if (estado.tipoNotas === "saida" && typeof url === "string") {
+        var base = (estado.webappUrl || FIXED_WEBAPP_URL || "").trim();
+        if (base && url.indexOf(base) === 0 && url.indexOf("tipo=") === -1) {
+          url += (url.indexOf("?") === -1 ? "?" : "&") + "tipo=saida";
+        }
+      }
+    } catch (e) {}
+    return fetchOriginal(url, opcoes);
+  };
+})();
+
+function _aplicarVisualTipoNotas() {
+  var saida = estado.tipoNotas === "saida";
+  var be = document.getElementById("btnTipoEntrada"), bs = document.getElementById("btnTipoSaida");
+  var ativo = "px-3 py-1 text-xs font-extrabold rounded-lg bg-white text-[#03332F] cursor-pointer";
+  var inativo = "px-3 py-1 text-xs font-extrabold rounded-lg text-white/85 hover:text-white cursor-pointer";
+  if (be) be.className = saida ? inativo : ativo;
+  if (bs) bs.className = saida ? ativo.replace("text-[#03332F]", "text-[#C2340A]") : inativo;
+  document.querySelectorAll(".sl-rotulo-tipo").forEach(function (el) { el.textContent = saida ? "Saída" : "Entrada"; });
+  document.body.classList.toggle("modo-saida", saida);
+}
+
+function trocarTipoNotas(tipo) {
+  var novo = tipo === "saida" ? "saida" : "entrada";
+  if (novo === estado.tipoNotas) return;
+  estado.tipoNotas = novo;
+  try { localStorage.setItem("controle_fiscal_tipo_notas_v1", novo); } catch (e) {}
+  _aplicarVisualTipoNotas();
+  // limpa o que era do outro tipo e recarrega do banco certo
+  estado.notas = [];
+  estado.livrosSalvos = {};
+  var campo = document.getElementById("textoLivroFiscal");
+  if (campo) { campo.value = ""; if (typeof atualizarContadorLinhasLivro === "function") atualizarContadorLinhasLivro(); }
+  var prog = document.getElementById("progressoArquivoLivro");
+  if (prog) prog.classList.add("hidden");
+  _competenciasBancoCarregadas = false;
+  estado.competenciasBanco = [];
+  mostrarAlerta(novo === "saida" ? "Mostrando as notas de SAÍDA (banco de saída)." : "Mostrando as notas de ENTRADA.", "info");
+  (async function () {
+    try { await carregarCompetenciasBanco(); } catch (e) {}
+    carregarDadosPlanilha(true);
+  })();
+}
+
+document.addEventListener("DOMContentLoaded", _aplicarVisualTipoNotas);
+if (document.readyState !== "loading") setTimeout(_aplicarVisualTipoNotas, 0);
 
 // ===== Livro fiscal direto do Drive =====
 var _buscandoLivroDrive = false;
