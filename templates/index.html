@@ -367,6 +367,21 @@
     /* Cartões de número (KPIs): número firme, rótulo calmo */
     .card-metrica-interativo{ border-radius:14px; }
 
+    /* Barras de rolagem: finas, arredondadas, nas cores da marca, sem setas */
+    ::-webkit-scrollbar{ width:10px; height:10px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner{ background:transparent; }
+    ::-webkit-scrollbar-button{ display:none; width:0; height:0; }
+    ::-webkit-scrollbar-thumb{ background-color:#B5C9C6; border-radius:999px; border:3px solid transparent; background-clip:padding-box; min-height:40px; }
+    ::-webkit-scrollbar-thumb:hover{ background-color:#7A9F9A; }
+    ::-webkit-scrollbar-thumb:active{ background-color:#04736A; }
+    /* sobre fundo escuro (janelas, cabeçalho, login) a barra fica clara */
+    .fixed.inset-0::-webkit-scrollbar-thumb, header ::-webkit-scrollbar-thumb, #telaLoginOtp ::-webkit-scrollbar-thumb{ background-color:rgba(255,255,255,.38); }
+    .fixed.inset-0::-webkit-scrollbar-thumb:hover{ background-color:rgba(255,255,255,.6); }
+    @supports not selector(::-webkit-scrollbar){
+      *{ scrollbar-width:thin; scrollbar-color:#B5C9C6 transparent; }
+      .fixed.inset-0{ scrollbar-color:rgba(255,255,255,.38) transparent; }
+    }
+
     /* Janelas por cima da tela: o fundo só escurece, e o desfoque é aplicado direto no cabeçalho
        e no conteúdo. (O backdrop-filter do Chrome deixava uma faixa do topo sem desfoque.) */
     #painelAcessos,#painelGeradorViman,#modalDialogoSistema,#modalFonteDados{
@@ -425,10 +440,29 @@
     // Marca o <body> enquanto alguma janela está aberta (o CSS desfoca o que fica atrás)
     (function () {
       var IDS = ["painelAcessos", "painelGeradorViman", "modalDialogoSistema", "modalFonteDados"];
+      // Se algo da página/navegador desloca o "fixo na tela", a janela mede onde ficou e se recoloca
+      // exatamente sobre a tela inteira (sem faixa descoberta no topo).
+      function encaixar(el) {
+        if (!el || el.classList.contains("hidden")) return;
+        el.style.top = ""; el.style.left = ""; el.style.bottom = ""; el.style.right = ""; el.style.width = ""; el.style.height = "";
+        var r = el.getBoundingClientRect();
+        var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+        if (Math.abs(r.top) > 0.5 || Math.abs(r.left) > 0.5 || Math.abs(r.height - vh) > 0.5 || Math.abs(r.width - vw) > 1) {
+          var cs = getComputedStyle(el);
+          var top0 = parseFloat(cs.top) || 0, left0 = parseFloat(cs.left) || 0;
+          el.style.top = (top0 - r.top) + "px"; el.style.left = (left0 - r.left) + "px";
+          el.style.bottom = "auto"; el.style.right = "auto";
+          el.style.width = vw + "px"; el.style.height = vh + "px";
+        }
+      }
+      function encaixarAbertas() { IDS.forEach(function (id) { encaixar(document.getElementById(id)); }); }
       function atualizar() {
         var aberta = IDS.some(function (id) { var el = document.getElementById(id); return el && !el.classList.contains("hidden"); });
         document.body.classList.toggle("sl-modal-aberto", aberta);
+        if (aberta) { encaixarAbertas(); requestAnimationFrame(encaixarAbertas); setTimeout(encaixarAbertas, 350); }
       }
+      window.addEventListener("resize", function () { if (document.body.classList.contains("sl-modal-aberto")) encaixarAbertas(); });
+      window.addEventListener("scroll", function () { if (document.body.classList.contains("sl-modal-aberto")) encaixarAbertas(); }, true);
       function iniciar() {
         var obs = new MutationObserver(atualizar);
         IDS.forEach(function (id) { var el = document.getElementById(id); if (el) obs.observe(el, { attributes: true, attributeFilter: ["class"] }); });
