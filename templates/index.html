@@ -366,6 +366,15 @@
 
     /* Cartões de número (KPIs): número firme, rótulo calmo */
     .card-metrica-interativo{ border-radius:14px; }
+
+    /* Janelas por cima da tela: o fundo só escurece, e o desfoque é aplicado direto no cabeçalho
+       e no conteúdo. (O backdrop-filter do Chrome deixava uma faixa do topo sem desfoque.) */
+    #painelAcessos,#painelGeradorViman,#modalDialogoSistema,#modalFonteDados{
+      -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+    body > header, body > main > *:not(.fixed){ transition:filter .2s ease; }
+    body.sl-modal-aberto > header,
+    body.sl-modal-aberto > footer,
+    body.sl-modal-aberto > main > *:not(.fixed):not(script):not(style){ filter:blur(2px); pointer-events:none; }
   </style>
   <script>
     // Emojis saem de botões, abas, títulos e rótulos (continuam nos avisos e mensagens).
@@ -409,6 +418,21 @@
             }
           }).observe(document.body, { childList: true, subtree: true, characterData: true });
         } catch (e) {}
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+    })();
+
+    // Marca o <body> enquanto alguma janela está aberta (o CSS desfoca o que fica atrás)
+    (function () {
+      var IDS = ["painelAcessos", "painelGeradorViman", "modalDialogoSistema", "modalFonteDados"];
+      function atualizar() {
+        var aberta = IDS.some(function (id) { var el = document.getElementById(id); return el && !el.classList.contains("hidden"); });
+        document.body.classList.toggle("sl-modal-aberto", aberta);
+      }
+      function iniciar() {
+        var obs = new MutationObserver(atualizar);
+        IDS.forEach(function (id) { var el = document.getElementById(id); if (el) obs.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+        atualizar();
       }
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
     })();
