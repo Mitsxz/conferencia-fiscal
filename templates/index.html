@@ -15043,17 +15043,25 @@ function _descN(s) {
   return String(s === null || s === undefined ? "" : s).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
+// Chaves de comparação: lote interno, lote do fabricante e código do produto podem vir com
+// zeros a mais no começo ou no fim ("00014288" = "14288", "21I0210" = "21I021"), então os
+// zeros das pontas não contam. Serve só para COMPARAR; o que vai para a planilha é o texto original.
+function _descSemZerosPontas(s) { return s.replace(/^0+/, "").replace(/0+$/, ""); }
 function _descLote(v) {
   if (v === null || v === undefined) return "";
   var s = (typeof v === "number") ? (Number.isInteger(v) ? String(v) : String(v)) : String(v);
   s = s.trim().replace(/^'+/, "").replace(/\.0+$/, "");
-  return s.toUpperCase().normalize("NFD").replace(/[^A-Z0-9]/g, "");
+  return _descSemZerosPontas(s.toUpperCase().normalize("NFD").replace(/[^A-Z0-9]/g, ""));
 }
 function _descLtInt(v) {
   var s = (typeof v === "number") ? String(Math.round(v)) : String(v || "").replace(/\.0+$/, "");
-  return s.replace(/\D/g, "").replace(/^0+/, "");
+  return _descSemZerosPontas(s.replace(/\D/g, ""));
 }
-function _descProd(v) { return String(v || "").toUpperCase().replace(/\.0+$/, "").replace(/[^A-Z0-9]/g, ""); }
+function _descProd(v) { return _descSemZerosPontas(String(v || "").toUpperCase().replace(/\.0+$/, "").replace(/[^A-Z0-9]/g, "")); }
+function _descTxtCodigo(v) {
+  if (v === null || v === undefined) return "";
+  return (typeof v === "number" ? String(Math.round(v)) : String(v)).trim().replace(/^'+/, "").replace(/\.0+$/, "");
+}
 function _descNum(v) {
   if (typeof v === "number") return v;
   var s = String(v || "").replace(/[R$\s]/g, "");
@@ -15343,7 +15351,7 @@ function _descIndexar(lidos) {
     var c = function (n) { return _descCol(x.cab, n); };
     var cp = c(["PRODUTO"]), cli = c(["LOTE INTERNO", "LT INTERNO"]), clf = c(["LOTE FABRICANTE"]);
     var cols = { emp: c(["EMPRESA"]), roe: c(["NR ROE"]), nc: c(["DESCRICAO DA NAO CONFORMIDADE"]), qtd: c(["QTDE NAO CONFORME"]),
-      nf: c(["NF COMPRA"]), vmedio: c(["VR CUSTO MEDIO"]) };
+      nf: c(["NF COMPRA"]), vmedio: c(["VR CUSTO MEDIO"]), li: cli };
     x.linhas.forEach(function (l) {
       var p = _descProd(l[cp]); if (!p) return;
       // a aba de destino depende do extrato: com "Lote Interno" → 971TE | LOTE INTERNO; senão → LOTE FABRICANTE
@@ -15415,6 +15423,9 @@ function _descCruzarLinha(req, ix, usados) {
   var r813 = buscar(ix.e813li, ix.e813lf);
   var r971 = buscar(ix.e971li, ix.e971lf);
   var liFinal = li || (r813[0] ? _descLtInt(r813[0].l[r813[0].c.li]) : "");
+  // texto do lote interno para gravar: o do Viman (como está lá), senão o do pedido
+  var achadoLi = r813.concat(r971).filter(function (o) { return o.c.li !== undefined && o.c.li !== -1 && _descTxtCodigo(o.l[o.c.li]); })[0];
+  var liTexto = achadoLi ? _descTxtCodigo(achadoLi.l[achadoLi.c.li]) : (_descTxtCodigo(req.loteInt) || liFinal);
   var r389 = (liFinal && ix.m389[liFinal]) || [];
   var r374 = (liFinal && ix.m374[p + "|" + liFinal]) || [];
 
@@ -15448,12 +15459,12 @@ function _descCruzarLinha(req, ix, usados) {
     : isNaN(unit) ? "⚠️ Sem valor no Viman" : "✅ OK";
 
   var fab = r389.length ? v(r389[0], "fab") : "";
-  var registro = achou ? _descMontarRegistro(req, r813, r971, liFinal, unit, qtd) : null;
+  var registro = achou ? _descMontarRegistro(req, r813, r971, liTexto, unit, qtd) : null;
   var nf = _descDistintos(r813, function (o) { return v(o, "nf"); }) || _descDistintos(r971, function (o) { return v(o, "nf"); }) ||
     (entradaProducao.length ? "OP " + v(entradaProducao[0], "doc") : _descDistintos(r374.slice(0, 1), function (o) { return v(o, "doc"); }));
   return [
     status,
-    liFinal,
+    liTexto,
     tipo,
     nf,
     isNaN(unit) ? "" : Math.round(unit * 100) / 100,
