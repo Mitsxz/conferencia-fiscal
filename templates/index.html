@@ -96,6 +96,39 @@
     })();
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Refino visual: as classes do site continuam as mesmas; aqui elas passam a ter
+    // uma paleta só (cada cor com um significado), dois tamanhos de canto e letras maiores.
+    (function () {
+      var marca = { 50:"#EEF7F6",100:"#D5ECE9",200:"#ACD8D3",300:"#7DBFB8",400:"#4A9F97",500:"#1F857B",600:"#04736A",700:"#035C55",800:"#03463F",900:"#03332F",950:"#021F1C" };
+      var ok    = { 50:"#EDF8F1",100:"#D4EFDD",200:"#A9DFBC",300:"#74C894",400:"#41AC6D",500:"#249152",600:"#197A43",700:"#156337",800:"#134F2E",900:"#104127",950:"#082414" };
+      var pend  = { 50:"#FEF8EC",100:"#FCEDCB",200:"#F8D993",300:"#F3BF5B",400:"#EEA532",500:"#E0861A",600:"#C46813",700:"#A24D14",800:"#843D17",900:"#6D3316",950:"#3E1908" };
+      var erro  = { 50:"#FDF2F0",100:"#FBE1DD",200:"#F6C2BB",300:"#EE988E",400:"#E2695D",500:"#D2463A",600:"#B8322A",700:"#9A2721",800:"#7E231E",900:"#681F1C",950:"#3A0D0B" };
+      var info  = { 50:"#F0F6FB",100:"#DCEAF5",200:"#BBD6EC",300:"#8EBBDF",400:"#5C9ACD",500:"#3B7DB8",600:"#2C649B",700:"#26517E",800:"#244568",900:"#223B57",950:"#16263A" };
+      var cinza = { 50:"#F6F9F9",100:"#EDF2F1",200:"#DCE5E3",300:"#C1CFCC",400:"#8FA3A0",500:"#647A77",600:"#4B5F5C",700:"#384946",800:"#253432",900:"#172421",950:"#0D1614" };
+      window.tailwind = window.tailwind || {};
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              teal: marca, cyan: marca,                       // cor da marca
+              emerald: ok, green: ok, lime: ok,               // OK / certo
+              amber: pend, orange: pend, yellow: pend,        // pendente / atenção
+              rose: erro, red: erro, pink: erro,              // erro / errado
+              sky: info, blue: info, indigo: info, violet: info, purple: info,  // informação
+              slate: cinza, gray: cinza, zinc: cinza, neutral: cinza, stone: cinza  // neutros
+            },
+            fontFamily: {
+              sans: ["Manrope", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
+              mono: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"]
+            },
+            fontSize: { xs: ["12.5px", { lineHeight: "1.45" }] },
+            borderRadius: { DEFAULT: "6px", sm: "6px", md: "8px", lg: "8px", xl: "14px", "2xl": "14px", "3xl": "14px" }
+          }
+        }
+      };
+    })();
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script>
@@ -106,7 +139,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body {
       font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -307,6 +340,79 @@
     .sl-pino::before{ content:""; position:absolute; inset:-2px; border-radius:inherit; }
 
   </style>
+  <style id="refino-visual">
+    /* ===== Refino visual (dez/2026): fonte, tamanhos, tabelas, cantos ===== */
+    body{ font-family:"Manrope",ui-sans-serif,system-ui,"Segoe UI",sans-serif; font-feature-settings:"tnum" 1;
+          font-variant-numeric:tabular-nums; font-size:14px; }
+    h1,h2,h3,h4,button,select,label,th,.font-extrabold,.font-black,
+    #tituloSetorHeader,nav button,#btnSetorFiscal,#btnSetorContabil,#btnSetorControladoria{
+      font-family:"Manrope",ui-sans-serif,system-ui,sans-serif; letter-spacing:-0.005em; }
+    .font-black{ font-weight:800; }
+    .font-mono,.tabular-nums{ font-family:"Manrope",ui-sans-serif,system-ui,sans-serif; font-variant-numeric:tabular-nums; letter-spacing:0; }
+    #inputCodigoOtp{ letter-spacing:.45em; }
+
+    /* Letras pequenas demais passam para um mínimo legível */
+    html .text-\[8px\], html .text-\[9px\]{ font-size:11px; }
+    html .text-\[10px\]{ font-size:11.5px; }
+    html .text-\[11px\]{ font-size:12px; }
+    html .text-\[12px\]{ font-size:12.5px; }
+
+    /* Tabelas: cabeçalho fixo e legível, linhas alternadas suaves, números alinhados */
+    .table-wrap thead th{ font-size:12px; font-weight:700; letter-spacing:.01em; padding-top:10px; padding-bottom:10px; }
+    .table-wrap tbody tr:nth-child(even):not([class*="bg-"]) > td:not([class*="bg-"]){ background-color:#F7FAFA; }
+    .table-wrap tbody tr:hover > td{ background-color:#EEF5F4; }
+    .table-wrap tbody td{ font-variant-numeric:tabular-nums; }
+    table td.text-right, table th.text-right{ font-variant-numeric:tabular-nums; }
+
+    /* Cartões de número (KPIs): número firme, rótulo calmo */
+    .card-metrica-interativo{ border-radius:14px; }
+  </style>
+  <script>
+    // Emojis saem de botões, abas, títulos e rótulos (continuam nos avisos e mensagens).
+    // Botão que só tem emoji (ícone) fica como está.
+    (function () {
+      var RE = /(?:[\u{1F1E6}-\u{1F1FF}]|\p{Extended_Pictographic})\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*\s?/gu;
+      var SEL = "button, nav a, h1, h2, h3, h4, label, th, option, summary, [role=tab]";
+      var PULAR = "#bannerAlerta, #boxMensagemLogin, [data-emoji], .sl-aviso";
+      function limpar(el) {
+        if (!el || el.nodeType !== 1 || el.closest(PULAR)) return;
+        var txt = el.textContent || "";
+        RE.lastIndex = 0;
+        if (!RE.test(txt)) return;
+        if (!txt.replace(RE, "").trim()) return;          // só ícone: mantém
+        var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, mudou = false;
+        while ((n = w.nextNode())) {
+          var novo = n.nodeValue.replace(RE, "");
+          if (novo !== n.nodeValue) { n.nodeValue = novo; mudou = true; }
+        }
+        if (mudou && el.firstChild && el.firstChild.nodeType === 3) el.firstChild.nodeValue = el.firstChild.nodeValue.replace(/^\s+/, "");
+      }
+      function varrer(raiz) {
+        if (!raiz || raiz.nodeType !== 1) return;
+        if (raiz.closest("tbody")) {                       // dentro de tabelas grandes: só o próprio elemento
+          if (raiz.matches(SEL)) limpar(raiz);
+          return;
+        }
+        if (raiz.matches(SEL)) limpar(raiz);
+        var l = raiz.querySelectorAll(SEL);
+        for (var i = 0; i < l.length; i++) if (!l[i].closest("tbody")) limpar(l[i]);
+      }
+      function iniciar() {
+        try { varrer(document.body); } catch (e) {}
+        try {
+          new MutationObserver(function (ms) {
+            for (var i = 0; i < ms.length; i++) {
+              var m = ms[i];
+              var alvo = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+              if (alvo) { var dono = alvo.closest(SEL); if (dono && !dono.closest("tbody")) limpar(dono); }
+              for (var j = 0; j < m.addedNodes.length; j++) varrer(m.addedNodes[j]);
+            }
+          }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        } catch (e) {}
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+    })();
+  </script>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Tela de Login Corporativo (OTP 6 Dígitos) -->
