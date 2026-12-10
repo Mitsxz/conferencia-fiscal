@@ -9772,8 +9772,9 @@ function renderizarBadgeStatusConferencia(r) {
 
     function emailCorporativoPermitido(email) {
       var limpo = String(email || "").trim().toLowerCase();
-      if (!limpo || limpo.indexOf("@") === -1) return false;
-      return EMAILS_LOGIN_PERMITIDOS.indexOf(limpo) !== -1;
+      // quem decide se o e-mail tem acesso é o SERVIDOR (lista fixa do código + e-mails liberados
+      // pela tela de Acessos). Aqui só confere se parece um e-mail; o servidor recusa quem não pode.
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(limpo);
     }
 
     function mostrarMensagemLogin(msg, tipo) {
@@ -10109,7 +10110,12 @@ function renderizarBadgeStatusConferencia(r) {
       var vistosEmail = {};
       var vistosChaveMembro = {};
       var lista = [];
-      (EMAILS_LOGIN_PERMITIDOS || []).forEach(function (em) {
+      var emailsTime = (EMAILS_LOGIN_PERMITIDOS || []).slice();
+      try {   // e-mails liberados pela tela de Acessos + quem está logado
+        ((window._dadosAcessos || _dadosAcessos || {}).extras || []).forEach(function (x) { if (x && x.ativo !== false) emailsTime.push(x.email); });
+      } catch (e) {}
+      try { emailsTime.push(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || ""); } catch (e) {}
+      emailsTime.forEach(function (em) {
         var limpo = String(em || "").trim().toLowerCase();
         if (!limpo || vistosEmail[limpo]) return;
         vistosEmail[limpo] = true;
