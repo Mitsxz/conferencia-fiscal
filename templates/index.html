@@ -16246,7 +16246,10 @@ async function descGravar() {
       id: n.id, emp: String(n.empresa || "").toUpperCase().trim(), comp: comp, mes: comp.slice(5, 7),
       valor: Number(n.valor) || 0, cfop: soDig(n.cfop).slice(0, 4), parceiro: String(n.parceiro || "Não informado").trim(),
       cnpj: soDig(n.cnpjParceiro), pdf: /drive\.google|docs\.google/i.test(url),
-      conta: Boolean(n.ehEntradaDestinatario) && !/desconsider/i.test(String(n.statusOriginal || n.statusFiscal || ""))
+      // "Desconsiderada (Regra de Nome)" = o robô não precisa buscar PDF (retorno de armazenagem,
+      // devolução simbólica…). É nota de entrada de verdade: entra nos totais, só não conta no % de PDF.
+      dispensada: /desconsider/i.test(String(n.statusOriginal || n.statusFiscal || "")),
+      conta: Boolean(n.ehEntradaDestinatario)
     };
   }
 
@@ -16436,7 +16439,9 @@ async function descGravar() {
     var entPrev = mes && mes !== "01" ? soma(filtrar(entAno, mesAnt, "")) : 0;
     var saiPrev = mes && mes !== "01" ? soma(filtrar(saiAno, mesAnt, "")) : 0;
     var totE = soma(ent), totS = soma(sai);
-    var todas = ent.concat(sai), comPdf = todas.filter(function (n) { return n.pdf; }).length;
+    var todas = ent.concat(sai);
+    var exigem = todas.filter(function (n) { return !n.dispensada; });
+    var comPdf = exigem.filter(function (n) { return n.pdf; }).length, dispensadas = todas.length - exigem.length;
     var verif = Object.assign({}, d.ent.verif, d.sai.verif);
     var vV = 0, vX = 0; todas.forEach(function (n) { var v = verif[n.id]; if (v === "V") vV++; else if (v === "X") vX++; });
     var periodo = (mes ? MESES[Number(mes) - 1] + " de " + ano : "Ano de " + ano) + " • " + (emp || "Todas as empresas");
@@ -16444,8 +16449,8 @@ async function descGravar() {
 
     // por empresa
     var emps = {};
-    ent.forEach(function (n) { var g = emps[n.emp] || (emps[n.emp] = { e: 0, eq: 0, s: 0, sq: 0, pdf: 0, tot: 0 }); g.e += n.valor; g.eq++; g.tot++; if (n.pdf) g.pdf++; });
-    sai.forEach(function (n) { var g = emps[n.emp] || (emps[n.emp] = { e: 0, eq: 0, s: 0, sq: 0, pdf: 0, tot: 0 }); g.s += n.valor; g.sq++; g.tot++; if (n.pdf) g.pdf++; });
+    ent.forEach(function (n) { var g = emps[n.emp] || (emps[n.emp] = { e: 0, eq: 0, s: 0, sq: 0, pdf: 0, tot: 0 }); g.e += n.valor; g.eq++; if (!n.dispensada) { g.tot++; if (n.pdf) g.pdf++; } });
+    sai.forEach(function (n) { var g = emps[n.emp] || (emps[n.emp] = { e: 0, eq: 0, s: 0, sq: 0, pdf: 0, tot: 0 }); g.s += n.valor; g.sq++; if (!n.dispensada) { g.tot++; if (n.pdf) g.pdf++; } });
     var compsAlvo = mes ? [ano + "-" + mes] : null;
     function livroDe(empresa) {
       var tem = false, tot = 0;
@@ -16470,10 +16475,10 @@ async function descGravar() {
         return '<tr class="border-b border-slate-100"><td class="py-2 pr-3 font-semibold text-slate-800">' + esc(k) + '</td>' +
           '<td class="py-2 px-3 text-right">' + esc(brl(g.e)) + '</td><td class="py-2 px-3 text-right text-slate-500">' + num(g.eq) + '</td>' +
           '<td class="py-2 px-3 text-right">' + esc(brl(g.s)) + '</td><td class="py-2 px-3 text-right text-slate-500">' + num(g.sq) + '</td>' +
-          '<td class="py-2 px-3">' + medidor(pct(g.pdf, g.tot)) + '</td><td class="py-2 pl-3 text-right">' + celLivro + '</td></tr>';
+          '<td class="py-2 px-3">' + (g.tot ? medidor(pct(g.pdf, g.tot)) : '<span class="block text-right text-slate-400">—</span>') + '</td><td class="py-2 pl-3 text-right">' + celLivro + '</td></tr>';
       }).join("") +
       '<tr class="font-bold text-slate-900"><td class="py-2 pr-3">Total</td><td class="py-2 px-3 text-right">' + esc(brl(totE)) + '</td><td class="py-2 px-3 text-right">' + num(ent.length) +
-      '</td><td class="py-2 px-3 text-right">' + esc(brl(totS)) + '</td><td class="py-2 px-3 text-right">' + num(sai.length) + '</td><td class="py-2 px-3">' + medidor(pct(comPdf, todas.length)) + '</td><td></td></tr>' +
+      '</td><td class="py-2 px-3 text-right">' + esc(brl(totS)) + '</td><td class="py-2 px-3 text-right">' + num(sai.length) + '</td><td class="py-2 px-3">' + medidor(pct(comPdf, exigem.length)) + '</td><td></td></tr>' +
       '</tbody></table>';
 
     var fornecedores = agrupar(ent, function (n) { return n.cnpj || n.parceiro.toUpperCase(); });
@@ -16487,7 +16492,7 @@ async function descGravar() {
     var quem = ""; try { quem = localStorage.getItem(STORAGE_KEY_AUTH_NOME) || localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || ""; } catch (e) {}
     var agora = new Date();
     document.getElementById("relStatus").textContent = "Dados do banco carregados às " + d.em.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) +
-      ". Notas desconsideradas (de outra empresa) ficam fora dos totais.";
+      ". Os totais batem com a aba Todas as Notas (mesmas notas, mesmo mês de competência).";
 
     cont.innerHTML =
       '<div class="rel-cab-impressao items-end justify-between border-b-2 border-[#03332F] pb-2">' +
@@ -16499,7 +16504,8 @@ async function descGravar() {
       '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">' +
         kpi('<span class="rel-sw" style="background:' + COR_ENT + '"></span>Entradas', esc(brl(totE)), num(ent.length) + " notas", mes ? delta(totE, entPrev, "mês anterior") : "") +
         kpi('<span class="rel-sw" style="background:' + COR_SAI + '"></span>Saídas', esc(brl(totS)), num(sai.length) + " notas", mes ? delta(totS, saiPrev, "mês anterior") : "") +
-        kpi("Notas com PDF no Drive", pctTxt(pct(comPdf, todas.length)), num(comPdf) + " de " + num(todas.length) + " notas", num(todas.length - comPdf) + " ainda sem PDF") +
+        kpi("Notas com PDF no Drive", pctTxt(pct(comPdf, exigem.length)), num(comPdf) + " de " + num(exigem.length) + " notas que precisam de PDF",
+            num(exigem.length - comPdf) + " ainda sem PDF • " + num(dispensadas) + " dispensadas") +
         kpi("Conferência (✓ / ✕)", num(vV + vX) + " <span class=\"text-base font-semibold text-slate-500\">marcadas</span>",
             '<span class="text-emerald-700 font-semibold">✓ ' + num(vV) + ' certas</span> • <span class="text-rose-700 font-semibold">✕ ' + num(vX) + ' erradas</span>',
             num(todas.length - vV - vX) + " sem marcação") +
@@ -16513,7 +16519,7 @@ async function descGravar() {
 
       '<div class="surface-card rounded-xl p-4 overflow-x-auto">' +
         '<h3 class="text-sm font-bold text-slate-900 mb-1">Resumo por empresa</h3>' +
-        '<p class="text-xs text-slate-500 mb-2">PDF no Drive: OK a partir de 95%, atenção entre 80% e 95%, baixo abaixo de 80%. Livro × notas: diferença entre a soma das notas de entrada e o livro fiscal salvo no banco.</p>' +
+        '<p class="text-xs text-slate-500 mb-2">PDF no Drive: OK a partir de 95%, atenção entre 80% e 95%, baixo abaixo de 80% (sem contar as notas dispensadas, como retornos de armazenagem e devoluções simbólicas, que não têm PDF a buscar). Livro × notas: diferença entre a soma das notas de entrada e o livro fiscal salvo no banco.</p>' +
         tabela +
       '</div>' +
 
@@ -16535,7 +16541,7 @@ async function descGravar() {
           listaBarras(cfS, totS, COR_SAI, rotCfop, 8) + '</div>' +
       '</div>' +
 
-      '<p class="text-[11px] text-slate-500">Fonte: banco de dados fiscal (entradas e saídas) • competência pela data de lançamento no banco • notas desconsideradas ficam fora.</p>';
+      '<p class="text-[11px] text-slate-500">Fonte: banco de dados fiscal (entradas e saídas) • mês pela competência da nota no banco • inclui as notas dispensadas de PDF (retornos e notas simbólicas).</p>';
 
     ligarTooltip();
   };
