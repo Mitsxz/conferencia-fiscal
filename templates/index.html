@@ -15109,20 +15109,19 @@ function _descAcharCabecalho(m) {
   return -1;
 }
 
-// CP850 (página de código do DOS), que o Viman usa nos CSV: "CORREÇÃO" virava "CORRE€ÇO"
-var DESC_CP850 = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00AD±‗¾¶§÷¸°¨·¹³²■\u00A0";
+// Arquivos do Viman misturam codificações: o texto fixo ("Não conforme") vem em Windows-1252 e
+// o que sai do cadastro vem em CP850 (DOS): "CORREÇÃO" chega como "CORRE€ÇO". Então: lê como
+// Windows-1252 e conserta só os caracteres que são restos de CP850 (nunca aparecem em português).
+var DESC_CP850_PARES = [["€Ç", "ÇÃ"], ["‡Æ", "çã"], ["‡õ", "çõ"], ["€å", "ÇÕ"]];
+var DESC_CP850_SOLTOS = { "€": "Ç", "‡": "ç", "Æ": "ã", "‚": "é", "ƒ": "â", "ˆ": "ê", "µ": "Á", "¶": "Â",
+  "\u0090": "É", "¡": "í", "¢": "ó", "£": "ú", "å": "Õ", "ä": "õ", "Ö": "Í" };
+function _descConsertarCp850(t) {
+  DESC_CP850_PARES.forEach(function (p) { t = t.split(p[0]).join(p[1]); });
+  return t.replace(/[€‡Æ‚ƒˆµ¶\u0090¡¢£åäÖ]/g, function (c) { return DESC_CP850_SOLTOS[c] || c; });
+}
 function _descDecodificar(buf) {
   try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) {}
-  var w1252 = new TextDecoder("windows-1252").decode(buf);
-  var cp850 = "";
-  for (var i = 0; i < buf.length; i++) cp850 += buf[i] < 128 ? String.fromCharCode(buf[i]) : DESC_CP850.charAt(buf[i] - 128);
-  // fica com a leitura que tem mais letras acentuadas do português e menos símbolos estranhos
-  var nota = function (t) {
-    var bom = (t.match(/[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/g) || []).length;
-    var ruim = (t.match(/[€ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ░▒▓│┤╣║╗╝┐└┴┬├─┼╚╔╩╦╠═╬┘┌█▄▀■‗¤¦]/g) || []).length;
-    return bom - 3 * ruim;
-  };
-  return nota(cp850) > nota(w1252) ? cp850 : w1252;
+  return _descConsertarCp850(new TextDecoder("windows-1252").decode(buf));
 }
 
 function _descLerArquivo(buf, nome, cru) {
