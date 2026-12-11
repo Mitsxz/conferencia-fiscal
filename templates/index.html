@@ -1272,6 +1272,7 @@
               <option value="NO_DRIVE">Em Ambos (Com Link no Drive)</option>
               <option value="SEM_LINK_DRIVE">Em Ambos (Sem Link no Drive)</option>
               <option value="FALTANDO_PLANILHA">Só no Livro / Não Localizada na Planilha</option>
+              <option value="ERRO_LIVRO">Erro no Livro Fiscal (nº diferente)</option>
               <option value="DIF_VALOR">⚠️ Valor diferente (livro × planilha)</option>
             </select>
             <label for="filtroStatusFiscalConferencia" class="text-xs font-semibold text-slate-600 ml-1">
@@ -9301,6 +9302,19 @@ function executarConferencia() {
   function _somaGrupo(arr) {
     return Math.round(arr.reduce(function (a, c) { return a + parsearValorMoedaSeguro(c.valor); }, 0) * 100) / 100;
   }
+  // nº parecido: difere em no máximo 1 dígito (trocado, a mais ou a menos). Ex.: 98248138 × 938248138
+  function _numParecido(a, b) {
+    a = String(a || ""); b = String(b || "");
+    if (!a || !b || a === b) return a === b && !!a;
+    if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, j = 0, dif = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++dif > 1) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+    }
+    return dif + (a.length - i) + (b.length - j) <= 1;
+  }
   function _mesmoParceiro(a, b) {
     var pa = String(a.parceiro || "").trim().toUpperCase(), pb = String(b.parceiro || "").trim().toUpperCase();
     return !pa || !pb || pa === pb;
@@ -9344,6 +9358,7 @@ function executarConferencia() {
     return livres.length === 1 ? [livres[0]] : null; // vários candidatos e nada bate: não chuta
   }
 
+  var _numsLivroSet = null;
   for (var i = 0; i < itensLivro.length; i++) {
     var item = itensLivro[i];
     var chItem = String(item.chave || "").replace(/\D/g, "");
@@ -9353,6 +9368,7 @@ function executarConferencia() {
 
     var match = null;
     var grupo = null;
+    var erroLivro = false;   // achou a nota pelo valor + CFOP + empresa, mas o nº do livro não bate
     if (chItem && porChave.has(chItem) && !usadas.has(porChave.get(chItem))) grupo = [porChave.get(chItem)];
     if (!grupo && numItem) {
       if (empItem) {
@@ -9370,9 +9386,51 @@ function executarConferencia() {
         return !usadas.has(c) &&
           (!empItem || String(c.empresa).toUpperCase() === empItem) &&
           Math.abs(parsearValorMoedaSeguro(c.valor) - item.valor) <= 0.01 &&
+          (!String(item.cfop || "").replace(/\D/g, "") || !String(c.cfop || "").replace(/\D/g, "") ||
+            String(item.cfop).replace(/\D/g, "") === String(c.cfop).replace(/\D/g, "")) &&
           (_mesmaData(c.data, item.dataEmissao) || _mesmaData(c.data, item.data));
       }) || null;
-      if (match) { grupo = [match]; obs.push("nº na planilha " + (match.numero || "?") + " ≠ livro " + numItem); }
+      if (match) { grupo = [match]; erroLivro = true; obs.push("nº no livro " + (item.numero || numItem) + " ≠ planilha " + (match.numero || "?")); }
+    }
+    if (!match && item.valor > 0 && numItem) {
+      // nº com 1 dígito diferente E data diferente (ex.: conta de energia, modelo 66): mesma empresa,
+      // mesmo valor, mesmo CFOP e até 31 dias de diferença. Só casa se houver UMA candidata.
+      var cfopItem = String(item.cfop || "").replace(/\D/g, "");
+      var cands = pool.filter(function (c) {
+        if (usadas.has(c)) return false;
+        if (empItem && String(c.empresa).toUpperCase() !== empItem) return false;
+        if (Math.abs(parsearValorMoedaSeguro(c.valor) - item.valor) > 0.01) return false;
+        var cfopC = String(c.cfop || "").replace(/\D/g, "");
+        if (cfopItem && cfopC && cfopItem !== cfopC) return false;
+        if (!_numParecido(normalizarNumeroNotaCanonica(c.numero), numItem)) return false;
+        var d = _distItem(c, item);
+        return d === Infinity || d <= 31;
+      });
+      if (cands.length === 1) {
+        match = cands[0]; grupo = [match]; erroLivro = true;
+        obs.push("nº no livro " + (item.numero || numItem) + " ≠ planilha " + (match.numero || "?"));
+        if (_distItem(match, item) > 0 && _distItem(match, item) !== Infinity) obs.push("data no livro " + (item.dataEmissao || item.data || "?") + " ≠ planilha " + (match.data || "?"));
+      }
+    }
+    if (!match && item.valor > 0 && numItem) {
+      // nº totalmente diferente: mesma empresa + mesmo valor + mesmo CFOP (os dois lados com CFOP) + até 31 dias.
+      // Só casa se houver UMA nota assim na planilha e ela não tiver o próprio nº no livro.
+      var cfopI = String(item.cfop || "").replace(/\D/g, "");
+      var numsLivro = _numsLivroSet || (_numsLivroSet = new Set(itensLivro.map(function (x) { return normalizarNumeroNotaCanonica(x.numero); })));
+      var cands2 = cfopI ? pool.filter(function (c) {
+        if (usadas.has(c)) return false;
+        if (empItem && String(c.empresa).toUpperCase() !== empItem) return false;
+        if (Math.abs(parsearValorMoedaSeguro(c.valor) - item.valor) > 0.01) return false;
+        if (String(c.cfop || "").replace(/\D/g, "") !== cfopI) return false;
+        if (numsLivro.has(normalizarNumeroNotaCanonica(c.numero))) return false;
+        var d = _distItem(c, item);
+        return d === Infinity || d <= 31;
+      }) : [];
+      if (cands2.length === 1) {
+        match = cands2[0]; grupo = [match]; erroLivro = true;
+        obs.push("nº no livro " + (item.numero || numItem) + " ≠ planilha " + (match.numero || "?"));
+        if (_distItem(match, item) > 0 && _distItem(match, item) !== Infinity) obs.push("data no livro " + (item.dataEmissao || item.data || "?") + " ≠ planilha " + (match.data || "?"));
+      }
     }
 
     if (match) {
@@ -9400,8 +9458,9 @@ function executarConferencia() {
       resultados.push({
         cfopLivro: String(item.cfop || "").replace(/\D/g, ""),
         cfopsPlanilha: cfopsGrupo,
-        statusCode: temLink ? "NO_DRIVE" : "SEM_LINK_DRIVE",
-        statusLabel: (temLink ? "🟢 Em Ambos (Com Drive)" : "🟢 Em Ambos (Sem Link)") + infoGrupo + (obs.length ? " • ⚠️ " + obs.join("; ") : ""),
+        statusCode: erroLivro ? "ERRO_LIVRO" : (temLink ? "NO_DRIVE" : "SEM_LINK_DRIVE"),
+        statusLabel: (erroLivro ? "🟠 Erro no Livro Fiscal" : (temLink ? "🟢 Em Ambos (Com Drive)" : "🟢 Em Ambos (Sem Link)")) + infoGrupo + (obs.length ? " • ⚠️ " + obs.join("; ") : ""),
+        erroLivro: erroLivro,
         divergencia: obs.join("; "),
         statusFiscal: match.statusFiscal || "⚪ Não definido",
         statusOriginal: match.statusOriginal || "",
@@ -9531,6 +9590,9 @@ function renderizarBadgeStatusConferencia(r) {
       if (r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE") {
         return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5 shrink-0"></span>' + txt + '</span>';
       }
+      if (r.statusCode === "ERRO_LIVRO") {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-900 border border-orange-300"><span class="w-1.5 h-1.5 rounded-full bg-orange-500 mr-1.5 shrink-0"></span>' + txt + '</span>';
+      }
       if (r.statusCode === "APENAS_PLANILHA") {
         return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5 shrink-0"></span>' + txt + '</span>';
       }
@@ -9562,7 +9624,7 @@ function renderizarBadgeStatusConferencia(r) {
 
       var visiveis = todos.filter(function (r) {
         if (filtroStatus === "EM_AMBOS") {
-          if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE") return false;
+          if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE" && r.statusCode !== "ERRO_LIVRO") return false;
         } else if (filtroStatus === "DIF_VALOR") {
           if (!r.difValorNota) return false;
         } else if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) {
@@ -9584,7 +9646,7 @@ function renderizarBadgeStatusConferencia(r) {
       // Sempre calcula sobre TODOS para os cards nunca zerarem ao filtrar
       var baseContagem = todos;
       var emAmbos = baseContagem.filter(function (r) {
-        return r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE";
+        return r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE" || r.statusCode === "ERRO_LIVRO";
       }).length;
       var faltandoPlanilha = baseContagem.filter(function (r) {
         return r.statusCode === "FALTANDO_PLANILHA";
