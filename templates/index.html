@@ -9370,7 +9370,9 @@ function executarConferencia() {
     if (d0 <= 45) {
       return livres.filter(function (c) { return _distItem(c, item) === d0 && _mesmoParceiro(c, livres[0]); });
     }
-    return livres.length === 1 ? [livres[0]] : null; // vários candidatos e nada bate: não chuta
+    // só "chuta" a única candidata quando não dá para medir a distância das datas;
+    // data conhecida e longe (> 45 dias) = outra nota com o mesmo nº (ex.: nº 1870 de 01/2026 × 1870 de 09/2026)
+    return (livres.length === 1 && d0 === Infinity) ? [livres[0]] : null;
   }
 
   var _numsLivroSet = null;
