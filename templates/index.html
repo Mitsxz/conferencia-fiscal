@@ -12852,6 +12852,16 @@ function renderizarBadgeStatusConferencia(r) {
       return json;
     }
     
+    // Nome da empresa como está no Drive (pastas/arquivos de extrato), quando é diferente do Viman
+    var EMPRESA_NOME_NO_DRIVE_CONTABIL = { "ERAS": "ALLIVIA" };
+    function _empresaNoDriveContabil(emp) {
+      var n = normalizarTextoSimples(emp);
+      for (var k in EMPRESA_NOME_NO_DRIVE_CONTABIL) {
+        if (n === k || n.indexOf(k + " ") === 0) return EMPRESA_NOME_NO_DRIVE_CONTABIL[k];
+      }
+      return emp;
+    }
+
     async function baixarELerExtratosDriveParaEmpresa(empresaAlvo) {
       var emp = String(empresaAlvo || "").trim();
       var urlAtivaContabil = (estadoContabil.webappUrlContabil || FIXED_CONTABIL_WEBAPP_URL || "").trim();
@@ -12861,7 +12871,8 @@ function renderizarBadgeStatusConferencia(r) {
 
       if (fontesBox) {
         fontesBox.classList.remove("hidden");
-        fontesBox.innerHTML = '⏳ Buscando e lendo extratos PDF de <strong>' + escapeHtml(emp) + '</strong> na pasta MANHÃ do Drive...';
+        fontesBox.innerHTML = '⏳ Buscando e lendo extratos PDF de <strong>' + escapeHtml(emp) + '</strong>' +
+          (_empresaNoDriveContabil(emp) !== emp ? ' (no Drive: ' + escapeHtml(_empresaNoDriveContabil(emp)) + ')' : '') + ' na pasta MANHÃ do Drive...';
       }
 
       try {
@@ -12869,7 +12880,7 @@ function renderizarBadgeStatusConferencia(r) {
         var endpoint = urlAtivaContabil + sep +
           "action=baixar_extratos_drive_empresa" +
           "&email=" + encodeURIComponent(emailLogado) +
-          "&empresa=" + encodeURIComponent(emp) +
+          "&empresa=" + encodeURIComponent(_empresaNoDriveContabil(emp)) +
           "&_t=" + Date.now();
 
         var resp = await fetch(endpoint, { method: "GET" });
