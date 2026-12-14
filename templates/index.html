@@ -818,9 +818,18 @@
         <button
           id="tabBtnVimanContabil"
           type="button"
+          onclick="trocarAbaContabil('viman')"
           class="py-3 text-sm font-bold border-b-[3px] border-[#C2340A] text-white transition cursor-pointer"
         >
           Conferência Viman com Planilha
+        </button>
+        <button
+          id="tabBtnLancTesteContabil"
+          type="button"
+          onclick="trocarAbaContabil('teste')"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-teal-100/80 hover:text-white transition cursor-pointer"
+        >
+          Lançamento de teste
         </button>
       </nav>
     </div>
@@ -2097,6 +2106,80 @@
                 </td>
               </tr>
             </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="abaContabilLancTeste" class="hidden space-y-5">
+      <div class="surface-card rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Lançamento de teste</h2>
+          <p class="text-sm text-slate-600 mt-1">Escolha o caixa ou a conta e lance um valor para ver como a conciliação trata esse lançamento.
+            Ele fica só aqui no site: não vai para o Viman e não é gravado na planilha de marcação.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3 items-end">
+          <label class="block xl:col-span-1">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Empresa</span>
+            <select id="ltEmpresa" onchange="ltAtualizarContas()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white"></select>
+          </label>
+          <label class="block xl:col-span-2">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Caixa / conta</span>
+            <select id="ltConta" onchange="ltMostrarOutra()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white"></select>
+          </label>
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Data</span>
+            <input id="ltData" type="date" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+          </label>
+          <div class="block">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Tipo</span>
+            <div class="inline-flex w-full rounded-lg border border-slate-300 overflow-hidden text-sm font-bold">
+              <button id="ltTipoEnt" type="button" onclick="ltTipo('E')" class="flex-1 px-3 py-2 cursor-pointer">Entrada</button>
+              <button id="ltTipoSai" type="button" onclick="ltTipo('S')" class="flex-1 px-3 py-2 cursor-pointer">Saída</button>
+            </div>
+          </div>
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Valor (R$)</span>
+            <input id="ltValor" type="text" inputmode="decimal" placeholder="0,00" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white tabular-nums text-right">
+          </label>
+        </div>
+        <div id="ltOutraBox" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3">
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Código no Viman</span>
+            <input id="ltOutraCod" type="text" placeholder="ex.: 12" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+          </label>
+          <label class="block md:col-span-2">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Nome do caixa / banco</span>
+            <input id="ltOutraNome" type="text" placeholder="ex.: CAIXA GERAL" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+          </label>
+        </div>
+        <div class="flex flex-col md:flex-row gap-3 md:items-end">
+          <label class="block flex-1">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Histórico</span>
+            <input id="ltHistorico" type="text" placeholder="ex.: PAGTO FORNECEDOR NF 1234" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+          </label>
+          <button type="button" onclick="ltLancar()" class="rounded-lg bg-[#04736A] hover:bg-[#03332F] text-white text-sm font-bold px-5 py-2 cursor-pointer">Lançar teste</button>
+        </div>
+        <p id="ltAviso" class="text-xs text-slate-500"></p>
+      </div>
+
+      <div class="surface-card rounded-xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-slate-900">Lançamentos de teste <span id="ltQtd" class="text-slate-500 font-semibold"></span></h3>
+          <div class="flex gap-2">
+            <button type="button" onclick="trocarAbaContabil('viman')" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Ver na conferência</button>
+            <button type="button" onclick="ltLimparTodos()" class="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">Apagar todos</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                <th class="py-2 pr-3">Data</th><th class="py-2 pr-3">Empresa</th><th class="py-2 pr-3">Caixa / conta</th>
+                <th class="py-2 pr-3">Histórico</th><th class="py-2 pr-3 text-right">Valor</th><th class="py-2 pr-3">Resultado na conciliação</th><th class="py-2"></th>
+              </tr>
+            </thead>
+            <tbody id="ltTabela"></tbody>
           </table>
         </div>
       </div>
@@ -15149,6 +15232,10 @@ function renderizarBadgeStatusConferencia(r) {
 
     // --- FUNÇÕES DE GRAVAÇÃO E INICIALIZAÇÃO DO CONTÁBIL MANTIDAS INTACTAS ---
     async function gravarConferenciaNaPlanilhaContabil() {
+      if (typeof ltTemTesteAtivo === "function" && ltTemTesteAtivo()) {
+        mostrarAlerta("Há lançamentos de teste na conferência. Apague-os na aba \"Lançamento de teste\" antes de marcar a planilha.", "warn");
+        return;
+      }
       if (estadoContabil.blocosConferencia.length === 0) {
         mostrarAlerta("Envie pelo menos um extrato do Viman antes de marcar na planilha.", "warn");
         return;
@@ -16669,5 +16756,232 @@ async function descGravar() {
 })();
 </script>
 
+
+<script id="lanc-teste-contabil">
+(function () {
+  var CHAVE = "contabil_lanc_teste_v1";
+  var tipoAtual = "S";
+  estadoContabil.subAbaContabil = "viman";
+  try { estadoContabil.lancTeste = JSON.parse(localStorage.getItem(CHAVE) || "[]") || []; } catch (e) { estadoContabil.lancTeste = []; }
+
+  function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estadoContabil.lancTeste)); } catch (e) {} }
+  function el(id) { return document.getElementById(id); }
+  function esc(t) { return typeof escapeHtml === "function" ? escapeHtml(String(t == null ? "" : t)) : String(t == null ? "" : t); }
+  function brl(v) { return (v < 0 ? "−" : "+") + "R$ " + Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  window.ltTemTesteAtivo = function () {
+    return (estadoContabil.arquivosViman || []).some(function (a) { return a.movimentos.some(function (m) { return m.teste; }); });
+  };
+
+  // ---------- troca de abas do Contábil ----------
+  window.trocarAbaContabil = function (qual) {
+    estadoContabil.subAbaContabil = qual === "teste" ? "teste" : "viman";
+    if (estadoContabil.setorAtivo !== "contabil") { selecionarSetor("contabil"); return; }
+    ltAplicarVisibilidade();
+  };
+  function ltAplicarVisibilidade() {
+    var noCont = estadoContabil.setorAtivo === "contabil";
+    var teste = noCont && estadoContabil.subAbaContabil === "teste";
+    var secT = el("abaContabilLancTeste"), secV = el("abaContabilViman");
+    if (secT) secT.classList.toggle("hidden", !teste);
+    if (noCont && secV) secV.classList.toggle("hidden", teste);
+    var ativo = "py-3 text-sm font-bold border-b-[3px] border-[#C2340A] text-white transition cursor-pointer";
+    var inativo = "py-3 text-sm font-medium border-b-[3px] border-transparent text-teal-100/80 hover:text-white transition cursor-pointer";
+    if (el("tabBtnVimanContabil")) el("tabBtnVimanContabil").className = teste ? inativo : ativo;
+    if (el("tabBtnLancTesteContabil")) el("tabBtnLancTesteContabil").className = teste ? ativo : inativo;
+    if (teste) ltPrepararForm();
+  }
+  var _selSetorOrig = selecionarSetor;
+  selecionarSetor = function () {
+    var r = _selSetorOrig.apply(this, arguments);
+    try { ltAplicarVisibilidade(); } catch (e) {}
+    return r;
+  };
+  window.selecionarSetor = selecionarSetor;
+
+  // ---------- formulário ----------
+  function empresasDisponiveis() {
+    var l = [];
+    function add(e) { e = String(e || "").trim(); if (e && !l.some(function (x) { return empresasEquivalentesFront(x, e); })) l.push(e); }
+    (estadoContabil.arquivosViman || []).forEach(function (a) { if (!a.ehTeste) add(a.empresa); });
+    try { obterListaEmpresasDisponiveisContabil().forEach(add); } catch (e) {}
+    add("ERAS");
+    return l;
+  }
+  function contasDaEmpresa(emp) {
+    var mapa = {}, lista = [];
+    function add(cod, nome, tipo) {
+      cod = String(cod || "").trim(); nome = String(nome || "").trim();
+      var k = cod || ("N:" + nome);
+      if (!cod && !nome) return;
+      if (mapa[k]) { if (!mapa[k].tipo && tipo) mapa[k].tipo = tipo; return; }
+      mapa[k] = { codigo: cod, nome: nome, tipo: tipo || "" }; lista.push(mapa[k]);
+    }
+    (estadoContabil.arquivosViman || []).forEach(function (a) {
+      if (a.ehTeste || !empresasEquivalentesFront(a.empresa, emp)) return;
+      (a.bancosUnicos || []).forEach(function (b) { add(b.codigo, b.nomeBanco, ""); });
+    });
+    (estadoContabil.contasPlanilha || []).forEach(function (c) {
+      if (empresasEquivalentesFront(c.empresa, emp)) add(c.codigoViman, c.banco, c.tipo);
+    });
+    lista.sort(function (a, b) {
+      var ca = /CAIXA/i.test(a.nome) ? 0 : 1, cb = /CAIXA/i.test(b.nome) ? 0 : 1;
+      return ca - cb || (Number(a.codigo) || 9999) - (Number(b.codigo) || 9999) || a.nome.localeCompare(b.nome);
+    });
+    return lista;
+  }
+  function ltPrepararForm() {
+    var sel = el("ltEmpresa"); if (!sel) return;
+    var atual = sel.value;
+    var emps = empresasDisponiveis();
+    sel.innerHTML = emps.map(function (e) { return '<option value="' + esc(e) + '">' + esc(e) + "</option>"; }).join("");
+    if (atual && emps.indexOf(atual) !== -1) sel.value = atual;
+    if (el("ltData") && !el("ltData").value) {
+      var d = new Date(); el("ltData").value = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    }
+    ltAtualizarContas();
+    ltTipo(tipoAtual);
+    ltRenderizar();
+  }
+  window.ltAtualizarContas = function () {
+    var emp = el("ltEmpresa").value, sel = el("ltConta"), ant = sel.value;
+    var contas = contasDaEmpresa(emp);
+    sel.innerHTML = contas.map(function (c, i) {
+      var rot = (c.codigo ? c.codigo + " — " : "") + (c.nome || "(sem nome)") + (c.tipo ? " (" + c.tipo + ")" : "");
+      return '<option value="' + i + '">' + esc(rot) + "</option>";
+    }).join("") + '<option value="outra">Outro caixa (digitar código e nome)</option>';
+    sel._contas = contas;
+    if (ant && sel.querySelector('option[value="' + ant + '"]')) sel.value = ant;
+    el("ltAviso").textContent = contas.length ? "" :
+      "Nenhuma conta dessa empresa carregada. Carregue o extrato do Viman ou a planilha de marcação na aba de conferência, ou use \"Outro caixa\".";
+    ltMostrarOutra();
+  };
+  window.ltMostrarOutra = function () { el("ltOutraBox").classList.toggle("hidden", el("ltConta").value !== "outra"); };
+  window.ltTipo = function (t) {
+    tipoAtual = t === "E" ? "E" : "S";
+    el("ltTipoEnt").className = "flex-1 px-3 py-2 cursor-pointer " + (tipoAtual === "E" ? "bg-emerald-600 text-white" : "bg-white text-slate-600");
+    el("ltTipoSai").className = "flex-1 px-3 py-2 cursor-pointer " + (tipoAtual === "S" ? "bg-rose-600 text-white" : "bg-white text-slate-600");
+  };
+
+  window.ltLancar = function () {
+    var emp = el("ltEmpresa").value;
+    var sel = el("ltConta"), conta;
+    if (sel.value === "outra") {
+      conta = { codigo: String(el("ltOutraCod").value || "").replace(/\D/g, ""), nome: String(el("ltOutraNome").value || "").trim().toUpperCase() };
+      if (!conta.codigo && !conta.nome) { mostrarAlerta("Digite o código ou o nome do caixa.", "warn"); return; }
+    } else conta = (sel._contas || [])[Number(sel.value)];
+    if (!emp || !conta) { mostrarAlerta("Escolha a empresa e o caixa/conta.", "warn"); return; }
+    var dIso = el("ltData").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dIso)) { mostrarAlerta("Informe a data do lançamento.", "warn"); return; }
+    var v = parseNumeroViman(String(el("ltValor").value || "").replace(/[R$\s]/g, ""));
+    v = Math.abs(Math.round(Number(v || 0) * 100) / 100);
+    if (!v) { mostrarAlerta("Informe um valor maior que zero.", "warn"); return; }
+    var hist = String(el("ltHistorico").value || "").trim() || "LANÇAMENTO DE TESTE";
+    estadoContabil.lancTeste.push({
+      id: "T" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      empresa: emp, codigo: conta.codigo || "", nomeBanco: conta.nome || "", data: dIso,
+      valor: tipoAtual === "E" ? v : -v, historico: hist
+    });
+    salvar();
+    el("ltValor").value = ""; el("ltHistorico").value = "";
+    ltAplicarNaConferencia();
+    mostrarAlerta("Lançamento de teste incluído na conferência.", "success");
+  };
+  window.ltRemover = function (id) {
+    estadoContabil.lancTeste = estadoContabil.lancTeste.filter(function (t) { return t.id !== id; });
+    salvar(); ltAplicarNaConferencia();
+  };
+  window.ltLimparTodos = function () {
+    if (!estadoContabil.lancTeste.length) return;
+    if (!confirm("Apagar todos os lançamentos de teste?")) return;
+    estadoContabil.lancTeste = []; salvar(); ltAplicarNaConferencia();
+  };
+
+  // ---------- entra na conferência (só na memória do site) ----------
+  function ltAplicarNaConferencia() {
+    var arqs = estadoContabil.arquivosViman || (estadoContabil.arquivosViman = []);
+    arqs.forEach(function (a) { a.movimentos = a.movimentos.filter(function (m) { return !m.teste; }); });
+    estadoContabil.arquivosViman = arqs = arqs.filter(function (a) { return !a.ehTeste; });
+
+    estadoContabil.lancTeste.forEach(function (t) {
+      var arq = arqs.find(function (a) { return empresasEquivalentesFront(a.empresa, t.empresa); });
+      if (!arq) {
+        arq = { id: "VIMAN_TESTE_" + t.empresa, nomeArquivo: "LANÇAMENTOS DE TESTE - " + t.empresa, empresa: t.empresa,
+                empresaDefinidaManualmente: true, ehTeste: true, saldosIniciais: {}, saldosFinais: {}, bancosUnicos: [], movimentos: [] };
+        arqs.push(arq);
+      }
+      var cod = t.codigo || ("T" + normalizarTextoSimples(t.nomeBanco).replace(/\W/g, "").slice(0, 8));
+      if (!(arq.bancosUnicos || []).some(function (b) { return b.codigo === cod; })) {
+        (arq.bancosUnicos = arq.bancosUnicos || []).push({ codigo: cod, nomeBanco: t.nomeBanco || ("CÓD. " + cod) });
+      }
+      var p = t.data.split("-");
+      arq.movimentos.push({
+        uid: "TESTE_" + t.id, teste: true, idTeste: t.id, linhaArquivo: 0,
+        chaveDia: p[2] + "/" + p[1], dataCompleta: p[2] + "/" + p[1] + "/" + p[0],
+        ordemData: Number(p[0]) * 10000 + Number(p[1]) * 100 + Number(p[2]),
+        codigo: cod, nomeBanco: t.nomeBanco, historico: "[TESTE] " + t.historico, valor: t.valor, saldo: 0
+      });
+    });
+    try { renderizarListaArquivosViman(); } catch (e) {}
+    try { recalcularConferenciaViman(); } catch (e) { console.warn("Lançamento de teste: conferência", e); }
+    ltRenderizar();
+  }
+  window.ltAplicarNaConferencia = ltAplicarNaConferencia;
+
+  function resultadoDe(t) {
+    var mov = null, blocoM = null;
+    (estadoContabil.arquivosViman || []).some(function (a) {
+      mov = a.movimentos.find(function (m) { return m.idTeste === t.id; }) || null; return !!mov;
+    });
+    if (!mov) return { cls: "bg-slate-100 text-slate-600", txt: "Não entrou na conferência" };
+    (estadoContabil.blocosConferencia || []).some(function (b) { if ((b.movimentos || []).indexOf(mov) !== -1) { blocoM = b; return true; } return false; });
+    if (mov.par && mov.par.tipo === "DATA_DIFERENTE") return { cls: "bg-amber-100 text-amber-900", txt: "Achou o valor no banco em outra data", st: blocoM && blocoM.status };
+    if (mov.par) return { cls: "bg-emerald-100 text-emerald-800", txt: "Casou com o extrato do banco (" + mov.par.tipo + ")", st: blocoM && blocoM.status };
+    if (blocoM && blocoM.temExtrato) return { cls: "bg-rose-100 text-rose-800", txt: "Não está no extrato do banco", st: blocoM.status };
+    return { cls: "bg-slate-100 text-slate-700", txt: "Conta sem extrato do banco carregado", st: blocoM && blocoM.status };
+  }
+  function ltRenderizar() {
+    var tb = el("ltTabela"); if (!tb) return;
+    var l = estadoContabil.lancTeste;
+    el("ltQtd").textContent = l.length ? "(" + l.length + ")" : "";
+    if (!l.length) { tb.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-sm text-slate-500">Nenhum lançamento de teste. Preencha o formulário acima e clique em "Lançar teste".</td></tr>'; return; }
+    tb.innerHTML = l.map(function (t) {
+      var r = resultadoDe(t), p = t.data.split("-");
+      return '<tr class="border-b border-slate-100">' +
+        '<td class="py-2 pr-3 tabular-nums">' + p[2] + "/" + p[1] + "/" + p[0] + "</td>" +
+        '<td class="py-2 pr-3">' + esc(t.empresa) + "</td>" +
+        '<td class="py-2 pr-3">' + esc((t.codigo ? t.codigo + " — " : "") + (t.nomeBanco || "")) + "</td>" +
+        '<td class="py-2 pr-3">' + esc(t.historico) + "</td>" +
+        '<td class="py-2 pr-3 text-right tabular-nums font-bold ' + (t.valor < 0 ? "text-rose-700" : "text-emerald-700") + '">' + brl(t.valor) + "</td>" +
+        '<td class="py-2 pr-3"><span class="inline-block rounded-md px-2 py-0.5 text-xs font-bold ' + r.cls + '">' + esc(r.txt) + "</span>" +
+          (r.st ? ' <span class="text-xs text-slate-500">dia: ' + esc(r.st) + "</span>" : "") + "</td>" +
+        '<td class="py-2 text-right"><button type="button" onclick="ltRemover(\'' + t.id + '\')" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Apagar</button></td>' +
+        "</tr>";
+    }).join("");
+  }
+
+  // quando o extrato do Viman/banco é recarregado, recoloca os testes salvos
+  var _recalcOrig = recalcularConferenciaViman;
+  var _reaplicando = false;
+  recalcularConferenciaViman = function () {
+    if (!_reaplicando && estadoContabil.lancTeste.length) {
+      var faltando = estadoContabil.lancTeste.some(function (t) {
+        return !(estadoContabil.arquivosViman || []).some(function (a) { return a.movimentos.some(function (m) { return m.idTeste === t.id; }); });
+      });
+      if (faltando) { _reaplicando = true; try { ltAplicarNaConferencia(); } finally { _reaplicando = false; } return; }
+    }
+    var r = _recalcOrig.apply(this, arguments);
+    try { ltRenderizar(); } catch (e) {}
+    return r;
+  };
+  window.recalcularConferenciaViman = recalcularConferenciaViman;
+
+  function iniciar() {
+    try { ltAplicarVisibilidade(); } catch (e) {}
+    if (estadoContabil.lancTeste.length) { try { ltAplicarNaConferencia(); } catch (e) {} }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else setTimeout(iniciar, 0);
+})();
+</script>
 </body>
 </html>
