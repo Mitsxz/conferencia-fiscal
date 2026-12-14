@@ -8906,6 +8906,21 @@ async function buscarLivrosNoDrive(automatico) {
         var texto = await extrairTextoPdfBytes(bytes.buffer, json.nome);
         if (texto && texto.trim()) { textos.push(texto); achados.push(emps[i] + " " + meses[j] + " (" + json.nome + ")"); }
         else faltando.push(emps[i] + " " + meses[j] + "/" + ano + " (PDF sem texto)");
+        // SURGILOG: livros das filiais que vêm junto com o da matriz
+        var extras = (json.extras || []);
+        for (var x = 0; x < extras.length; x++) {
+          var ex = extras[x];
+          if (!ex || !ex.base64) continue;
+          prog.textContent = "Lendo o livro da filial " + ex.filial + " de " + emps[i] + " " + meses[j] + "/" + ano + "…";
+          try {
+            var binF = atob(ex.base64), bytesF = new Uint8Array(binF.length);
+            for (var kf = 0; kf < binF.length; kf++) bytesF[kf] = binF.charCodeAt(kf);
+            var textoF = await extrairTextoPdfBytes(bytesF.buffer, ex.nome);
+            if (textoF && textoF.trim()) { textos.push(textoF); achados.push(emps[i] + " F" + ex.filial + " " + meses[j] + " (" + ex.nome + ")"); }
+            else faltando.push(emps[i] + " F" + ex.filial + " " + meses[j] + "/" + ano + " (PDF sem texto)");
+          } catch (eF) { faltando.push(emps[i] + " F" + ex.filial + " " + meses[j] + "/" + ano + " (" + eF.message + ")"); }
+        }
+        (json.faltandoFiliais || []).forEach(function (fx) { faltando.push("livro da filial " + fx); });
       }
     }
   } finally {
