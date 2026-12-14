@@ -791,6 +791,18 @@
     <div id="navAbasControladoria" class="hidden max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
       <nav class="flex flex-wrap items-center gap-5 border-t border-white/15" aria-label="Abas do Setor Controladoria">
         <button
+          type="button"
+          onclick="abrirGavetaArea('controladoria')"
+          title="Menu da Controladoria (Registro de Execuções e Time)"
+          class="my-2 p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition cursor-pointer flex items-center justify-center"
+        >
+          <span class="flex flex-col gap-1 w-4">
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+            <span class="block h-0.5 w-full bg-current rounded"></span>
+          </span>
+        </button>
+        <button
           id="tabBtnPainelControladoria"
           type="button"
           class="py-3 text-sm font-bold border-b-[3px] border-[#C2340A] text-white transition cursor-pointer"
@@ -10240,10 +10252,11 @@ function renderizarBadgeStatusConferencia(r) {
         var parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_EXECUCOES_AREA) || "{}");
         return {
           fiscal: Array.isArray(parsed.fiscal) ? parsed.fiscal : [],
-          contabil: Array.isArray(parsed.contabil) ? parsed.contabil : []
+          contabil: Array.isArray(parsed.contabil) ? parsed.contabil : [],
+          controladoria: Array.isArray(parsed.controladoria) ? parsed.controladoria : []
         };
       } catch (e) {
-        return { fiscal: [], contabil: [] };
+        return { fiscal: [], contabil: [], controladoria: [] };
       }
     })();
 
@@ -10433,8 +10446,12 @@ function renderizarBadgeStatusConferencia(r) {
       } catch (e) {}
     }
 
+    function _areaDaGaveta(setor) {
+      return setor === "contabil" ? "contabil" : (setor === "controladoria" ? "controladoria" : "fiscal");
+    }
+
     function registrarExecucaoArea(setor, acaoDescricao, tipoExecucao) {
-      var area = setor === "contabil" ? "contabil" : "fiscal";
+      var area = _areaDaGaveta(setor);
       var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
       var nomePessoa = obterNomeExibicaoUsuario(emailAtual);
       var infoCargo = identificarAreaECargoUsuario(emailAtual);
@@ -10498,7 +10515,7 @@ function renderizarBadgeStatusConferencia(r) {
     }
 
     function montarTimeParaSetor(setor) {
-      var areaAlvo = setor === "contabil" ? "contabil" : "fiscal";
+      var areaAlvo = _areaDaGaveta(setor);
       var vistosEmail = {};
       var vistosChaveMembro = {};
       var lista = [];
@@ -10512,7 +10529,9 @@ function renderizarBadgeStatusConferencia(r) {
         if (!limpo || vistosEmail[limpo]) return;
         vistosEmail[limpo] = true;
         var info = identificarAreaECargoUsuario(limpo);
-        var pertenceAoTime = (areaAlvo === "fiscal" && info.podeFiscal) || (areaAlvo === "contabil" && info.podeContabil);
+        var pertenceAoTime = (areaAlvo === "fiscal" && info.podeFiscal) || (areaAlvo === "contabil" && info.podeContabil) ||
+          (areaAlvo === "controladoria" && (info.cargoLabel === "CONTROLADORIA" ||
+            (limpo === String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase() && estado.ehControladoria === true)));
         if (!pertenceAoTime) return;
 
         var nomeResolvido = String(nomesConhecidosPorEmail[limpo] || "").trim();
@@ -10564,7 +10583,7 @@ function renderizarBadgeStatusConferencia(r) {
     }
 
     function renderizarConteudoGavetaArea(setor) {
-      var area = setor === "contabil" ? "contabil" : "fiscal";
+      var area = _areaDaGaveta(setor);
       var titEl = document.getElementById("gavetaTituloArea");
       var subEl = document.getElementById("gavetaSubtituloArea");
       var cargoBadge = document.getElementById("badgeCargoAtualGaveta");
@@ -10574,15 +10593,15 @@ function renderizarBadgeStatusConferencia(r) {
       var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
       var infoAtual = identificarAreaECargoUsuario(emailAtual);
 
-      if (titEl) titEl.textContent = area === "contabil" ? "SETOR CONTÁBIL" : "SETOR FISCAL";
-      if (subEl) subEl.textContent = area === "contabil" ? "Conferência Viman & Planilha" : "Notas, Livro Fiscal & Verificadas";
+      if (titEl) titEl.textContent = area === "contabil" ? "SETOR CONTÁBIL" : (area === "controladoria" ? "CONTROLADORIA" : "SETOR FISCAL");
+      if (subEl) subEl.textContent = area === "contabil" ? "Conferência Viman & Planilha" : (area === "controladoria" ? "Descarte de produtos" : "Notas, Livro Fiscal & Verificadas");
       if (cargoBadge) {
         cargoBadge.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-full border " + obterClasseCorCargo(infoAtual.cargoLabel);
         cargoBadge.textContent = infoAtual.cargoLabel;
       }
 
       if (execBox) {
-        var logs = execucoesPorArea[area] || [];
+        var logs = execucoesPorArea[area] || (execucoesPorArea[area] = []);
         if (logs.length === 0) {
           execBox.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-3">Nenhuma execução registrada nesta área ainda.</div>';
         } else {
@@ -10662,9 +10681,13 @@ function renderizarBadgeStatusConferencia(r) {
     }
 
     function abrirGavetaArea(setor) {
-      var area = setor === "contabil" ? "contabil" : "fiscal";
+      var area = _areaDaGaveta(setor);
       var emailAtual = localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "";
       var info = identificarAreaECargoUsuario(emailAtual);
+      if (area === "controladoria" && estado.ehControladoria !== true) {
+        mostrarAlerta("O menu da Controladoria é só para a Controladoria.", "warn");
+        return;
+      }
       if (area === "contabil" && !info.podeContabil) {
         mostrarAlerta("Seu perfil (" + info.cargoLabel + ") tem acesso apenas ao setor FISCAL.", "warn");
         return;
@@ -15674,6 +15697,7 @@ async function descConfirmarImport() {
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     prev.innerHTML = '<span class="text-emerald-800 font-bold text-xs">✓ Aba "' + escapeHtml(json.aba) + '" criada (oculta) com ' + json.linhas + ' linha(s).</span>';
     mostrarAlerta("Aba " + json.aba + " criada na planilha de descarte.", "success");
+    try { registrarExecucaoArea("controladoria", "Importou o pedido de descarte " + (imp.setor ? "(" + imp.setor + ") " : "") + "→ criou a aba " + json.aba + " com " + json.linhas + " linha(s)", "DESCARTE"); } catch (eLog) {}
     descEstado.importando = null;
     await descCarregarAbas(json.aba);
     descCarregarPedidos();
@@ -16009,6 +16033,10 @@ async function descCruzar() {
     empLinha.forEach(function (e, i) { if (e && linhas[i][0] && empresas.indexOf(e) === -1) empresas.push(e); });
     empresas.sort();
     descEstado.resultado = { aba: nomeAba, linhas: linhas, pedido: m, col: col, empLinha: empLinha, empresas: empresas };
+    try {
+      registrarExecucaoArea("controladoria", "Cruzou a aba " + nomeAba + " com o Viman: " + resumo.total + " item(ns) — " +
+        resumo.ok + " ok, " + resumo.aviso + " com aviso, " + resumo.nao + " não encontrado(s)", "CRUZAMENTO");
+    } catch (eLog) {}
     descEstado.filtroEmp = {};
     empresas.forEach(function (e) { descEstado.filtroEmp[e] = true; });
     _descRenderResultado();
@@ -16105,6 +16133,7 @@ async function descGravar() {
     var lc = json.lancamentos;
     var extra = lc ? " Lançado em: " + lc.resumo + "." + (lc.avisos && lc.avisos.length ? " Atenção: " + lc.avisos.join("; ") + "." : "") : "";
     mostrarAlerta("Cruzamento gravado na aba " + json.aba + " (" + json.linhas + " linhas)." + extra, lc && lc.avisos && lc.avisos.length ? "warn" : "success");
+    try { registrarExecucaoArea("controladoria", "Gravou o cruzamento na aba " + json.aba + " (" + json.linhas + " linhas)" + (lc && lc.resumo ? " — lançado em: " + lc.resumo : ""), "GRAVAÇÃO"); } catch (eLog) {}
   } catch (e) {
     mostrarAlerta("Não foi possível gravar: " + e.message, "error");
   }
