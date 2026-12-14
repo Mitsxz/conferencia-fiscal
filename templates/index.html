@@ -16995,14 +16995,22 @@ async function descGravar() {
     }
     // Leiaute do Viman (Movimento simples de caixa), sem cabeçalho:
     // Codigo empresa;Codigo caixa;Codigo tipo movimento;Data movimento;Nº Documento;Valor;Historico;
-    var linhas = ord.map(function (t) {
+    var linhas = ord.map(function (t, idx) {
       var p = t.data.split("-");
       return [
         txt(t.codEmpresa), txt(t.codigo), txt(t.codTipoMov), p[2] + "/" + p[1] + "/" + p[0],
-        txt(t.numDoc), Math.abs(Number(t.valor || 0)).toFixed(2).replace(".", ","), txt(t.historico)
+        txt(t.numDoc) || String(idx + 1), Math.abs(Number(t.valor || 0)).toFixed(2).replace(".", ","), txt(t.historico)
       ].join(";") + ";";
     });
-    var conteudo = linhas.join("\r\n") + "\r\n";
+    // cabeçalho igual ao LEIAUTE da tela de importação do Viman
+    var CAB = "Codigo empresa;Codigo caixa;Codigo tipo movimento;Data movimento;N\u00ba Documento;Valor;Historico;";
+    var conteudo = [CAB].concat(linhas).join("\r\n") + "\r\n";
+    // Viman (Windows) lê ANSI/Windows-1252: o "º" vira o byte 0xBA
+    var bytes = new Uint8Array(conteudo.length);
+    for (var bi = 0; bi < conteudo.length; bi++) {
+      var cc = conteudo.charCodeAt(bi);
+      bytes[bi] = cc === 0xBA ? 0xBA : (cc < 128 ? cc : 0x20);
+    }
     var emps = Array.from(new Set(ord.map(function (t) { return t.empresa; })));
     var d = new Date();
     var nome = (emps.length === 1 ? txt(emps[0]).toLowerCase().replace(/[^a-z0-9]+/g, "") : "varias") + "-" +
@@ -17013,7 +17021,7 @@ async function descGravar() {
         var pasta = await pastaComPermissao();
         if (pasta) {
           var arq = await pasta.getFileHandle(nome, { create: true });
-          var w = await arq.createWritable(); await w.write(conteudo); await w.close();
+          var w = await arq.createWritable(); await w.write(bytes); await w.close();
           mostrarAlerta('CSV salvo em ' + pasta.name + '\\' + nome + '. No Viman, escolha "Movimento simples de caixa" e esse arquivo.', "success");
           ltInfoPasta();
           return;
@@ -17023,7 +17031,7 @@ async function descGravar() {
         mostrarAlerta("Não consegui salvar na pasta (" + e.message + "). Vou baixar normalmente.", "warn");
       }
     }
-    var blob = new Blob([conteudo], { type: "text/csv" });
+    var blob = new Blob([bytes], { type: "text/csv" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = nome;
     document.body.appendChild(a); a.click();
