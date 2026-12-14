@@ -2161,6 +2161,7 @@
           <button type="button" onclick="ltLancar()" class="rounded-lg bg-[#04736A] hover:bg-[#03332F] text-white text-sm font-bold px-5 py-2 cursor-pointer">Lançar teste</button>
         </div>
         <p id="ltAviso" class="text-xs text-slate-500"></p>
+        <p class="text-xs text-slate-500">Para importar no Viman: baixe o CSV, copie para a pasta <b>i:\vsis\uf8\lct.caixa\imp</b> e, na tela de importação, digite o nome do arquivo (ex.: LT141226) no campo Arquivo.</p>
       </div>
 
       <div class="surface-card rounded-xl p-5 space-y-3">
@@ -16924,8 +16925,8 @@ async function descGravar() {
     var blob = new Blob([linhas.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
     var emps = Array.from(new Set(ord.map(function (t) { return t.empresa; })));
     var d = new Date();
-    var nome = "Lancamentos teste Viman - " + (emps.length === 1 ? txt(emps[0]) : "varias empresas") + " - " +
-      ("0" + d.getDate()).slice(-2) + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + d.getFullYear() + ".csv";
+    // nome curto e sem espaço: o Viman lê da pasta lct.caixa\imp e não aceita nome comprido
+    var nome = "LT" + ("0" + d.getDate()).slice(-2) + ("0" + (d.getMonth() + 1)).slice(-2) + String(d.getFullYear()).slice(-2) + ".csv";
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = nome;
     document.body.appendChild(a); a.click();
