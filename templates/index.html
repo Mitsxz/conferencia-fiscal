@@ -2156,6 +2156,14 @@
             <span class="block text-xs font-semibold text-slate-600 mb-1">Nº documento</span>
             <input id="ltNumDoc" type="text" placeholder="ex.: 1234" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
           </label>
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Caixa de destino (código no Viman)</span>
+            <input id="ltCaixaDestino" type="text" inputmode="numeric" placeholder="ex.: 26" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+          </label>
+          <label class="block md:col-span-2">
+            <span class="block text-xs font-semibold text-slate-600 mb-1">Complemento do histórico</span>
+            <input id="ltComplemento" type="text" placeholder="ex.: TESTE" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+          </label>
         </div>
         <div id="ltOutraBox" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3">
           <label class="block">
@@ -2175,8 +2183,9 @@
           <button type="button" onclick="ltLancar()" class="rounded-lg bg-[#04736A] hover:bg-[#03332F] text-white text-sm font-bold px-5 py-2 cursor-pointer">Lançar teste</button>
         </div>
         <p id="ltAviso" class="text-xs text-slate-500"></p>
-        <p class="text-xs text-slate-500">O CSV sai no leiaute do Viman (Movimento simples de caixa): <b>Codigo empresa;Codigo caixa;Codigo tipo movimento;Data movimento;Nº Documento;Valor;Historico;</b>
-          e é salvo direto na pasta <b>C:\VSIS\uf8\lct.caixa\imp</b>. Na primeira vez o navegador pede para você escolher essa pasta.
+        <p class="text-xs text-slate-500">O CSV sai no modelo que o Viman importou (sem cabeçalho):
+          <b>empresa;caixa;tipo;dia;mês;ano;nº doc;reais;centavos;histórico;complemento;caixa destino</b>,
+          salvo direto na pasta <b>C:\VSIS\uf8\lct.caixa\imp</b>. Na primeira vez o navegador pede para você escolher essa pasta.
           <button type="button" onclick="ltTrocarPastaViman()" class="font-bold text-[#04736A] hover:underline cursor-pointer">Trocar pasta</button> <span id="ltPastaInfo"></span></p>
       </div>
 
@@ -16884,7 +16893,9 @@ async function descGravar() {
   function ltPreencherCodigos() {
     var c = codigos(), emp = normalizarTextoSimples(el("ltEmpresa").value);
     if (el("ltCodEmpresa")) el("ltCodEmpresa").value = (c.emp || {})[emp] || "";
-    if (el("ltCodTipoMov")) el("ltCodTipoMov").value = (c.tipo || {})[tipoAtual] || "";
+    // padrão do Viman (custo gerencial F-Fixo): entrada 205 RENDIMENTOS (Doc.Entrada), saída 801 OUTRAS SAIDAS (Doc.Retirad)
+    if (el("ltCodTipoMov")) el("ltCodTipoMov").value = (c.tipo || {})[tipoAtual] || "504";
+    if (el("ltCaixaDestino") && (c.destino || {})[emp]) el("ltCaixaDestino").value = c.destino[emp];
   }
   window.ltTipo = function (t) {
     tipoAtual = t === "E" ? "E" : "S";
@@ -16910,15 +16921,19 @@ async function descGravar() {
     var codEmp = String(el("ltCodEmpresa").value || "").trim();
     var codTipo = String(el("ltCodTipoMov").value || "").trim();
     var numDoc = String(el("ltNumDoc").value || "").trim();
+    var caixaDestino = String(el("ltCaixaDestino").value || "").trim();
+    var complemento = String(el("ltComplemento").value || "").trim();
+    if (!caixaDestino) { mostrarAlerta("Informe o código do caixa de destino (o modelo do Viman exige).", "warn"); return; }
     if (!codEmp || !codTipo) { mostrarAlerta("Informe o código da empresa e o código do tipo de movimento do Viman (o CSV precisa deles).", "warn"); return; }
     if (!conta.codigo) { mostrarAlerta("Esse caixa está sem código do Viman. Use \"Outro caixa\" e digite o código.", "warn"); return; }
     var c = codigos(); c.emp = c.emp || {}; c.tipo = c.tipo || {};
-    c.emp[normalizarTextoSimples(emp)] = codEmp; c.tipo[tipoAtual] = codTipo; salvarCodigos(c);
+    c.emp[normalizarTextoSimples(emp)] = codEmp; c.tipo[tipoAtual] = codTipo;
+    c.destino = c.destino || {}; c.destino[normalizarTextoSimples(emp)] = caixaDestino; salvarCodigos(c);
     estadoContabil.lancTeste.push({
       id: "T" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       empresa: emp, codigo: conta.codigo || "", nomeBanco: conta.nome || "", data: dIso,
       valor: tipoAtual === "E" ? v : -v, historico: hist,
-      codEmpresa: codEmp, codTipoMov: codTipo, numDoc: numDoc
+      codEmpresa: codEmp, codTipoMov: codTipo, numDoc: numDoc, caixaDestino: caixaDestino, complemento: complemento
     });
     salvar();
     el("ltValor").value = ""; el("ltHistorico").value = ""; el("ltNumDoc").value = "";
@@ -16982,9 +16997,9 @@ async function descGravar() {
   window.ltBaixarPlanilhaViman = async function () {
     var l = estadoContabil.lancTeste || [];
     if (!l.length) { mostrarAlerta("Não há lançamentos de teste para baixar.", "warn"); return; }
-    var falta = l.filter(function (t) { return !t.codEmpresa || !t.codTipoMov || !t.codigo; });
+    var falta = l.filter(function (t) { return !t.codEmpresa || !t.codTipoMov || !t.codigo || !t.caixaDestino; });
     if (falta.length) {
-      mostrarAlerta(falta.length + " lançamento(s) sem código da empresa, do caixa ou do tipo de movimento. Apague e lance de novo com os códigos.", "warn");
+      mostrarAlerta(falta.length + " lançamento(s) sem código da empresa, do caixa, do tipo de movimento ou do caixa de destino. Apague e lance de novo.", "warn");
       return;
     }
     var ord = l.slice().sort(function (a, b) { return (a.data + (a.codigo || "")).localeCompare(b.data + (b.codigo || "")); });
@@ -16993,24 +17008,24 @@ async function descGravar() {
         .replace(/º/g, "O").replace(/ª/g, "A").replace(/[^\x20-\x7E]/g, " ")
         .replace(/[;\r\n"]+/g, " ").replace(/\s+/g, " ").trim().toUpperCase();
     }
-    // Leiaute do Viman (Movimento simples de caixa), sem cabeçalho:
-    // Codigo empresa;Codigo caixa;Codigo tipo movimento;Data movimento;Nº Documento;Valor;Historico;
+    function inteiro(v) { var n = String(v == null ? "" : v).trim(); return /^\d+$/.test(n) ? String(Number(n)) : txt(n); }
+    // Modelo que o Viman importou (sem cabeçalho), ex.: 13;25;504;14;12;2026;1;0;1;TEste;teste;26
+    // empresa;caixa;tipo;dia;mes;ano;nº doc;reais;centavos;historico;complemento;caixa destino
     var linhas = ord.map(function (t, idx) {
       var p = t.data.split("-");
+      var centTot = Math.round(Math.abs(Number(t.valor || 0)) * 100);
       return [
-        txt(t.codEmpresa), txt(t.codigo), txt(t.codTipoMov), p[2] + "/" + p[1] + "/" + p[0],
-        txt(t.numDoc) || String(idx + 1), Math.abs(Number(t.valor || 0)).toFixed(2).replace(".", ","), txt(t.historico)
-      ].join(";") + ";";
+        inteiro(t.codEmpresa), inteiro(t.codigo), inteiro(t.codTipoMov),
+        String(Number(p[2])), String(Number(p[1])), p[0],
+        inteiro(t.numDoc) || String(idx + 1),
+        String(Math.floor(centTot / 100)), String(centTot % 100),
+        txt(t.historico) || "TESTE", txt(t.complemento) || "TESTE",
+        inteiro(t.caixaDestino)
+      ].join(";");
     });
-    // cabeçalho igual ao LEIAUTE da tela de importação do Viman
-    var CAB = "Codigo empresa;Codigo caixa;Codigo tipo movimento;Data movimento;N\u00ba Documento;Valor;Historico;";
-    var conteudo = [CAB].concat(linhas).join("\r\n") + "\r\n";
-    // Viman (Windows) lê ANSI/Windows-1252: o "º" vira o byte 0xBA
+    var conteudo = linhas.join("\r\n") + "\r\n";
     var bytes = new Uint8Array(conteudo.length);
-    for (var bi = 0; bi < conteudo.length; bi++) {
-      var cc = conteudo.charCodeAt(bi);
-      bytes[bi] = cc === 0xBA ? 0xBA : (cc < 128 ? cc : 0x20);
-    }
+    for (var bi = 0; bi < conteudo.length; bi++) { var cc = conteudo.charCodeAt(bi); bytes[bi] = cc < 128 ? cc : 0x20; }
     var emps = Array.from(new Set(ord.map(function (t) { return t.empresa; })));
     var d = new Date();
     var nome = (emps.length === 1 ? txt(emps[0]).toLowerCase().replace(/[^a-z0-9]+/g, "") : "varias") + "-" +
@@ -17022,7 +17037,7 @@ async function descGravar() {
         if (pasta) {
           var arq = await pasta.getFileHandle(nome, { create: true });
           var w = await arq.createWritable(); await w.write(bytes); await w.close();
-          mostrarAlerta('CSV salvo em ' + pasta.name + '\\' + nome + '. No Viman, escolha "Movimento simples de caixa" e esse arquivo.', "success");
+          mostrarAlerta('CSV salvo em ' + pasta.name + '\\' + nome + '. Importe esse arquivo no Viman.', "success");
           ltInfoPasta();
           return;
         }
@@ -17093,7 +17108,7 @@ async function descGravar() {
         '<td class="py-2 pr-3 tabular-nums">' + p[2] + "/" + p[1] + "/" + p[0] + "</td>" +
         '<td class="py-2 pr-3">' + esc(t.empresa) + "</td>" +
         '<td class="py-2 pr-3">' + esc((t.codigo ? t.codigo + " — " : "") + (t.nomeBanco || "")) + "</td>" +
-        '<td class="py-2 pr-3 tabular-nums text-slate-600">' + esc((t.codEmpresa || "?") + " / " + (t.codTipoMov || "?") + " / " + (t.numDoc || "—")) + "</td>" +
+        '<td class="py-2 pr-3 tabular-nums text-slate-600">' + esc((t.codEmpresa || "?") + " / " + (t.codTipoMov || "?") + " / " + (t.numDoc || "—") + (t.caixaDestino ? " → cx " + t.caixaDestino : "")) + "</td>" +
         '<td class="py-2 pr-3">' + esc(t.historico) + "</td>" +
         '<td class="py-2 pr-3 text-right tabular-nums font-bold ' + (t.valor < 0 ? "text-rose-700" : "text-emerald-700") + '">' + brl(t.valor) + "</td>" +
         '<td class="py-2 pr-3"><span class="inline-block rounded-md px-2 py-0.5 text-xs font-bold ' + r.cls + '">' + esc(r.txt) + "</span>" +
