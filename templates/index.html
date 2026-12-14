@@ -2167,7 +2167,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-extrabold text-slate-900">Lançamentos de teste <span id="ltQtd" class="text-slate-500 font-semibold"></span></h3>
           <div class="flex gap-2">
-            <button type="button" onclick="ltBaixarPlanilhaViman()" class="rounded-lg bg-[#04736A] hover:bg-[#03332F] px-3 py-1.5 text-xs font-bold text-white cursor-pointer">Baixar planilha para o Viman</button>
+            <button type="button" onclick="ltBaixarPlanilhaViman()" class="rounded-lg bg-[#04736A] hover:bg-[#03332F] px-3 py-1.5 text-xs font-bold text-white cursor-pointer">Baixar CSV para o Viman</button>
             <button type="button" onclick="trocarAbaContabil('viman')" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">Ver na conferência</button>
             <button type="button" onclick="ltLimparTodos()" class="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">Apagar todos</button>
           </div>
@@ -16902,34 +16902,34 @@ async function descGravar() {
   window.ltBaixarPlanilhaViman = function () {
     var l = estadoContabil.lancTeste || [];
     if (!l.length) { mostrarAlerta("Não há lançamentos de teste para baixar.", "warn"); return; }
-    if (!window.XLSX) { mostrarAlerta("A biblioteca de planilhas não carregou. Recarregue a página (Ctrl+F5).", "error"); return; }
     var ord = l.slice().sort(function (a, b) {
       return (a.empresa + a.data + (a.codigo || "")).localeCompare(b.empresa + b.data + (b.codigo || ""));
     });
-    var linhas = [["DATA", "EMPRESA", "CÓDIGO", "CAIXA/BANCO", "HISTÓRICO", "TIPO", "ENTRADA", "SAÍDA", "VALOR"]];
+    // CSV para o Viman: ";" como separador, vírgula decimal, data dd/mm/aaaa, texto sem acento
+    function txt(v) {
+      return String(v == null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/º/g, "O").replace(/ª/g, "A").replace(/[^\x20-\x7E]/g, " ")
+        .replace(/[;\r\n"]+/g, " ").replace(/\s+/g, " ").trim().toUpperCase();
+    }
+    function num(v) { return v === "" || v == null ? "" : Math.abs(Number(v)).toFixed(2).replace(".", ","); }
+    var linhas = ["DATA;EMPRESA;CODIGO;CAIXA/BANCO;HISTORICO;TIPO;ENTRADA;SAIDA;VALOR"];
     ord.forEach(function (t) {
       var p = t.data.split("-");
       var v = Math.round(Number(t.valor || 0) * 100) / 100;
       linhas.push([
-        new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]))),
-        t.empresa, t.codigo ? (isNaN(Number(t.codigo)) ? t.codigo : Number(t.codigo)) : "",
-        String(t.nomeBanco || "").toUpperCase(), String(t.historico || "").toUpperCase(),
-        v < 0 ? "S" : "E", v > 0 ? v : "", v < 0 ? Math.abs(v) : "", v
-      ]);
+        p[2] + "/" + p[1] + "/" + p[0], txt(t.empresa), txt(t.codigo), txt(t.nomeBanco), txt(t.historico),
+        v < 0 ? "S" : "E", v > 0 ? num(v) : "", v < 0 ? num(v) : "", (v < 0 ? "-" : "") + num(v)
+      ].join(";"));
     });
-    var ws = XLSX.utils.aoa_to_sheet(linhas, { cellDates: true });
-    for (var r = 1; r < linhas.length; r++) {
-      var cD = ws[XLSX.utils.encode_cell({ r: r, c: 0 })]; if (cD) cD.z = "dd/mm/yyyy";
-      [6, 7, 8].forEach(function (c) { var cell = ws[XLSX.utils.encode_cell({ r: r, c: c })]; if (cell && cell.t === "n") cell.z = "#,##0.00"; });
-    }
-    ws["!cols"] = [{ wch: 12 }, { wch: 14 }, { wch: 9 }, { wch: 22 }, { wch: 40 }, { wch: 6 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
-    var wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Lancamentos");
+    var blob = new Blob([linhas.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
     var emps = Array.from(new Set(ord.map(function (t) { return t.empresa; })));
     var d = new Date();
-    var nome = "Lancamentos teste Viman - " + (emps.length === 1 ? emps[0] : "varias empresas") + " - " +
-      ("0" + d.getDate()).slice(-2) + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + d.getFullYear() + ".xlsx";
-    XLSX.writeFile(wb, nome);
+    var nome = "Lancamentos teste Viman - " + (emps.length === 1 ? txt(emps[0]) : "varias empresas") + " - " +
+      ("0" + d.getDate()).slice(-2) + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + d.getFullYear() + ".csv";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   };
 
   // ---------- entra na conferência (só na memória do site) ----------
