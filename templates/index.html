@@ -9348,9 +9348,21 @@ function executarConferencia() {
   // (ex.: nota emitida 30/09 e escriturada 01/10).
   var pool = [];
   var vistosId = new Set();
+  // Nota emitida pela própria empresa com CFOP de entrada (1/2/3xxx: retorno simbólico, devolução…)
+  // também é escriturada no livro de ENTRADAS, então entra na conferência.
+  var _entradaPropria = function (n, emp) {
+    if (estado.tipoNotas === "saida") return false;
+    var cf = String(n.cfop || "").replace(/\D/g, "");
+    if (!/^[123]/.test(cf)) return false;
+    var cnpj = String(n.cnpjParceiro || "").replace(/\D/g, "");
+    var ch = String(n.chave || "").replace(/\D/g, "");
+    if (!cnpj && ch.length === 44) cnpj = ch.slice(6, 20);
+    return !!cnpj && typeof CNPJ_EMPRESA_LIVRO !== "undefined" && CNPJ_EMPRESA_LIVRO[cnpj] === emp;
+  };
   estado.notas.forEach(function (n, i) {
-    if (!n || !n.ehEntradaDestinatario) return;
+    if (!n) return;
     var emp = String(n.empresa || "").trim().toUpperCase();
+    if (!n.ehEntradaDestinatario && !_entradaPropria(n, emp)) return;
     if (!empresasAlvo.has(emp)) return;
     var idUnico = n.id || (emp + "_" + (String(n.chave || "").replace(/\D/g, "") || normalizarNumeroNotaCanonica(n.numero) || i));
     if (vistosId.has(idUnico)) return;
