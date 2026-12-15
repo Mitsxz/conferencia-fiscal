@@ -15669,10 +15669,13 @@ async function _descPdfParaMatriz(buf) {
         else cells.push({ t: it.t, x0: it.x0, x1: it.x1 });
       });
       cells.forEach(function (c) { c.t = c.t.replace(/\s+/g, " ").trim(); });
-      linhas.push({ cells: cells.filter(function (c) { return c.t; }), y: g.y, pg: pg, h: g.itens[0].h });
+      linhas.push({ cells: cells.filter(function (c) { return c.t; }), y: g.y, pg: pg, h: g.itens[0].h, itens: g.itens });
     });
   }
   if (!linhas.length) throw new Error("o PDF não tem texto selecionável (parece ser imagem/escaneado). Peça a planilha ou um PDF gerado pelo sistema.");
+  // Relatório do Viman (ROE / RNC): produto numa linha e os lotes embaixo dele
+  var tudo = _descN(linhas.slice(0, 8).map(function (l) { return l.cells.map(function (c) { return c.t; }).join(" "); }).join(" "));
+  if (/RELATORIO DE OCORRENCIAS COM ESTOQUE|RELATORIO DE NAO CONFORMIDADES/.test(tudo)) return _descPdfRelatorioViman(linhas);
 
   // cabeçalho: primeira linha que tem Produto e Lote/Quantidade
   var mCab = linhas.map(function (l) { return l.cells.map(function (c) { return c.t; }); });
@@ -15733,6 +15736,83 @@ async function _descPdfParaMatriz(buf) {
     mat.push(it.row);
   });
   return mat;
+}
+
+// ROE "Relatório de Ocorrências com Estoque" e RNC "Relatório de Não Conformidades" do Viman:
+//   Produto  Registro ANVISA  Marca  Qtde  [Lt.interno]  Lote fabricante  Validade  Qtde
+//   I2510  -PLACA ELET A …  10150470508  TELIC  11            ← produto (qtde total)
+//          [1530031564]  1241125   03/11/28   1                ← um lote por linha
+//   Tipo movimento: 70 - …
+// Vira uma linha por LOTE, com o produto, o nº do ROE/RNC, a não conformidade e o histórico.
+function _descPdfRelatorioViman(linhas) {
+  var txt = function (l) { return l.itens.map(function (i) { return i.t; }).join(" ").replace(/\s+/g, " ").trim(); };
+  var N = function (l) { return _descN(txt(l)); };
+  var roe = "", rnc = "", doc = "", nc = "", hist = "";
+  for (var i = 0; i < linhas.length; i++) {
+    var t = txt(linhas[i]), n = _descN(t);
+    var m = t.match(/Ocorr[eê]ncias com Estoque:\s*([\d.]+)/i) || t.match(/\(ROE:\s*([\d.]+)\)/i);
+    if (m && !roe) roe = m[1];
+    m = t.match(/N[ãa]o Conformidades:\s*([\d.]+)/i);
+    if (m && !rnc) rnc = m[1];
+    if (/^RESPONSAVEL .*DOCUMENTO$/.test(n) && linhas[i + 1]) { var it = linhas[i + 1].itens; doc = it.length ? it[it.length - 1].t.trim() : ""; }
+    if (n === "NAO CONFORMIDADE" && linhas[i + 1]) nc = txt(linhas[i + 1]);
+    if (n === "HISTORICO" && linhas[i + 1]) hist = txt(linhas[i + 1]);
+  }
+  var saida = [["Produto", "Descrição do produto", "Registro ANVISA", "Marca", "Lote fabricante", "Lt.interno", "Validade", "Quantidade", "N° ROE", "Nº RNC", "Não conformidade", "Histórico", "Documento"]];
+  var reData = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/;
+  var dataLonga = function (d) { var p = d.split("/"); return ("0" + p[0]).slice(-2) + "/" + ("0" + p[1]).slice(-2) + "/" + (p[2].length === 2 ? "20" + p[2] : p[2]); };
+  var col = null, prod = null;
+  linhas.forEach(function (l) {
+    var n = N(l), itens = l.itens;
+    if (/^PRODUTO .*VALIDADE/.test(n)) {
+      // posições das colunas pelo cabeçalho (pode repetir em outra página)
+      var x = function (re) { var a = itens.filter(function (i) { return re.test(_descN(i.t)); }); return a.length ? a : null; };
+      var xLote = x(/^LOTE$/) || x(/^LOTE FABRICANTE/), xVal = x(/^VALIDADE/), xReg = x(/^REGISTRO/), xMarca = x(/^MARCA/), xQt = x(/QTDE/);
+      var lt = itens.find(function (i) { return /LT ?INTERNO/.test(_descN(i.t)); });
+      var xLt = null;
+      if (lt) { var pos = _descN(lt.t).search(/LT ?INTERNO/); xLt = lt.x0 + (lt.x1 - lt.x0) * pos / Math.max(1, _descN(lt.t).length); }
+      col = { lote: xLote ? xLote[0].x0 : null, val: xVal ? xVal[0].x0 : null, reg: xReg ? xReg[0].x0 : null,
+              marca: xMarca ? xMarca[0].x0 : null, qt1: xQt ? xQt[0].x0 : null, lt: xLt };
+      return;
+    }
+    if (!col) return;
+    if (/^TIPO MOVIMENTO/.test(n)) { prod = null; return; }
+    if (/^DATA \d|PAG \d/.test(n)) return;   // rodapé
+    var iData = itens.findIndex(function (i) { return reData.test(i.t.trim()); });
+    if (iData === -1) {
+      // linha do PRODUTO: começa na coluna "Produto"
+      if (itens.length >= 2 && (col.reg === null || itens[0].x0 < col.reg - 40)) {
+        var antesReg = itens.filter(function (i) { return col.reg === null || i.x0 < col.reg - 2; });
+        var reg = itens.filter(function (i) { return col.reg !== null && i.x0 >= col.reg - 2 && (col.marca === null || i.x0 < col.marca - 2); });
+        var marca = itens.filter(function (i) { return col.marca !== null && i.x0 >= col.marca - 2 && (col.qt1 === null || i.x1 < col.qt1 - 2); });
+        prod = {
+          cod: antesReg.length ? antesReg[0].t.trim() : "",
+          desc: antesReg.slice(1).map(function (i) { return i.t; }).join(" ").replace(/\s+/g, " ").replace(/^-\s*/, "").trim(),
+          reg: reg.map(function (i) { return i.t; }).join(" ").trim(),
+          marca: marca.map(function (i) { return i.t; }).join(" ").trim()
+        };
+      } else if (prod && itens.length) {
+        // descrição que quebrou para a linha de baixo
+        prod.desc = (prod.desc + " " + txt(l)).trim();
+      }
+      return;
+    }
+    if (!prod) return;
+    // linha de LOTE
+    var dataIt = itens[iData];
+    var antes = itens.slice(0, iData), depois = itens.slice(iData + 1);
+    var ltInt = "", lote = "";
+    if (col.lt !== null && col.lote !== null) {
+      ltInt = antes.filter(function (i) { return i.x0 < col.lote - 2; }).map(function (i) { return i.t; }).join(" ").trim();
+      lote = antes.filter(function (i) { return i.x0 >= col.lote - 2; }).map(function (i) { return i.t; }).join(" ").trim();
+    } else {
+      lote = antes.map(function (i) { return i.t; }).join(" ").trim();
+    }
+    var qtd = depois.map(function (i) { return i.t; }).join(" ").trim();
+    saida.push([prod.cod, prod.desc, prod.reg, prod.marca, lote, ltInt, dataLonga(dataIt.t.trim()), qtd, roe, rnc, nc, hist, doc]);
+  });
+  if (saida.length < 2) throw new Error("não achei os produtos e lotes no relatório do Viman.");
+  return saida;
 }
 
 async function _descLerArquivoQualquer(buf, nome) {
@@ -15830,7 +15910,7 @@ async function descPrepararImportArquivo() {
 // (cada arquivo pode ter outra ordem); coluna que só existe num arquivo entra no fim.
 function _descJuntarMatrizes(lista, erros) {
   var cabFinal = [], idx = {};
-  var linhas = [];
+  var linhas = [], porChave = {};
   lista.forEach(function (x) {
     var m = x.m || [];
     var h = _descAcharCabecalho(m);
@@ -15853,6 +15933,16 @@ function _descJuntarMatrizes(lista, erros) {
       if (r.map(function (c) { return _descN(c); }).join("|") === cab.map(_descN).join("|")) return;   // cabeçalho repetido
       var nova = [];
       r.forEach(function (v, j) { if (j < mapa.length) nova[mapa[j]] = v; });
+      // mesmo produto + lote + validade + quantidade vindo de OUTRO arquivo (ex.: ROE e RNC da mesma
+      // ocorrência) = mesma linha: só completa o que faltava (lote interno, nº do RNC…)
+      var kv = function (k) { var j = idx[k]; return j === undefined ? "" : _descN(nova[j] === undefined ? "" : nova[j]); };
+      var ch = kv("@produto") && kv("@loteFab") ? [kv("@produto"), kv("@loteFab"), kv("VALIDADE"), kv("@qtd")].join("|") : "";
+      var ja = ch && porChave[ch];
+      if (ja && ja.src !== x.nome) {
+        nova.forEach(function (v, j) { if (String(v === undefined ? "" : v).trim() && !String(ja.row[j] === undefined ? "" : ja.row[j]).trim()) ja.row[j] = v; });
+        return;
+      }
+      if (ch) porChave[ch] = { row: nova, src: x.nome };
       linhas.push(nova);
     });
   });
