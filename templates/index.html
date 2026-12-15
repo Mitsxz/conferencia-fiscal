@@ -15758,7 +15758,8 @@ function _descPdfRelatorioViman(linhas) {
     if (n === "NAO CONFORMIDADE" && linhas[i + 1]) nc = txt(linhas[i + 1]);
     if (n === "HISTORICO" && linhas[i + 1]) hist = txt(linhas[i + 1]);
   }
-  var saida = [["Produto", "Descrição do produto", "Registro ANVISA", "Marca", "Lote fabricante", "Lt.interno", "Validade", "Quantidade", "N° ROE", "Nº RNC", "Não conformidade", "Histórico", "Documento"]];
+  var empPdf = _descEmpresaDoTexto(linhas.map(txt).join(" "));
+  var saida = [["Empresa", "Produto", "Descrição do produto", "Registro ANVISA", "Marca", "Lote fabricante", "Lt.interno", "Validade", "Quantidade", "N° ROE", "Nº RNC", "Não conformidade", "Histórico", "Documento"]];
   var reData = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/;
   var dataLonga = function (d) { var p = d.split("/"); return ("0" + p[0]).slice(-2) + "/" + ("0" + p[1]).slice(-2) + "/" + (p[2].length === 2 ? "20" + p[2] : p[2]); };
   var col = null, prod = null;
@@ -15809,10 +15810,26 @@ function _descPdfRelatorioViman(linhas) {
       lote = antes.map(function (i) { return i.t; }).join(" ").trim();
     }
     var qtd = depois.map(function (i) { return i.t; }).join(" ").trim();
-    saida.push([prod.cod, prod.desc, prod.reg, prod.marca, lote, ltInt, dataLonga(dataIt.t.trim()), qtd, roe, rnc, nc, hist, doc]);
+    saida.push([empPdf, prod.cod, prod.desc, prod.reg, prod.marca, lote, ltInt, dataLonga(dataIt.t.trim()), qtd, roe, rnc, nc, hist, doc]);
   });
   if (saida.length < 2) throw new Error("não achei os produtos e lotes no relatório do Viman.");
   return saida;
+}
+
+// Empresa escrita no texto do pedido: CNPJ (42.168.779/0001-07) ou o nome (ALPINE MEDICAL, RENOVA…)
+var DESC_EMPRESAS_ROE = ["ALPINE", "AVANT", "DMF", "DNA", "LOBUS", "MEDIC", "NEOSURGICAL", "NEUROPHARMA", "ORTHOPRIME", "SALVADOR", "RENOVA", "MEDFACTOR"];
+function _descEmpresaDoTexto(t) {
+  var s = String(t || "");
+  var re = /(\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})/g, m;
+  while ((m = re.exec(s)) !== null) {
+    var c = m[1].replace(/\D/g, "");
+    if (typeof CNPJ_EMPRESA_LIVRO !== "undefined" && CNPJ_EMPRESA_LIVRO[c]) return CNPJ_EMPRESA_LIVRO[c].replace(/ FILIAL$/, "");
+  }
+  var n = " " + _descN(s) + " ";
+  for (var i = 0; i < DESC_EMPRESAS_ROE.length; i++) {
+    if (n.indexOf(" " + DESC_EMPRESAS_ROE[i] + " ") !== -1) return DESC_EMPRESAS_ROE[i];
+  }
+  return "";
 }
 
 async function _descLerArquivoQualquer(buf, nome) {
@@ -15961,6 +15978,11 @@ function _descMostrarPrevia(p, setor, m) {
     var nome = "SOLIC. " + ("0" + dt.getDate()).slice(-2) + "-" + ("0" + (dt.getMonth() + 1)).slice(-2) + "-" + String(dt.getFullYear()).slice(-2) + " - " + setor;
     descEstado.importando = { pedido: p, setor: setor, matriz: m, nome: nome };
     var cab = m[0];
+    var iEmp = _descCol(cab, DESC_ALIAS.empresa);
+    var semEmp = m.slice(1).filter(function (r) { return iEmp === -1 || !String(r[iEmp] || "").trim(); }).length;
+    // tenta achar a empresa no nome do arquivo (ex.: "ROE ALPINE 15310.pdf")
+    var empSug = _descEmpresaDoTexto(p.anexo || "");
+    descEstado.importando.semEmpresa = semEmp;
     var faltam = [];
     if (_descCol(cab, DESC_ALIAS.produto) === -1) faltam.push("Produto");
     if (_descCol(cab, DESC_ALIAS.loteFab) === -1 && _descCol(cab, DESC_ALIAS.loteInt) === -1) faltam.push("Lote");
@@ -15970,6 +15992,13 @@ function _descMostrarPrevia(p, setor, m) {
       (faltam.length ? ' <span class="ml-2 text-red-700 font-bold">⚠️ não achei a coluna: ' + faltam.join(", ") + '</span>' : '') + '</div>' +
       '<div class="flex gap-2"><button type="button" onclick="descConfirmarImport()" class="px-3 py-1.5 rounded bg-[#C2340A] hover:bg-[#A32B08] text-white text-xs font-extrabold cursor-pointer">Criar aba oculta</button>' +
       '<button type="button" onclick="document.getElementById(\'descPreviewImport\').classList.add(\'hidden\')" class="px-3 py-1.5 rounded border border-slate-300 bg-white text-xs cursor-pointer">Cancelar</button></div></div>' +
+      (semEmp ? '<div class="mb-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs">' +
+        '<b class="text-red-800">' + (semEmp === m.length - 1 ? 'O pedido não diz a empresa' : semEmp + ' linha(s) sem empresa') +
+        '</b> (no PDF do Viman ela fica só no logotipo). Escolha a empresa para lançar no ROE certo: ' +
+        '<select id="descEmpresaPedido" class="ml-1 px-2 py-1 rounded border border-red-300 bg-white font-bold">' +
+        '<option value="">— escolher —</option>' +
+        DESC_EMPRESAS_ROE.map(function (e) { return '<option' + (e === empSug ? ' selected' : '') + '>' + e + '</option>'; }).join("") +
+        '</select></div>' : '') +
       _descTabelaSimples(m.slice(0, 8));
   }
 }
@@ -15985,6 +16014,15 @@ function _descTabelaSimples(m) {
 async function descConfirmarImport() {
   var imp = descEstado.importando;
   if (!imp) return;
+  if (imp.semEmpresa) {
+    var empSel = String((document.getElementById("descEmpresaPedido") || {}).value || "").trim();
+    if (!empSel) { mostrarAlerta("Escolha a empresa do pedido: é ela que define em qual ROE o item é lançado.", "warn"); return; }
+    // põe a empresa nas linhas que estão sem (cria a coluna Empresa no começo se não existir)
+    var iE = _descCol(imp.matriz[0], DESC_ALIAS.empresa);
+    if (iE === -1) { imp.matriz = imp.matriz.map(function (r, k) { return [k === 0 ? "Empresa" : empSel].concat(r); }); }
+    else imp.matriz.forEach(function (r, k) { if (k > 0 && !String(r[iE] || "").trim()) r[iE] = empSel; });
+    imp.semEmpresa = 0;
+  }
   var prev = document.getElementById("descPreviewImport");
   prev.innerHTML = "Criando a aba na planilha de descarte… (a planilha é pesada, pode levar alguns minutos)";
   try {
@@ -16130,7 +16168,7 @@ function _descCruzarLinha(req, ix, usados) {
   var p = _descProd(req.produto), li = _descLtInt(req.loteInt), lf = _descLote(req.loteFab), emp = _descN(req.empresa);
   var porEmpresa = function (arr) {
     if (!emp || !arr || !arr.length) return arr || [];
-    var f = arr.filter(function (o) { return o.c.emp === undefined || o.c.emp === -1 || _descN(o.l[o.c.emp]) === emp; });
+    var f = arr.filter(function (o) { return o.c.emp === undefined || o.c.emp === -1 || !_descN(o.l[o.c.emp]) || _descN(o.l[o.c.emp]) === emp; });
     return f.length ? f : arr;
   };
   // mesmo lote em várias linhas do Viman (um ROE por linha): pega a linha com a mesma quantidade
