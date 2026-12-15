@@ -16031,8 +16031,9 @@ function _descMontarRegistro(req, r813, r971, liFinal, unit, qtd) {
     "NAO CONFORMIDADE": nc,
     "VALOR CUSTO MEDIO": num(vMedio),
     "VALOR CUSTO MEDIO TOTAL": num(vMedio * qtd),
-    "VALOR NF COMPRA TOTAL": num(vLote * qtd),
-    "DT EMISSAO NF": pega(["DT EMISSAO NF COMPRA"], ["EMISSAO"])
+    "VALOR NF COMPRA TOTAL": num(vLote * qtd)
+    // "PV Descarte", "DT Emissão NF" e "DT Emissão PV" ficam vazios: quem preenche é a equipe
+    // (antes ia a data da NF de COMPRA aqui, que não tem nada a ver com a NF do descarte)
   };
   Object.keys(roe).forEach(function (k) { roe[k] = _descLinhaParaServidor([roe[k]])[0]; });
   return {
