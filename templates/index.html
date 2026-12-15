@@ -1517,7 +1517,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">📥 1. Pedidos de descarte no e-mail</h3>
-                <p class="text-xs text-slate-500">E-mails com "descarte" no assunto e planilha ou PDF anexo. Importar cria a aba oculta <b>SOLIC. DD-MM-AA - SETOR</b> na planilha Controle Descarte.</p>
+                <p class="text-xs text-slate-500">Os 5 e-mails mais recentes com "descarte" no assunto e planilha ou PDF anexo. Importar cria a aba oculta <b>SOLIC. DD-MM-AA - SETOR</b> na planilha Controle Descarte.</p>
               </div>
               <button type="button" onclick="descCarregarPedidos()" class="px-3 py-2 text-xs font-bold rounded-lg bg-[#03332F] hover:bg-[#04736A] text-white cursor-pointer">↻ Atualizar pedidos</button>
             </div>
@@ -15844,7 +15844,8 @@ async function descCarregarPedidos() {
   try {
     var json = await _chamarAcessos({ action: "descarte_pedidos" }, false, 330);
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
-    descEstado.pedidos = json.pedidos || [];
+    // só os 5 pedidos mais recentes
+    descEstado.pedidos = (json.pedidos || []).slice().sort(function (a, b) { return new Date(b.data) - new Date(a.data); }).slice(0, 5);
     var linhaCaixa = json.caixa ? '<p class="mb-2 text-[11px] text-slate-500">Caixa de e-mail lida: <b class="text-slate-800">' + escapeHtml(json.caixa) + '</b></p>' : '';
     if (!descEstado.pedidos.length) { box.innerHTML = linhaCaixa + "Nenhum e-mail com \"descarte\" no assunto e planilha ou PDF anexo nos últimos 6 meses."; return; }
     box.innerHTML = linhaCaixa +
