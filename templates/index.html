@@ -1525,8 +1525,8 @@
             <div class="mt-4 pt-3 border-t border-dashed border-slate-200">
               <p class="text-xs font-bold text-slate-700 mb-2">Ou crie a aba a partir da planilha do pedido salva no computador</p>
               <div class="flex flex-wrap items-end gap-3">
-                <label class="text-xs font-bold text-slate-700">Planilha ou PDF do pedido
-                  <input id="descArquivoPedido" type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.pdf" class="block mt-1 text-xs" />
+                <label class="text-xs font-bold text-slate-700">Planilhas ou PDFs do pedido (pode escolher vários)
+                  <input id="descArquivoPedido" type="file" multiple accept=".xlsx,.xls,.xlsm,.ods,.csv,.pdf" class="block mt-1 text-xs" />
                 </label>
                 <label class="text-xs font-bold text-slate-700">Data do pedido
                   <input id="descDataPedido" type="date" class="block mt-1 px-2 py-1.5 rounded-lg border border-slate-300 text-xs" />
@@ -15795,21 +15795,69 @@ async function descPrepararImport(i) {
 // Pedido que não chegou no e-mail desta conta: a pessoa escolhe o arquivo no computador
 async function descPrepararImportArquivo() {
   var inp = document.getElementById("descArquivoPedido");
-  var arq = inp && inp.files && inp.files[0];
+  var arqs = inp && inp.files ? Array.prototype.slice.call(inp.files) : [];
   var setor = String(document.getElementById("descSetorManual").value || "").trim().toUpperCase();
   var dataTxt = document.getElementById("descDataPedido").value;
-  if (!arq) { mostrarAlerta("Escolha a planilha ou o PDF do pedido.", "warn"); return; }
+  if (!arqs.length) { mostrarAlerta("Escolha a planilha ou o PDF do pedido.", "warn"); return; }
   if (!setor) { mostrarAlerta("Informe o setor que pediu (ex.: LOG, RT, LOG + RT).", "warn"); return; }
   var dt = dataTxt ? new Date(dataTxt + "T12:00:00") : new Date();
   var prev = document.getElementById("descPreviewImport");
   prev.classList.remove("hidden");
-  prev.innerHTML = "Lendo a planilha…";
+  prev.innerHTML = "Lendo " + (arqs.length > 1 ? "os " + arqs.length + " arquivos" : "a planilha") + "…";
+  var matrizes = [], erros = [];
+  for (var a = 0; a < arqs.length; a++) {
+    try {
+      prev.innerHTML = "Lendo " + escapeHtml(arqs[a].name) + (arqs.length > 1 ? " (" + (a + 1) + " de " + arqs.length + ")" : "") + "…";
+      var buf = new Uint8Array(await arqs[a].arrayBuffer());
+      matrizes.push({ nome: arqs[a].name, m: await _descLerArquivoQualquer(buf, arqs[a].name) });
+    } catch (e) { erros.push(arqs[a].name + ": " + e.message); }
+  }
+  if (!matrizes.length) {
+    prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível ler: ' + escapeHtml(erros.join(" • ")) + '</span>';
+    return;
+  }
   try {
-    var buf = new Uint8Array(await arq.arrayBuffer());
-    _descMostrarPrevia({ msgId: "", data: dt.toISOString(), de: "arquivo enviado pelo site", assunto: "", anexo: arq.name }, setor, await _descLerArquivoQualquer(buf, arq.name));
+    var m = matrizes.length === 1 ? matrizes[0].m : _descJuntarMatrizes(matrizes, erros);
+    var nomes = matrizes.map(function (x) { return x.nome; }).join(" + ");
+    _descMostrarPrevia({ msgId: "", data: dt.toISOString(), de: "arquivo enviado pelo site", assunto: "", anexo: nomes }, setor, m);
+    if (erros.length) prev.insertAdjacentHTML("afterbegin", '<div class="mb-2 text-xs text-red-700 font-bold">⚠️ Ficaram de fora: ' + escapeHtml(erros.join(" • ")) + '</div>');
   } catch (e) {
     prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível ler a planilha: ' + escapeHtml(e.message) + '</span>';
   }
+}
+
+// Vários arquivos do mesmo pedido viram UMA tabela: as colunas são casadas pelo nome do cabeçalho
+// (cada arquivo pode ter outra ordem); coluna que só existe num arquivo entra no fim.
+function _descJuntarMatrizes(lista, erros) {
+  var cabFinal = [], idx = {};
+  var linhas = [];
+  lista.forEach(function (x) {
+    var m = x.m || [];
+    var h = _descAcharCabecalho(m);
+    if (h === -1) { erros.push(x.nome + ": não achei o cabeçalho (Produto, Lote, Quantidade…)"); return; }
+    var cab = (m[h] || []).map(function (c) { return String(c).trim(); });
+    // colunas conhecidas (Produto, Lote, Qtd…) casam pelo apelido: "Qtde" = "Qtd." = "Quantidade"
+    var chaveCol = {}, usadas = {};
+    ["loteInt", "produto", "descricao", "loteFab", "qtd", "empresa"].forEach(function (g) {
+      var livres = cab.map(function (c, j) { return usadas[j] ? "\u0000" : c; });
+      var j = _descCol(livres, DESC_ALIAS[g]);
+      if (j !== -1) { chaveCol[j] = "@" + g; usadas[j] = 1; }
+    });
+    var mapa = cab.map(function (c, j) {
+      var k = chaveCol[j] || _descN(c) || ("COL" + j);
+      if (!(k in idx)) { idx[k] = cabFinal.length; cabFinal.push(c || ""); }
+      return idx[k];
+    });
+    m.slice(h + 1).forEach(function (r) {
+      if (!r.some(function (c) { return String(c).trim() !== ""; })) return;
+      if (r.map(function (c) { return _descN(c); }).join("|") === cab.map(_descN).join("|")) return;   // cabeçalho repetido
+      var nova = [];
+      r.forEach(function (v, j) { if (j < mapa.length) nova[mapa[j]] = v; });
+      linhas.push(nova);
+    });
+  });
+  if (!cabFinal.length) throw new Error("nenhum arquivo tinha a tabela do pedido.");
+  return [cabFinal].concat(linhas.map(function (r) { return cabFinal.map(function (_, j) { return r[j] === undefined ? "" : r[j]; }); }));
 }
 
 function _descMostrarPrevia(p, setor, m) {
