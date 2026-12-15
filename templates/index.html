@@ -9595,11 +9595,14 @@ function executarConferencia() {
       grupo.forEach(function (g) {
         if (!setBase.has(g)) { decomp.outroMes += parsearValorMoedaSeguro(g.valor); decomp.qtdOutroMes++; }
       });
-      var difValorNota = 0;
+      var difValorNota = 0, difValorPequena = 0;
       if (Math.abs(valPlan - valLivroItem) > 0.05) {
         obs.push("valor livro " + formatarMoeda(valLivroItem) + " ≠ planilha " + formatarMoeda(valPlan));
         decomp.qtdDifValor++;
         difValorNota = Math.round((valPlan - valLivroItem) * 100) / 100;
+      } else if (Math.abs(valPlan - valLivroItem) >= 0.005) {
+        // diferença de centavos (arredondamento): não vira divergência, mas dá para ver no botão
+        difValorPequena = Math.round((valPlan - valLivroItem) * 100) / 100;
       }
       var cfopsGrupo = grupo.map(function (g) { return String(g.cfop || "").replace(/\D/g, ""); }).filter(Boolean);
       if (item.cfop && cfopsGrupo.length && cfopsGrupo.indexOf(item.cfop) === -1) obs.push("CFOP livro " + formatarCfop(item.cfop) + " ≠ planilha " + cfopsGrupo.map(formatarCfop).join(" + "));
@@ -9627,6 +9630,8 @@ function executarConferencia() {
         valorPlanilha: valPlan,
         valorLivro: item.valor,
         difValorNota: difValorNota,
+        difValorPequena: difValorPequena,
+        livroNumero: item.numero || "", livroEmissao: item.dataEmissao || item.data || "", livroEmitente: item.emitenteCod || "",
         parceiro: match.parceiro || item.parceiro || "",
         urlArquivo: match.urlArquivo || "",
         urlPasta: match.urlPasta || "",
@@ -9657,11 +9662,45 @@ function executarConferencia() {
         data: item.dataEmissao || item.data || "-",
         valor: parsearValorMoedaSeguro(item.valor || 0),
         valorLivro: item.valor,
+        livroNumero: item.numero || "", livroEmissao: item.dataEmissao || item.data || "", livroEmitente: item.emitenteCod || "",
         urlArquivo: "", urlPasta: "", urlDriveArq: "", urlDrivePasta: "",
         urlEmail: "", urlDanfe: "", linkDrive: ""
       });
     }
   }
+
+  // Linha do livro que não está na planilha, mas é a MESMA nota de outra linha do livro que já casou
+  // (mesma empresa, emissão, valor, CFOP e fornecedor; só o nº muda) = lançamento em duplicidade no livro.
+  // Ex.: NICNET 06/08 R$ 99,90 lançada como 791827 (certo) e de novo como 2428505.
+  decomp.dupLivro = 0; decomp.qtdDupLivro = 0;
+  var casadosDup = resultados.filter(function (r) { return r.statusCode === "NO_DRIVE" || r.statusCode === "SEM_LINK_DRIVE" || r.statusCode === "ERRO_LIVRO"; });
+  var jaUsadoDup = new Set();
+  resultados.forEach(function (r) {
+    if (r.statusCode !== "FALTANDO_PLANILHA") return;
+    var vL = Math.round(Number(r.valorLivro || 0) * 100) / 100;
+    if (!(vL > 0) || !r.cfopLivro) return;
+    var par = casadosDup.find(function (c) {
+      if (jaUsadoDup.has(c)) return false;
+      if (String(c.empresa || "").toUpperCase() !== String(r.empresa || "").toUpperCase()) return false;
+      if (Math.abs(Math.round(Number(c.valorLivro || 0) * 100) / 100 - vL) > 0.009) return false;
+      if (c.cfopLivro !== r.cfopLivro) return false;
+      if (!c.livroEmissao || !_mesmaData(c.livroEmissao, r.livroEmissao)) return false;
+      if (c.livroEmitente && r.livroEmitente && c.livroEmitente !== r.livroEmitente) return false;
+      return normalizarNumeroNotaCanonica(c.livroNumero) !== normalizarNumeroNotaCanonica(r.livroNumero);
+    });
+    if (!par) return;
+    jaUsadoDup.add(par);
+    decomp.qtdSoLivro--; decomp.soLivro -= vL;
+    decomp.qtdDupLivro++; decomp.dupLivro += vL;
+    r.statusCode = "ERRO_LIVRO";
+    r.erroLivro = true; r.duplicidadeLivro = true;
+    r.divergencia = "lançada em duplicidade no livro: é a mesma nota nº " + (par.numero || par.livroNumero) + " (nº no livro " + r.livroNumero + ")";
+    r.statusLabel = "🟠 Erro no Livro Fiscal • ⚠️ " + r.divergencia;
+    r.statusFiscal = par.statusFiscal || r.statusFiscal;
+    r.statusOriginal = par.statusOriginal || ""; r.statusCor = par.statusCor || r.statusCor;
+    r.parceiro = r.parceiro || par.parceiro || "";
+    ["urlArquivo", "urlPasta", "urlDriveArq", "urlDrivePasta", "urlEmail", "urlDanfe", "linkDrive", "chave"].forEach(function (k) { if (!r[k] && par[k]) r[k] = par[k]; });
+  });
 
   // Notas que estão só na planilha são ignoradas: o que importa é toda nota do livro estar na planilha.
   var notasCasadas = Array.from(usadas);
@@ -9778,7 +9817,7 @@ function renderizarBadgeStatusConferencia(r) {
         if (filtroStatus === "EM_AMBOS") {
           if (r.statusCode !== "NO_DRIVE" && r.statusCode !== "SEM_LINK_DRIVE" && r.statusCode !== "ERRO_LIVRO") return false;
         } else if (filtroStatus === "DIF_VALOR") {
-          if (!r.difValorNota) return false;
+          if (!r.difValorNota && !r.difValorPequena) return false;
         } else if (filtroStatus !== "TODOS" && r.statusCode !== filtroStatus) {
           return false;
         }
@@ -9888,14 +9927,21 @@ function renderizarBadgeStatusConferencia(r) {
       var dif = _r2(somaNotas - valorLivro);
       var difValor = _r2(decomp.somaPlanCasada - decomp.somaLivroCasada);
       add("🔴 Notas do livro que faltam na planilha", decomp.qtdSoLivro, -decomp.soLivro);
-      add("⚠️ Valor diferente entre livro e planilha", decomp.qtdDifValor, difValor);
-      var explicado = _r2(difValor - decomp.soLivro);
+      add("🟠 Lançadas em duplicidade no livro", decomp.qtdDupLivro || 0, -(decomp.dupLivro || 0));
+      var qtdDifTodas = (estado.resultadosConferencia || []).filter(function (r) { return r.difValorNota || r.difValorPequena; }).length;
+      add("⚠️ Valor diferente entre livro e planilha", qtdDifTodas || decomp.qtdDifValor, difValor);
+      if (Math.abs(_r2(difValor)) >= 0.01 && qtdDifTodas) {
+        linhas[linhas.length - 1] = linhas[linhas.length - 1].replace('</span><span class="font-mono',
+          ' <button type="button" onclick="filtrarPorCardConferencia(\'DIF_VALOR\')" class="ml-1 px-1.5 py-0 rounded border border-amber-400 bg-white text-[10px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">Ver nota' + (qtdDifTodas > 1 ? 's' : '') + '</button></span><span class="font-mono');
+      }
+      var explicado = _r2(difValor - decomp.soLivro - (decomp.dupLivro || 0));
       var resto = _r2(dif - explicado);
       add("Livro salvo ≠ livro conferido agora", 0, resto);
 
       // Mesma quantidade de notas no livro e na planilha, mas valor diferente: aponta QUAL nota diverge
-      var notasDif = (estado.resultadosConferencia || []).filter(function (r) { return r.difValorNota; })
-        .sort(function (a, b) { return Math.abs(b.difValorNota) - Math.abs(a.difValorNota); });
+      var _difDe = function (r) { return r.difValorNota || r.difValorPequena || 0; };
+      var notasDif = (estado.resultadosConferencia || []).filter(function (r) { return _difDe(r); })
+        .sort(function (a, b) { return Math.abs(_difDe(b)) - Math.abs(_difDe(a)); });
       var qtdLivroCtx = Number((estado.ctxConferencia && estado.ctxConferencia.qtdLivro) || 0);
       var mesmaQtd = qtdLivroCtx > 0 && decomp.qtdAmbos === qtdLivroCtx && !decomp.qtdSoLivro;
       var blocoNotas = "";
@@ -9912,7 +9958,7 @@ function renderizarBadgeStatusConferencia(r) {
               return '<div class="flex justify-between gap-3 text-[11px] text-amber-950">' +
                 '<span>Nº <b>' + escapeHtml(formatarNumeroNota(r.numero)) + '</b>' + (r.parceiro ? ' · ' + escapeHtml(String(r.parceiro).slice(0, 28)) : '') +
                 ' — livro ' + escapeHtml(formatarMoeda(r.valorLivro)) + ' × planilha ' + escapeHtml(formatarMoeda(r.valorPlanilha)) + '</span>' +
-                '<span class="font-mono tabular-nums font-bold">' + escapeHtml(_sinalMoeda(r.difValorNota)) + '</span></div>';
+                '<span class="font-mono tabular-nums font-bold">' + escapeHtml(_sinalMoeda(_difDe(r))) + '</span></div>';
             }).join("") +
             (notasDif.length > MAX ? '<div class="text-[11px] text-amber-900">… e mais ' + (notasDif.length - MAX) + '</div>' : '') +
             '<button type="button" onclick="filtrarPorCardConferencia(\'DIF_VALOR\')" class="mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-white border border-amber-400 text-amber-900 hover:bg-amber-100 cursor-pointer">Mostrar só essas na tabela</button>' +
