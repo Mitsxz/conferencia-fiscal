@@ -1517,7 +1517,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">📥 1. Pedidos de descarte no e-mail</h3>
-                <p class="text-xs text-slate-500">E-mails com "descarte" no assunto e planilha anexa. Importar cria a aba oculta <b>SOLIC. DD-MM-AA - SETOR</b> na planilha Controle Descarte.</p>
+                <p class="text-xs text-slate-500">E-mails com "descarte" no assunto e planilha ou PDF anexo. Importar cria a aba oculta <b>SOLIC. DD-MM-AA - SETOR</b> na planilha Controle Descarte.</p>
               </div>
               <button type="button" onclick="descCarregarPedidos()" class="px-3 py-2 text-xs font-bold rounded-lg bg-[#03332F] hover:bg-[#04736A] text-white cursor-pointer">↻ Atualizar pedidos</button>
             </div>
@@ -1525,8 +1525,8 @@
             <div class="mt-4 pt-3 border-t border-dashed border-slate-200">
               <p class="text-xs font-bold text-slate-700 mb-2">Ou crie a aba a partir da planilha do pedido salva no computador</p>
               <div class="flex flex-wrap items-end gap-3">
-                <label class="text-xs font-bold text-slate-700">Planilha do pedido
-                  <input id="descArquivoPedido" type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv" class="block mt-1 text-xs" />
+                <label class="text-xs font-bold text-slate-700">Planilha ou PDF do pedido
+                  <input id="descArquivoPedido" type="file" accept=".xlsx,.xls,.xlsm,.ods,.csv,.pdf" class="block mt-1 text-xs" />
                 </label>
                 <label class="text-xs font-bold text-slate-700">Data do pedido
                   <input id="descDataPedido" type="date" class="block mt-1 px-2 py-1.5 rounded-lg border border-slate-300 text-xs" />
@@ -15637,6 +15637,109 @@ function _descLerArquivo(buf, nome, cru) {
   return melhor || [];
 }
 
+// ---------------- PEDIDO EM PDF ----------------
+// Monta a tabela do PDF pela posição do texto: agrupa em linhas (mesma altura), separa as
+// células pelos espaços maiores, acha o cabeçalho (Produto / Lote / Quantidade…) e usa a posição
+// de cada título como coluna. Linha que só continua a descrição da anterior é juntada a ela.
+async function _descPdfParaMatriz(buf) {
+  if (!window.pdfjsLib) throw new Error("o leitor de PDF não carregou (recarregue a página com Ctrl+F5).");
+  var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  var linhas = [];   // [{ cells: [{t, x0, x1}] }]
+  for (var pg = 1; pg <= pdf.numPages; pg++) {
+    var page = await pdf.getPage(pg);
+    var cont = await page.getTextContent();
+    var itens = cont.items.filter(function (it) { return it && String(it.str || "").trim() !== ""; }).map(function (it) {
+      var h = Math.abs(it.transform[3]) || Math.abs(it.height) || 8;
+      return { t: String(it.str), x0: it.transform[4], x1: it.transform[4] + (it.width || String(it.str).length * h * 0.5), y: it.transform[5], h: h };
+    });
+    itens.sort(function (a, b) { return b.y - a.y || a.x0 - b.x0; });
+    var grupos = [];
+    itens.forEach(function (it) {
+      var g = grupos.length ? grupos[grupos.length - 1] : null;
+      if (g && Math.abs(g.y - it.y) <= Math.max(2, it.h * 0.45)) g.itens.push(it);
+      else grupos.push({ y: it.y, itens: [it] });
+    });
+    grupos.forEach(function (g) {
+      g.itens.sort(function (a, b) { return a.x0 - b.x0; });
+      var cells = [];
+      g.itens.forEach(function (it) {
+        var c = cells.length ? cells[cells.length - 1] : null;
+        var gap = c ? it.x0 - c.x1 : 999;
+        if (c && gap < Math.max(4, it.h * 0.9)) { c.t += (gap > it.h * 0.15 ? " " : "") + it.t; c.x1 = Math.max(c.x1, it.x1); }
+        else cells.push({ t: it.t, x0: it.x0, x1: it.x1 });
+      });
+      cells.forEach(function (c) { c.t = c.t.replace(/\s+/g, " ").trim(); });
+      linhas.push({ cells: cells.filter(function (c) { return c.t; }), y: g.y, pg: pg, h: g.itens[0].h });
+    });
+  }
+  if (!linhas.length) throw new Error("o PDF não tem texto selecionável (parece ser imagem/escaneado). Peça a planilha ou um PDF gerado pelo sistema.");
+
+  // cabeçalho: primeira linha que tem Produto e Lote/Quantidade
+  var mCab = linhas.map(function (l) { return l.cells.map(function (c) { return c.t; }); });
+  var hi = _descAcharCabecalho(mCab);
+  if (hi === -1) throw new Error("não achei o cabeçalho da tabela no PDF (Produto, Lote, Quantidade…).");
+  var cab = linhas[hi].cells.slice();
+  var titulos = cab.map(function (c) { return c.t; });
+  var nCol = cab.length;
+  // fronteiras entre colunas: meio do caminho entre o fim de um título e o começo do próximo
+  var lim = [];
+  for (var k = 0; k < nCol - 1; k++) lim.push((cab[k].x1 + cab[k + 1].x0) / 2);
+  var colDe = function (c) {
+    var meio = (c.x0 + c.x1) / 2;
+    // começa antes da fronteira e o meio passa dela: vale onde está a maior parte
+    for (var j = 0; j < lim.length; j++) if (meio < lim[j]) return j;
+    return nCol - 1;
+  };
+  var chaveCab = titulos.map(_descN).join("|");
+  var iProd = _descCol(titulos, DESC_ALIAS.produto), iQtd = _descCol(titulos, DESC_ALIAS.qtd);
+  var iLote = _descCol(titulos, DESC_ALIAS.loteFab); if (iLote === -1) iLote = _descCol(titulos, DESC_ALIAS.loteInt);
+  // 1º passo: cada linha do PDF vira uma linha da tabela; marca as que são só pedaço de texto
+  var itensT = [{ row: titulos.slice(), y: linhas[hi].y, pg: linhas[hi].pg, h: linhas[hi].h, cab: true }];
+  for (var i = hi + 1; i < linhas.length; i++) {
+    var l = linhas[i];
+    if (!l.cells.length) continue;
+    var row = titulos.map(function () { return ""; });
+    l.cells.forEach(function (c) { var j = colDe(c); row[j] = row[j] ? row[j] + " " + c.t : c.t; });
+    if (row.map(_descN).join("|") === chaveCab) continue;                       // cabeçalho repetido na página seguinte
+    if (/^(PAGINA|PAG\b|PAGE|TOTAL|EMITIDO|IMPRESSO)/.test(_descN(row.join(" "))) && l.cells.length <= 3) continue;   // rodapé
+    var temProd = iProd !== -1 && String(row[iProd]).trim();
+    var temQtdLote = (iQtd !== -1 && String(row[iQtd]).trim()) || (iLote !== -1 && String(row[iLote]).trim());
+    // linha sem nenhum número também é pedaço (ex.: "fabricante" / "interno" do título em 2 linhas)
+    itensT.push({ row: row, y: l.y, pg: l.pg, h: l.h, frag: (!temProd && !temQtdLote) || !/\d/.test(row.join(" ")) });
+  }
+  // 2º passo: pedaço solto (descrição ou título quebrado em 2 linhas) vai para a linha MAIS PRÓXIMA
+  // na mesma página — pode ser a de cima ou a de baixo (o PDF centraliza a célula alta)
+  var junta = function (alvo, row, antes) {
+    row.forEach(function (v, j) { if (v) alvo.row[j] = alvo.row[j] ? (antes ? v + " " + alvo.row[j] : alvo.row[j] + " " + v) : v; });
+  };
+  for (var a = 0; a < itensT.length; a++) {
+    var it = itensT[a];
+    if (!it.frag) continue;
+    var cima = null, baixo = null;
+    for (var u = a - 1; u >= 0; u--) if (!itensT[u].frag && !itensT[u].usado) { cima = itensT[u]; break; }
+    for (var d = a + 1; d < itensT.length; d++) if (!itensT[d].frag) { baixo = itensT[d]; break; }
+    var dc = cima && cima.pg === it.pg ? Math.abs(cima.y - it.y) : Infinity;
+    var db = baixo && baixo.pg === it.pg ? Math.abs(baixo.y - it.y) : Infinity;
+    if (dc === Infinity && db === Infinity) { if (cima) junta(cima, it.row, false); }
+    else if (db < dc) junta(baixo, it.row, true);
+    else junta(cima, it.row, false);
+    it.usado = true;
+  }
+  titulos = itensT[0].row;
+  var mat = [titulos];
+  itensT.slice(1).forEach(function (it) {
+    if (it.frag) return;
+    if (it.row.filter(function (v) { return String(v).trim(); }).length < 2) return;
+    mat.push(it.row);
+  });
+  return mat;
+}
+
+async function _descLerArquivoQualquer(buf, nome) {
+  if (/\.pdf$/i.test(nome || "")) return await _descPdfParaMatriz(buf);
+  return _descLerArquivo(buf, nome);
+}
+
 // ---------------- 1) PEDIDOS NO E-MAIL ----------------
 async function descCarregarPedidos() {
   var box = document.getElementById("descListaPedidos");
@@ -15646,7 +15749,7 @@ async function descCarregarPedidos() {
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     descEstado.pedidos = json.pedidos || [];
     var linhaCaixa = json.caixa ? '<p class="mb-2 text-[11px] text-slate-500">Caixa de e-mail lida: <b class="text-slate-800">' + escapeHtml(json.caixa) + '</b></p>' : '';
-    if (!descEstado.pedidos.length) { box.innerHTML = linhaCaixa + "Nenhum e-mail com \"descarte\" no assunto e planilha anexa nos últimos 6 meses."; return; }
+    if (!descEstado.pedidos.length) { box.innerHTML = linhaCaixa + "Nenhum e-mail com \"descarte\" no assunto e planilha ou PDF anexo nos últimos 6 meses."; return; }
     box.innerHTML = linhaCaixa +
       '<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500 border-b">' +
       '<th class="py-2 pr-3">Chegou</th><th class="py-2 pr-3">De</th><th class="py-2 pr-3">Assunto</th><th class="py-2 pr-3">Anexo</th><th class="py-2 pr-3">Situação</th><th class="py-2">Setor / Importar</th></tr></thead><tbody>' +
@@ -15683,7 +15786,7 @@ async function descPrepararImport(i) {
     if (!json || !json.ok) throw new Error(json && json.error ? json.error : "resposta inválida");
     var bin = atob(json.base64), bytes = new Uint8Array(bin.length);
     for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
-    _descMostrarPrevia(p, setor, _descLerArquivo(bytes, p.anexo));
+    _descMostrarPrevia(p, setor, await _descLerArquivoQualquer(bytes, p.anexo));
   } catch (e) {
     prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível abrir o anexo: ' + escapeHtml(e.message) + '</span>';
   }
@@ -15695,7 +15798,7 @@ async function descPrepararImportArquivo() {
   var arq = inp && inp.files && inp.files[0];
   var setor = String(document.getElementById("descSetorManual").value || "").trim().toUpperCase();
   var dataTxt = document.getElementById("descDataPedido").value;
-  if (!arq) { mostrarAlerta("Escolha a planilha do pedido.", "warn"); return; }
+  if (!arq) { mostrarAlerta("Escolha a planilha ou o PDF do pedido.", "warn"); return; }
   if (!setor) { mostrarAlerta("Informe o setor que pediu (ex.: LOG, RT, LOG + RT).", "warn"); return; }
   var dt = dataTxt ? new Date(dataTxt + "T12:00:00") : new Date();
   var prev = document.getElementById("descPreviewImport");
@@ -15703,7 +15806,7 @@ async function descPrepararImportArquivo() {
   prev.innerHTML = "Lendo a planilha…";
   try {
     var buf = new Uint8Array(await arq.arrayBuffer());
-    _descMostrarPrevia({ msgId: "", data: dt.toISOString(), de: "arquivo enviado pelo site", assunto: "", anexo: arq.name }, setor, _descLerArquivo(buf, arq.name));
+    _descMostrarPrevia({ msgId: "", data: dt.toISOString(), de: "arquivo enviado pelo site", assunto: "", anexo: arq.name }, setor, await _descLerArquivoQualquer(buf, arq.name));
   } catch (e) {
     prev.innerHTML = '<span class="text-red-700 text-xs">Não foi possível ler a planilha: ' + escapeHtml(e.message) + '</span>';
   }
