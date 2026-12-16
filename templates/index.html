@@ -487,6 +487,656 @@
   </script>
 </head>
 <body class="min-h-screen flex flex-col">
+  <!-- =====================================================================
+       TEMA "CONTROLADORIA FUTURO"
+       Fundo animado sempre ligado (monitor cardíaco da esquerda p/ direita,
+       cruzinhas médicas, grade), abertura, login, escolha de setor estilo
+       "tela de status" e visual do site por cima do mesmo fundo.
+       ===================================================================== -->
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style id="estilo-tema-futuro">
+    html.tema-futuro{ background:#021210; }
+    html.tema-futuro body{ background:transparent !important; }
+
+    /* ---------- fundo fixo atrás de tudo ---------- */
+    #fundoFuturo{
+      position:fixed; inset:0; z-index:-1; pointer-events:none;
+      background:
+        radial-gradient(ellipse 60% 45% at 50% 42%, rgba(18,120,108,.45) 0%, rgba(4,40,37,0) 70%),
+        radial-gradient(ellipse 90% 70% at 50% 112%, rgba(194,52,10,.26) 0%, rgba(194,52,10,0) 60%),
+        linear-gradient(180deg,#02120f 0%,#032824 55%,#041a17 100%);
+    }
+    #fundoFuturo canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+    /* ---------- abertura ---------- */
+    #introSurgilog{
+      position:fixed; inset:0; z-index:2147483000; overflow:hidden; cursor:pointer;
+      background:radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,8,7,.55) 100%);
+      font-family:"Sora","Public Sans",system-ui,sans-serif; color:#eafaf6;
+      -webkit-user-select:none; user-select:none; transition:opacity .9s ease, visibility .9s;
+    }
+    #introSurgilog.saindo{ opacity:0; visibility:hidden; }
+    #introSurgilog .intro-palco{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; perspective:900px; padding-bottom:6vh; }
+    .tf-halo{
+      position:absolute; left:50%; top:44%; width:min(78vw,900px); height:min(34vw,380px); transform:translate(-50%,-50%) scale(.2);
+      background:radial-gradient(ellipse at center, rgba(236,255,250,.95) 0%, rgba(190,240,228,.55) 32%, rgba(60,160,140,.12) 60%, rgba(0,0,0,0) 72%);
+      filter:blur(6px); opacity:0;
+    }
+    #introSurgilog .intro-logo{ position:relative; width:min(62vw,620px); height:auto; opacity:0; transform:translateZ(-2200px) rotateX(18deg); filter:blur(18px); will-change:transform,opacity,filter; }
+    #introSurgilog .intro-logo-wrap{ position:relative; transform-style:preserve-3d; }
+    #introSurgilog .intro-brilho{
+      position:absolute; inset:0; pointer-events:none; opacity:0;
+      background:linear-gradient(105deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 60%);
+      background-size:300% 100%; background-position:120% 0; background-repeat:no-repeat; mix-blend-mode:overlay;
+      -webkit-mask-image:var(--intro-mask); mask-image:var(--intro-mask);
+      -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center;
+    }
+    #introSurgilog .intro-sub{ margin-top:clamp(14px,2.4vw,28px); display:flex; font-weight:300; font-size:clamp(14px,2.1vw,26px); letter-spacing:.62em; padding-left:.62em; text-shadow:0 0 18px rgba(94,234,212,.35); }
+    #introSurgilog .intro-sub span{ display:inline-block; opacity:0; transform:translateZ(-900px) translateY(10px); filter:blur(8px); }
+    #introSurgilog .intro-sub span.destaque{ font-weight:600; color:#ff8a4c; text-shadow:0 0 18px rgba(255,120,60,.45); }
+    .tf-linha{ height:2px; width:min(46vw,460px); background:linear-gradient(90deg, rgba(20,184,166,0), #14b8a6 25%, #ff7a3d 50%, #14b8a6 75%, rgba(20,184,166,0)); box-shadow:0 0 14px rgba(255,122,61,.6); }
+    #introSurgilog .tf-linha{ margin-top:clamp(10px,1.6vw,18px); transform:scaleX(0); }
+    #introSurgilog .intro-clique{ position:absolute; left:0; right:0; bottom:7vh; text-align:center; opacity:0; font-size:clamp(11px,1.15vw,14px); letter-spacing:.42em; padding-left:.42em; color:#bff3e8; }
+    #introSurgilog .intro-clique b{ color:#ff9a63; font-weight:600; }
+    #introSurgilog .intro-clique::after{ content:""; display:block; width:28px; height:28px; margin:14px auto 0; border-radius:50%; border:1.5px solid rgba(191,243,232,.55); animation:tfPulso 1.8s ease-out infinite; }
+    @keyframes tfPulso{ 0%{ box-shadow:0 0 0 0 rgba(255,122,61,.55);} 100%{ box-shadow:0 0 0 22px rgba(255,122,61,0);} }
+    #introSurgilog.ativo .tf-halo{ animation:tfHalo 1.6s .55s cubic-bezier(.2,.8,.2,1) forwards; }
+    #introSurgilog.ativo .intro-logo{ animation:tfLogo 1.7s .35s cubic-bezier(.12,.9,.18,1.04) forwards; }
+    #introSurgilog.ativo .intro-brilho{ animation:tfBrilho 1.3s 2.05s ease-in-out forwards; }
+    #introSurgilog.ativo .intro-sub span{ animation:tfLetra .9s cubic-bezier(.15,.85,.25,1) forwards; }
+    #introSurgilog.ativo .tf-linha{ animation:tfLinha 1s 2.7s cubic-bezier(.6,0,.2,1) forwards; }
+    #introSurgilog.ativo .intro-clique{ animation:tfAparece 1s 3.3s ease forwards, tfRespira 2.6s 4.3s ease-in-out infinite; }
+    @keyframes tfHalo{ to{ transform:translate(-50%,-50%) scale(1); opacity:1; } }
+    @keyframes tfLogo{ 0%{ opacity:0; transform:translateZ(-2200px) rotateX(18deg); filter:blur(18px);} 55%{ opacity:1; filter:blur(0);} 100%{ opacity:1; transform:translateZ(0) rotateX(0); filter:blur(0) drop-shadow(0 10px 30px rgba(0,0,0,.35)); } }
+    @keyframes tfBrilho{ 0%{ opacity:1; background-position:120% 0;} 100%{ opacity:1; background-position:-20% 0;} }
+    @keyframes tfLetra{ to{ opacity:1; transform:translateZ(0) translateY(0); filter:blur(0); } }
+    @keyframes tfLinha{ to{ transform:scaleX(1); } }
+    @keyframes tfAparece{ to{ opacity:1; } }
+    @keyframes tfRespira{ 0%,100%{ opacity:1;} 50%{ opacity:.45;} }
+    #introSurgilog.saindo .intro-logo-wrap{ transition:transform .9s cubic-bezier(.6,0,.9,.4), filter .9s; transform:translateZ(700px); filter:blur(6px); }
+    #introSurgilog.saindo .intro-sub, #introSurgilog.saindo .tf-linha, #introSurgilog.saindo .intro-clique{ transition:opacity .35s; opacity:0 !important; }
+
+    /* ---------- painel "vidro" no estilo tela de status (usado no login e na escolha de setor) ---------- */
+    .tf-vidro{
+      position:relative; background:linear-gradient(160deg, rgba(250,254,253,.94) 0%, rgba(232,246,243,.90) 100%);
+      border:1px solid rgba(255,255,255,.75); border-radius:18px;
+      box-shadow:0 24px 60px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(94,234,212,.18), inset 0 1px 0 rgba(255,255,255,.9);
+      -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    }
+    /* cantoneiras de HUD */
+    .tf-vidro::before, .tf-vidro::after{
+      content:""; position:absolute; width:18px; height:18px; pointer-events:none; transition:all .25s ease;
+      border-color:#14b8a6; border-style:solid; opacity:.9;
+    }
+    .tf-vidro::before{ top:-6px; left:-6px; border-width:2px 0 0 2px; border-radius:6px 0 0 0; }
+    .tf-vidro::after{ bottom:-6px; right:-6px; border-width:0 2px 2px 0; border-radius:0 0 6px 0; }
+
+    /* ---------- login por cima do fundo ---------- */
+    html.tema-futuro #telaLoginOtp{ background:transparent !important; }
+    html.tema-futuro #telaLoginOtp > div{
+      background:linear-gradient(160deg, rgba(250,254,253,.95) 0%, rgba(232,246,243,.92) 100%) !important;
+      border:1px solid rgba(255,255,255,.75) !important;
+      box-shadow:0 24px 60px -20px rgba(0,0,0,.75), 0 0 0 1px rgba(94,234,212,.2), inset 0 1px 0 #fff !important;
+      animation:tfEntraLogin .9s cubic-bezier(.15,.85,.25,1) both;
+    }
+    html.tema-futuro #telaLoginOtp > div::before{
+      content:""; position:absolute; top:-6px; left:-6px; width:18px; height:18px; border:solid #14b8a6; border-width:2px 0 0 2px; border-radius:6px 0 0 0;
+      background:none !important; inset:auto; height:18px; opacity:1;
+    }
+    html.tema-futuro #telaLoginOtp > div::after{
+      content:""; position:absolute; bottom:-6px; right:-6px; width:18px; height:18px; border:solid #ff7a3d; border-width:0 2px 2px 0; border-radius:0 0 6px 0;
+    }
+    @keyframes tfEntraLogin{ from{ opacity:0; transform:translateY(24px) scale(.96); filter:blur(6px);} to{ opacity:1; transform:none; filter:none; } }
+    html.tema-futuro #telaLoginOtp h2{ font-family:"Sora",sans-serif; letter-spacing:.02em; }
+    .tf-login-rotulo{ display:block; text-align:center; font-family:"Sora",sans-serif; font-size:10.5px; letter-spacing:.42em; padding-left:.42em; color:#0e7c71; margin-top:2px; }
+
+    /* ---------- escolha de setor ("tela de status") ---------- */
+    #hubSetores{
+      position:fixed; inset:0; z-index:96; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      padding:84px 20px 40px; font-family:"Sora","Public Sans",sans-serif; color:#eafaf6; overflow:auto;
+      background:radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(0,8,7,.5) 100%);
+      transition:opacity .6s ease, visibility .6s;
+    }
+    #hubSetores.tf-escondido{ opacity:0; visibility:hidden; pointer-events:none; }
+    /* barra de status do jogador (canto superior esquerdo) */
+    .tf-status{
+      position:absolute; top:18px; left:18px; display:flex; align-items:center; gap:11px; padding:9px 18px 9px 9px; min-width:0; border-radius:14px;
+      opacity:0; transform:translateX(-30px);
+    }
+    .tf-status.tf-vidro::before, .tf-status.tf-vidro::after{ display:none; }
+    #hubSetores.tf-aberto .tf-status{ animation:tfDaEsquerda .7s .15s cubic-bezier(.15,.85,.25,1) forwards; }
+    @keyframes tfDaEsquerda{ to{ opacity:1; transform:none; } }
+    .tf-avatar{ display:flex; flex-shrink:0; }
+    .tf-status-nome{ font-size:13.5px; font-weight:600; color:#0b3d38; line-height:1.2; }
+    .tf-status-cargo{ font-size:11.5px; color:#4b6f6a; font-family:"Public Sans",sans-serif; margin-top:1px; }
+    .tf-barra-rot{ display:flex; justify-content:space-between; font-size:9.5px; letter-spacing:.18em; color:#3f6b66; margin-top:6px; }
+    .tf-barra{ height:6px; border-radius:6px; background:rgba(4,115,106,.15); overflow:hidden; margin-top:3px; }
+    .tf-barra > i{ display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#10b981,#a3e635); box-shadow:0 0 8px rgba(16,185,129,.6); transform-origin:left; transform:scaleX(0); transition:transform 1.2s .6s cubic-bezier(.2,.8,.2,1); }
+    .tf-online{ display:inline-block; width:7px; height:7px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; margin-right:5px; animation:tfRespira 2s infinite; }
+
+    .tf-hub-titulo{ text-align:center; margin-bottom:34px; opacity:0; }
+    #hubSetores.tf-aberto .tf-hub-titulo{ animation:tfAparece .8s .1s forwards; }
+    .tf-hub-titulo img{ height:40px; width:auto; filter:drop-shadow(0 0 14px rgba(255,255,255,.35)); background:rgba(255,255,255,.92); padding:6px 14px; border-radius:12px; }
+    .tf-hub-titulo h2{ margin-top:16px; font-weight:300; font-size:clamp(14px,1.6vw,19px); letter-spacing:.55em; padding-left:.55em; color:#eafaf6; text-shadow:0 0 16px rgba(94,234,212,.4); }
+    .tf-hub-titulo h2 b{ font-weight:600; color:#ff8a4c; }
+    .tf-hub-titulo .tf-linha{ margin:12px auto 0; width:min(40vw,380px); }
+
+    .tf-cartoes{ display:flex; gap:clamp(16px,2.6vw,36px); align-items:stretch; justify-content:center; flex-wrap:wrap; perspective:1200px; }
+    .tf-cartao{
+      width:min(86vw,270px); padding:26px 22px 20px; text-align:left; cursor:pointer; color:#0b3d38; outline:none;
+      opacity:0; transform:translateZ(-600px) rotateY(var(--giro,0deg)); transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, filter .28s;
+    }
+    #hubSetores.tf-aberto .tf-cartao{ animation:tfCartaoEntra .9s cubic-bezier(.15,.85,.25,1) forwards; }
+    @keyframes tfCartaoEntra{ to{ opacity:1; transform:translateZ(0) rotateY(0); } }
+    .tf-cartao:hover, .tf-cartao:focus-visible{ transform:translateY(-10px) !important; box-shadow:0 30px 60px -20px rgba(0,0,0,.75), 0 0 0 2px #ff7a3d, 0 0 34px rgba(255,122,61,.35), inset 0 1px 0 #fff; }
+    .tf-cartao:hover::before, .tf-cartao:focus-visible::before{ border-color:#ff7a3d; top:-10px; left:-10px; }
+    .tf-cartao:hover::after, .tf-cartao:focus-visible::after{ border-color:#ff7a3d; bottom:-10px; right:-10px; }
+    .tf-cartao-num{ font-size:10px; letter-spacing:.3em; color:#5b8d86; }
+    .tf-cartao-icone{ width:64px; height:64px; border-radius:50%; margin:14px 0 14px; display:flex; align-items:center; justify-content:center;
+      background:radial-gradient(circle at 35% 30%, #ffffff, #d7f2ec 70%); box-shadow:0 0 0 2px rgba(20,184,166,.55), 0 8px 18px -6px rgba(4,115,106,.6); color:#04736A; transition:all .28s; }
+    .tf-cartao:hover .tf-cartao-icone, .tf-cartao:focus-visible .tf-cartao-icone{ color:#fff; background:radial-gradient(circle at 35% 30%, #ffb27f, #ea580c 75%); box-shadow:0 0 0 2px rgba(255,122,61,.7), 0 0 26px rgba(255,122,61,.55); }
+    .tf-cartao-icone svg{ width:30px; height:30px; }
+    .tf-cartao h3{ font-family:"Sora",sans-serif; font-size:22px; font-weight:700; letter-spacing:.04em; color:#063c37; }
+    .tf-cartao p.tf-desc{ font-size:12px; color:#476e69; margin-top:4px; min-height:32px; font-family:"Public Sans",sans-serif; }
+    .tf-modulos{ margin-top:14px; border-top:1px solid rgba(4,115,106,.18); padding-top:10px; font-family:"Public Sans",sans-serif; }
+    .tf-modulos li{ list-style:none; font-size:11.5px; color:#24524d; padding:3px 0 3px 14px; position:relative; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tf-modulos li::before{ content:""; position:absolute; left:0; top:9px; width:6px; height:6px; border-radius:50%; background:#14b8a6; }
+    .tf-entrar{ margin-top:16px; display:flex; align-items:center; justify-content:space-between; font-size:11px; font-weight:600; letter-spacing:.28em; color:#04736A; }
+    .tf-entrar span.seta{ display:inline-flex; width:28px; height:28px; border-radius:50%; align-items:center; justify-content:center; background:#04736A; color:#fff; transition:all .25s; }
+    .tf-cartao:hover .tf-entrar, .tf-cartao:focus-visible .tf-entrar{ color:#c2410c; }
+    .tf-cartao:hover .tf-entrar span.seta, .tf-cartao:focus-visible .tf-entrar span.seta{ background:#ea580c; transform:translateX(4px); box-shadow:0 0 14px rgba(255,122,61,.7); }
+    .tf-cartao.tf-bloqueado{ cursor:not-allowed; filter:grayscale(.85) brightness(.85); }
+    .tf-cartao.tf-bloqueado:hover{ transform:none !important; box-shadow:0 24px 60px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(148,163,184,.4); }
+    .tf-cartao.tf-bloqueado .tf-entrar{ color:#64748b; }
+    .tf-cartao.tf-bloqueado .tf-entrar span.seta{ background:#94a3b8; }
+    .tf-cartao.tf-escolhido{ animation:tfEscolhido .7s cubic-bezier(.5,0,.75,0) forwards !important; }
+    .tf-cartao.tf-saindo{ animation:tfOutros .5s ease-in forwards !important; }
+    @keyframes tfEscolhido{ 0%{ opacity:1; transform:translateY(-10px) scale(1);} 100%{ opacity:0; transform:translateY(-10px) scale(1.35); filter:blur(4px);} }
+    @keyframes tfOutros{ to{ opacity:0; transform:translateZ(-500px); } }
+    .tf-dica{ margin-top:30px; font-size:10.5px; letter-spacing:.3em; color:rgba(191,243,232,.65); opacity:0; }
+    #hubSetores.tf-aberto .tf-dica{ animation:tfAparece .8s 1.2s forwards; }
+    .tf-dica kbd{ font-family:inherit; border:1px solid rgba(191,243,232,.4); border-radius:4px; padding:1px 6px; margin:0 2px; }
+
+    /* botão no cabeçalho para voltar à escolha de setor */
+    #btnAbrirHubSetores{
+      display:inline-flex; align-items:center; gap:8px; padding:6px 14px 6px 8px; border-radius:999px; cursor:pointer;
+      background:rgba(2,20,18,.55); border:1px solid rgba(94,234,212,.35); color:#eafaf6; font-family:"Sora",sans-serif; font-size:11.5px; font-weight:600; letter-spacing:.14em;
+      transition:all .2s;
+    }
+    #btnAbrirHubSetores:hover{ border-color:#ff7a3d; box-shadow:0 0 16px rgba(255,122,61,.35); }
+    #btnAbrirHubSetores .tf-mini-icone{ width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:#04736A; color:#fff; }
+    #btnAbrirHubSetores .tf-mini-icone svg{ width:14px; height:14px; }
+    #btnAbrirHubSetores b{ color:#ff9a63; font-weight:600; }
+    html.tema-futuro .tf-oculto{ display:none !important; }
+    /* enquanto a escolha de setor está aberta, o site some e fica só o fundo animado */
+    html.tf-hub-aberto body > header, html.tf-hub-aberto body > main, html.tf-hub-aberto body > footer{ opacity:0; visibility:hidden; }
+    html.tema-futuro body > header, html.tema-futuro body > main{ transition:opacity .6s ease, visibility .6s; }
+    /* no login também: só o cartão de login por cima do fundo */
+    html.tema-futuro body:has(#telaLoginOtp:not(.hidden)) > header,
+    html.tema-futuro body:has(#telaLoginOtp:not(.hidden)) > main{ opacity:0; visibility:hidden; }
+
+    /* ---------- visual do site por cima do fundo ---------- */
+    html.tema-futuro .header-pika{
+      background:linear-gradient(180deg, rgba(2,22,20,.86), rgba(3,40,36,.78)) !important;
+      -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+      border-bottom:1px solid rgba(94,234,212,.28) !important; box-shadow:0 12px 30px -10px rgba(0,0,0,.6) !important;
+    }
+    html.tema-futuro .header-pika::after{
+      content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px;
+      background:linear-gradient(90deg, rgba(20,184,166,0), #14b8a6 30%, #ff7a3d 50%, #14b8a6 70%, rgba(20,184,166,0)); opacity:.8;
+    }
+    html.tema-futuro #tituloSetorHeader{ letter-spacing:.06em !important; }
+    html.tema-futuro main{ position:relative; }
+    /* painéis de conteúdo: vidro claro (o texto continua escuro e legível) */
+    html.tema-futuro main .surface-card,
+    html.tema-futuro main .bg-white.rounded-2xl,
+    html.tema-futuro main .bg-white.rounded-xl{
+      background:linear-gradient(170deg, rgba(251,254,253,.96), rgba(238,248,246,.95)) !important;
+      border-color:rgba(255,255,255,.7) !important;
+      box-shadow:0 22px 50px -24px rgba(0,0,0,.8), 0 0 0 1px rgba(94,234,212,.16) !important;
+    }
+    html.tema-futuro main .surface-card{ position:relative; }
+    html.tema-futuro main .surface-card::before{
+      content:""; position:absolute; top:-1px; left:22px; width:64px; height:3px; border-radius:0 0 3px 3px;
+      background:linear-gradient(90deg,#14b8a6,#ff7a3d); pointer-events:none;
+    }
+    html.tema-futuro .table-wrap thead th{ background-color:#dff1ed !important; border-bottom-color:#a7d8cf !important; }
+    html.tema-futuro .table-wrap tbody tr:hover > td{ background-color:rgba(255,237,224,.7) !important; }
+    /* texto solto direto no fundo escuro fica claro */
+    html.tema-futuro main > h1, html.tema-futuro main > h2, html.tema-futuro main > p,
+    html.tema-futuro main > section > h2, html.tema-futuro main > section > p,
+    html.tema-futuro main > div > h2, html.tema-futuro main > div > p{ color:#eafaf6 !important; }
+    html.tema-futuro ::-webkit-scrollbar-track{ background:rgba(2,20,18,.6); }
+    html.tema-futuro ::-webkit-scrollbar-thumb{ background:linear-gradient(180deg,#14b8a6,#0f766e); border-radius:8px; }
+
+    @media (max-width:600px){
+      #introSurgilog .intro-logo{ width:82vw; }
+      #introSurgilog .intro-sub{ font-size:12.5px; letter-spacing:.34em; padding-left:.34em; }
+      .tf-halo{ width:96vw; height:46vw; }
+      .tf-status{ position:relative; top:auto; left:auto; margin-bottom:22px; }
+      #hubSetores{ justify-content:flex-start; padding-top:24px; }
+    }
+    @media (prefers-reduced-motion: reduce){
+      #introSurgilog *, #hubSetores *, html.tema-futuro #telaLoginOtp > div{ animation-duration:.01s !important; animation-delay:0s !important; }
+      #introSurgilog .intro-sub span, #introSurgilog .intro-logo{ filter:none; }
+    }
+  </style>
+
+  <div id="fundoFuturo" aria-hidden="true"><canvas id="canvasFundoFuturo"></canvas></div>
+
+  <div id="introSurgilog" role="button" tabindex="0" aria-label="SurgiLog Controladoria Futuro. Clique para continuar.">
+    <div class="intro-palco">
+      <div class="tf-halo"></div>
+      <div class="intro-logo-wrap">
+        <img class="intro-logo" id="introLogo" alt="SurgiLog" />
+        <div class="intro-brilho"></div>
+      </div>
+      <div class="intro-sub" id="introSub" aria-hidden="true"></div>
+      <div class="tf-linha"></div>
+    </div>
+    <div class="intro-clique">CLIQUE PARA <b>CONTINUAR</b></div>
+  </div>
+
+  <div id="hubSetores" class="tf-escondido" role="dialog" aria-label="Escolha o setor">
+    <div class="tf-status tf-vidro" id="tfStatus">
+      <div class="tf-avatar" id="tfAvatar">?</div>
+      <div style="flex:1;min-width:0">
+        <div class="tf-status-nome" id="tfNome">—</div>
+        <div class="tf-status-cargo" id="tfCargo"></div>
+      </div>
+    </div>
+    <div class="tf-hub-titulo">
+      <img id="tfHubLogo" alt="SurgiLog" />
+      <h2>SELECIONE O <b>SETOR</b></h2>
+      <div class="tf-linha"></div>
+    </div>
+    <div class="tf-cartoes" id="tfCartoes"></div>
+  </div>
+
+  <script>
+    document.documentElement.classList.add("tema-futuro");
+    (function () {
+      // ====================== FUNDO ANIMADO (sempre ligado) ======================
+      var reduzido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var cv = document.getElementById("canvasFundoFuturo");
+      var ctx = cv.getContext("2d");
+      var W = 0, H = 0, DPR = 1, t0 = performance.now(), ultimoQuadro = 0;
+      var F = window.FundoFuturo = { modo: "intro", saidaEm: 0 };
+      function medir() {
+        DPR = Math.min(window.devicePixelRatio || 1, F.modo === "intro" ? 2 : 1.5);
+        W = window.innerWidth; H = window.innerHeight;
+        cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      medir();
+      window.addEventListener("resize", medir);
+      F.setModo = function (m) { F.modo = m; medir(); };
+
+      var VERDE = "20,184,166", VERDE_CLARO = "94,234,212", LARANJA = "255,122,61";
+      var parts = [];
+      function novaParticula(longe) {
+        return { x: (Math.random() - 0.5) * 2600, y: (Math.random() - 0.5) * 1500,
+          z: longe ? 600 + Math.random() * 1800 : Math.random() * 2400 + 50,
+          cruz: Math.random() < 0.42, cor: Math.random() < 0.28 ? LARANJA : (Math.random() < 0.5 ? VERDE : VERDE_CLARO),
+          tam: 0.6 + Math.random() * 1.6 };
+      }
+      for (var p = 0; p < 240; p++) parts.push(novaParticula(false));
+
+      function ecg(u) {
+        u = u - Math.floor(u);
+        if (u < 0.30) return 0;
+        if (u < 0.34) return Math.sin((u - 0.30) / 0.04 * Math.PI) * 0.10;
+        if (u < 0.40) return 0;
+        if (u < 0.415) return -0.12 * ((u - 0.40) / 0.015);
+        if (u < 0.44) return -0.12 + 1.12 * ((u - 0.415) / 0.025);
+        if (u < 0.465) return 1 - 1.35 * ((u - 0.44) / 0.025);
+        if (u < 0.49) return -0.35 + 0.35 * ((u - 0.465) / 0.025);
+        if (u < 0.58) return 0;
+        if (u < 0.68) return Math.sin((u - 0.58) / 0.10 * Math.PI) * 0.18;
+        return 0;
+      }
+
+      function quadro(agora) {
+        requestAnimationFrame(quadro);
+        if (document.hidden) return;
+        var calmo = F.modo !== "intro";
+        if (calmo && agora - ultimoQuadro < 33) return;     // ~30 quadros/s fora da abertura (poupa o computador)
+        ultimoQuadro = agora;
+        var t = (agora - t0) / 1000;
+        var cx = W / 2, cy = H * 0.44, f = Math.min(W, H) * 0.9;
+        ctx.clearRect(0, 0, W, H);
+
+        var vel = reduzido ? 1.5 : (t < 1.4 ? 34 - t * 21 : 4.5);
+        if (calmo) vel = reduzido ? 0.8 : 3;
+        if (F.saidaEm) { var ds = (agora - F.saidaEm) / 1000; if (ds < 0.9) vel = 4.5 + ds * ds * 220; else F.saidaEm = 0; }
+
+        // grade em perspectiva, sempre andando
+        var horizonte = H * 0.62, desloc = (t * 40) % 60, ent = Math.min(1, t / 1.2);
+        ctx.lineWidth = 1;
+        for (var gz = 0; gz < 26; gz++) {
+          var zz = gz * 60 + 60 - desloc;
+          var yy = horizonte + (H * 0.55) * 140 / zz;
+          if (yy > H) continue;
+          var a = Math.max(0, Math.min(0.22, 0.32 - zz / 1600)) * ent;
+          ctx.strokeStyle = "rgba(" + VERDE + "," + a.toFixed(3) + ")";
+          ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(" + VERDE + "," + (0.12 * ent).toFixed(3) + ")";
+        for (var gx = -14; gx <= 14; gx++) {
+          ctx.beginPath(); ctx.moveTo(cx + gx * W * 0.006, horizonte); ctx.lineTo(cx + gx * W * 0.09, H); ctx.stroke();
+        }
+        var gH = ctx.createLinearGradient(0, horizonte - 2, 0, horizonte + 2);
+        gH.addColorStop(0, "rgba(" + LARANJA + ",0)"); gH.addColorStop(0.5, "rgba(" + LARANJA + ",0.45)"); gH.addColorStop(1, "rgba(" + LARANJA + ",0)");
+        ctx.fillStyle = gH; ctx.fillRect(0, horizonte - 2, W, 4);
+
+        // cruzinhas médicas e pontos vindo para a frente
+        for (var k = 0; k < parts.length; k++) {
+          var q = parts[k], zAnt = q.z;
+          q.z -= vel * 2.2;
+          if (q.z < 8) { parts[k] = novaParticula(true); continue; }
+          var sx = cx + q.x / q.z * f * 0.5, sy = cy + q.y / q.z * f * 0.5;
+          if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) { parts[k] = novaParticula(true); continue; }
+          var perto = Math.max(0, 1 - q.z / 2400);
+          var alfa = Math.min(1, perto * 1.3) * Math.min(1, t / 0.4);
+          var r = q.tam * (0.4 + perto * 3.2);
+          if (vel > 9) {
+            ctx.strokeStyle = "rgba(" + q.cor + "," + (alfa * 0.55).toFixed(3) + ")";
+            ctx.lineWidth = Math.max(0.6, r * 0.5);
+            ctx.beginPath(); ctx.moveTo(cx + q.x / zAnt * f * 0.5, cy + q.y / zAnt * f * 0.5); ctx.lineTo(sx, sy); ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(" + q.cor + "," + alfa.toFixed(3) + ")";
+          if (q.cruz && r > 1.4) {
+            var bb = r * 1.5, e = Math.max(0.8, r * 0.45);
+            ctx.fillRect(sx - bb, sy - e / 2, bb * 2, e); ctx.fillRect(sx - e / 2, sy - bb, e, bb * 2);
+          } else { ctx.beginPath(); ctx.arc(sx, sy, Math.max(0.5, r * 0.55), 0, 6.283); ctx.fill(); }
+        }
+
+        // SINAL VITAL: sempre correndo da esquerda para a direita, recomeçando na esquerda
+        if (t > 0.5) {
+          var ya = calmo ? H * 0.5 : H * 0.44;
+          var amp = Math.min(H * (calmo ? 0.13 : 0.16), 120), largBat = Math.max(260, W * 0.32);
+          var ciclo = W + W * 0.55;
+          var cabeca = ((t - 0.5) * W * 0.42) % ciclo;       // posição da ponta (px)
+          var cauda = W * 0.55;
+          var forca = calmo ? 0.75 : 1;
+          ctx.lineJoin = "round"; ctx.lineCap = "round";
+          for (var passo = 0; passo < 2; passo++) {
+            ctx.beginPath();
+            var primeiro = true, ini = Math.max(0, cabeca - cauda), fim = Math.min(W, cabeca);
+            for (var xs = ini; xs <= fim; xs += 2) {
+              var yv = ya - ecg(xs / largBat) * amp;
+              if (primeiro) { ctx.moveTo(xs, yv); primeiro = false; } else ctx.lineTo(xs, yv);
+            }
+            var gr = ctx.createLinearGradient(cabeca - cauda, 0, cabeca, 0);
+            gr.addColorStop(0, "rgba(" + VERDE + ",0)");
+            gr.addColorStop(0.75, "rgba(" + VERDE_CLARO + "," + ((passo ? 0.9 : 0.25) * forca) + ")");
+            gr.addColorStop(1, "rgba(" + LARANJA + "," + ((passo ? 1 : 0.35) * forca) + ")");
+            ctx.strokeStyle = gr; ctx.lineWidth = passo ? 1.6 : 7; ctx.stroke();
+          }
+          if (cabeca <= W) {
+            var yc = ya - ecg(cabeca / largBat) * amp;
+            var br = ctx.createRadialGradient(cabeca, yc, 0, cabeca, yc, 18);
+            br.addColorStop(0, "rgba(255,220,190," + forca + ")"); br.addColorStop(1, "rgba(" + LARANJA + ",0)");
+            ctx.fillStyle = br; ctx.beginPath(); ctx.arc(cabeca, yc, 18, 0, 6.283); ctx.fill();
+          }
+        }
+      }
+      requestAnimationFrame(quadro);
+
+      // ====================== ABERTURA ======================
+      var intro = document.getElementById("introSurgilog");
+      var sub = document.getElementById("introSub");
+      var texto = "CONTROLADORIA FUTURO";
+      for (var i = 0; i < texto.length; i++) {
+        var sp = document.createElement("span");
+        sp.textContent = texto[i] === " " ? " " : texto[i];
+        if (i >= 14) sp.className = "destaque";
+        sp.style.animationDelay = (1.55 + i * 0.045) + "s";
+        sub.appendChild(sp);
+      }
+      var introAtiva = true;
+      function srcLogo() { var f = document.querySelector('img[alt="Logo"]'); return f && f.src ? f.src : ""; }
+      function comecarIntro() {
+        var s = srcLogo();
+        if (s) {
+          document.getElementById("introLogo").src = s;
+          document.getElementById("tfHubLogo").src = s;
+          intro.style.setProperty("--intro-mask", 'url("' + s + '")');
+        }
+        intro.classList.add("ativo");
+        try { intro.focus({ preventScroll: true }); } catch (e) {}
+      }
+      function sairIntro() {
+        if (!introAtiva) return;
+        introAtiva = false;
+        F.saidaEm = performance.now();
+        intro.classList.add("saindo");
+        setTimeout(function () {
+          F.setModo("calmo");
+          if (intro.parentNode) intro.parentNode.removeChild(intro);
+          if (logado()) abrirHub();
+          else { var em = document.getElementById("inputEmailCorporativo"); if (em) try { em.focus(); } catch (e) {} }
+        }, 950);
+      }
+      intro.addEventListener("click", sairIntro);
+      intro.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " " || ev.key === "Escape") { ev.preventDefault(); sairIntro(); }
+      });
+
+      // ====================== ESCOLHA DE SETOR ======================
+      var hub = document.getElementById("hubSetores");
+      var hubJaEscolhido = false;
+      var ICONES = {
+        fiscal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+        contabil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>',
+        controladoria: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><circle cx="19" cy="8" r="1.4"/></svg>'
+      };
+      var SETORES = [
+        { id: "fiscal", nome: "FISCAL", desc: "Notas, livro fiscal, conferência e relatórios.", nav: "navAbasFiscal" },
+        { id: "contabil", nome: "CONTÁBIL", desc: "Conciliação bancária, extratos e Viman.", nav: "navAbasContabil" },
+        { id: "controladoria", nome: "CONTROLADORIA", desc: "Descarte, acessos e gestão.", nav: "navAbasControladoria" }
+      ];
+
+      function logado() {
+        try { return typeof obterTokenSessaoValido === "function" ? !!obterTokenSessaoValido() : false; } catch (e) { return false; }
+      }
+      function loginVisivel() {
+        var l = document.getElementById("telaLoginOtp");
+        return !!(l && !l.classList.contains("hidden"));
+      }
+      function emailAtual() { try { return localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || ""; } catch (e) { return ""; } }
+      function podeEntrar(id) {
+        var info = {};
+        try { info = identificarAreaECargoUsuario(emailAtual()) || {}; } catch (e) {}
+        if (id === "fiscal") return { ok: !!info.podeFiscal };
+        if (id === "contabil") return { ok: !!info.podeContabil };
+        var ctrl = (typeof estado !== "undefined") ? estado.ehControladoria : false;
+        return { ok: ctrl === true, verificando: ctrl === undefined };
+      }
+      function modulosDe(navId) {
+        var nav = document.getElementById(navId);
+        if (!nav) return [];
+        var lista = [];
+        nav.querySelectorAll("nav button").forEach(function (b) {
+          var oc = b.getAttribute("onclick") || "";
+          if (/abrirGavetaArea|trocarTipoNotas/.test(oc)) return;   // menu ☰ e Entradas/Saídas não são módulos
+          var tx = (b.textContent || "").replace(/\s+/g, " ").trim();
+          if (tx && tx.length > 1 && lista.indexOf(tx) === -1) lista.push(tx);
+        });
+        return lista;
+      }
+      function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+      function montarStatus() {
+        var em = emailAtual();
+        var nome = "";
+        try { nome = localStorage.getItem(STORAGE_KEY_AUTH_NOME) || ""; } catch (e) {}
+        if (!nome) nome = em.split("@")[0] || "Usuário";
+        var partes = nome.trim().split(/\s+/);
+        var ini = (partes[0] ? partes[0][0] : "?") + (partes.length > 1 ? partes[partes.length - 1][0] : "");
+        var av = document.getElementById("tfAvatar");
+        if (typeof avatarPerfilHtml === "function") av.innerHTML = avatarPerfilHtml(em, nome, 40, true);
+        else av.textContent = ini.toUpperCase();
+        document.getElementById("tfNome").textContent = nome;
+        var cargo = "";
+        try { cargo = (identificarAreaECargoUsuario(em) || {}).cargoLabel || ""; } catch (e) {}
+        var cg = String(cargo || "").toLowerCase();
+        document.getElementById("tfCargo").textContent = cg ? cg.charAt(0).toUpperCase() + cg.slice(1) : em;
+      }
+
+      function montarCartoes() {
+        var box = document.getElementById("tfCartoes");
+        box.innerHTML = "";
+        SETORES.forEach(function (s, idx) {
+          var perm = podeEntrar(s.id);
+          var mods = modulosDe(s.nav);
+          var visiveis = mods.slice(0, 5);
+          var c = document.createElement("div");
+          c.className = "tf-cartao tf-vidro" + (perm.ok ? "" : " tf-bloqueado");
+          c.tabIndex = 0;
+          c.setAttribute("role", "button");
+          c.setAttribute("data-setor", s.id);
+          c.style.animationDelay = (0.25 + idx * 0.14) + "s";
+          c.style.setProperty("--giro", (idx - 1) * 18 + "deg");
+          c.innerHTML =
+            '<div class="tf-cartao-num">SETOR 0' + (idx + 1) + '</div>' +
+            '<div class="tf-cartao-icone">' + ICONES[s.id] + '</div>' +
+            '<h3>' + s.nome + '</h3>' +
+            '<p class="tf-desc">' + esc(s.desc) + '</p>' +
+            '<ul class="tf-modulos">' + (visiveis.length ? visiveis.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") : "<li>Módulos do setor</li>") +
+              (mods.length > 5 ? '<li style="color:#c2410c">+ ' + (mods.length - 5) + ' módulos</li>' : "") + '</ul>' +
+            '<div class="tf-entrar"><span>' + (perm.ok ? "ENTRAR" : (perm.verificando ? "VERIFICANDO…" : "🔒 RESTRITO")) + '</span><span class="seta">›</span></div>';
+          c.addEventListener("click", function () { escolher(s.id, c); });
+          c.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); escolher(s.id, c); } });
+          box.appendChild(c);
+        });
+      }
+
+      // Controladoria é liberada pelo servidor: enquanto o hub estiver aberto, atualiza o cartão quando a resposta chegar
+      var vigia = 0;
+      function vigiarPermissoes() {
+        clearInterval(vigia);
+        var ultimo = JSON.stringify(SETORES.map(function (s) { return podeEntrar(s.id); }));
+        vigia = setInterval(function () {
+          if (hub.classList.contains("tf-escondido")) { clearInterval(vigia); return; }
+          var agora = JSON.stringify(SETORES.map(function (s) { return podeEntrar(s.id); }));
+          if (agora !== ultimo) {
+            ultimo = agora;
+            SETORES.forEach(function (s) {
+              var c = hub.querySelector('.tf-cartao[data-setor="' + s.id + '"]');
+              if (!c) return;
+              var perm = podeEntrar(s.id);
+              c.classList.toggle("tf-bloqueado", !perm.ok);
+              c.querySelector(".tf-entrar span").textContent = perm.ok ? "ENTRAR" : (perm.verificando ? "VERIFICANDO…" : "🔒 RESTRITO");
+            });
+          }
+        }, 500);
+      }
+
+      window.addEventListener("fotos-perfil-atualizadas", function () {
+        if (!hub.classList.contains("tf-escondido")) montarStatus();
+      });
+
+      function abrirHub() {
+        if (introAtiva || loginVisivel()) return;
+        try { if (typeof carregarFotosPerfil === "function") carregarFotosPerfil(); } catch (e) {}
+        montarStatus();
+        montarCartoes();
+        hub.classList.remove("tf-escondido", "tf-aberto");
+        void hub.offsetWidth;
+        hub.classList.add("tf-aberto");
+        document.body.style.overflow = "hidden";
+        document.documentElement.classList.add("tf-hub-aberto");
+        vigiarPermissoes();
+      }
+      window.abrirHubSetores = abrirHub;
+
+      function fecharHub() {
+        hub.classList.add("tf-escondido");
+        hub.classList.remove("tf-aberto");
+        document.body.style.overflow = "";
+        document.documentElement.classList.remove("tf-hub-aberto");
+        clearInterval(vigia);
+      }
+
+      function escolher(id, cartao) {
+        var perm = podeEntrar(id);
+        if (!perm.ok) {
+          cartao.animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "translateX(0)" }], { duration: 300 });
+          return;
+        }
+        hubJaEscolhido = true;
+        hub.querySelectorAll(".tf-cartao").forEach(function (c) { c.classList.add(c === cartao ? "tf-escolhido" : "tf-saindo"); });
+        F.saidaEm = performance.now();
+        try { selecionarSetor(id); } catch (e) {}
+        atualizarBotaoCabecalho(id);
+        setTimeout(fecharHub, 560);
+      }
+
+      // botão no cabeçalho ("SETOR: FISCAL") que reabre a escolha
+      function atualizarBotaoCabecalho(id) {
+        var b = document.getElementById("btnAbrirHubSetores");
+        if (!b) return;
+        var nomes = { fiscal: "FISCAL", contabil: "CONTÁBIL", controladoria: "CONTROLADORIA" };
+        b.querySelector("b").textContent = nomes[id] || "SETOR";
+        b.querySelector(".tf-mini-icone").innerHTML = ICONES[id] || ICONES.fiscal;
+      }
+      function instalarBotaoCabecalho() {
+        var bf = document.getElementById("btnSetorFiscal");
+        if (!bf || document.getElementById("btnAbrirHubSetores")) return;
+        var grupo = bf.parentNode;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.id = "btnAbrirHubSetores";
+        b.title = "Trocar de setor";
+        b.innerHTML = '<span class="tf-mini-icone"></span><span>SETOR</span> <b>FISCAL</b>';
+        b.addEventListener("click", abrirHub);
+        grupo.parentNode.insertBefore(b, grupo);
+        grupo.classList.add("tf-oculto");   // os botões antigos continuam existindo (só ficam escondidos)
+        var atual = "fiscal";
+        try { atual = (estadoContabil && estadoContabil.setorAtivo) || localStorage.getItem(STORAGE_KEY_SETOR_ATIVO) || "fiscal"; } catch (e) {}
+        atualizarBotaoCabecalho(atual);
+      }
+
+      // ====================== LIGAÇÃO COM O SITE ======================
+      function ligar() {
+        comecarIntro();
+        instalarBotaoCabecalho();
+        // texto "CONTROLADORIA FUTURO" no cartão de login
+        var h2 = document.querySelector("#telaLoginOtp h2");
+        if (h2 && !document.querySelector(".tf-login-rotulo")) {
+          var r = document.createElement("span");
+          r.className = "tf-login-rotulo";
+          r.textContent = "CONTROLADORIA FUTURO";
+          h2.parentNode.insertBefore(r, h2.nextSibling);
+        }
+        // depois do login, abre a escolha de setor
+        if (typeof window.ocultarTelaLogin === "function") {
+          var orig = window.ocultarTelaLogin;
+          window.ocultarTelaLogin = function () {
+            var r = orig.apply(this, arguments);
+            if (!introAtiva) setTimeout(abrirHub, 250);
+            return r;
+          };
+        }
+        if (typeof window.exibirTelaLogin === "function") {
+          var origEx = window.exibirTelaLogin;
+          window.exibirTelaLogin = function () { fecharHub(); hubJaEscolhido = false; return origEx.apply(this, arguments); };
+        }
+        if (typeof window.selecionarSetor === "function") {
+          var origSel = window.selecionarSetor;
+          window.selecionarSetor = function (s) {
+            var r = origSel.apply(this, arguments);
+            try { atualizarBotaoCabecalho(estadoContabil.setorAtivo || s); } catch (e) { atualizarBotaoCabecalho(s); }
+            return r;
+          };
+        }
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligar);
+      else ligar();
+    })();
+  </script>
+  <!-- =================== FIM DO TEMA "CONTROLADORIA FUTURO" =================== -->
   <!-- Tela de Login Corporativo (OTP 6 Dígitos) -->
   <div
     id="telaLoginOtp"
@@ -875,9 +1525,9 @@
       top: 0;
       left: 0;
       bottom: 0;
-      width: 20vw;
-      min-width: 270px;
-      max-width: 360px;
+      width: 30vw;
+      min-width: 320px;
+      max-width: 470px;
       z-index: 70;
       background: #ffffff;
       border-right: 1px solid #cbd5e1;
@@ -909,6 +1559,13 @@
     </div>
 
     <div class="p-3.5 overflow-y-auto flex-1 space-y-4">
+      <div class="space-y-2.5 pb-3 border-b border-slate-200">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">👥 Time da Área</span>
+          <span id="badgeCargoAtualGaveta" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800"></span>
+        </div>
+        <div id="listaTimeAreaGaveta" class="space-y-1.5"></div>
+      </div>
       <div class="space-y-2">
         <button
           type="button"
@@ -927,13 +1584,6 @@
         </div>
       </div>
 
-      <div class="border-t border-slate-200 pt-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">👥 Time da Área</span>
-          <span id="badgeCargoAtualGaveta" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800"></span>
-        </div>
-        <div id="listaTimeAreaGaveta" class="space-y-1.5"></div>
-      </div>
     </div>
   </aside>
 
@@ -7387,6 +8037,7 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     }
     var payload = json.notas ? json : (json.data || {});
     if (json.perfisUsuarios && typeof json.perfisUsuarios === "object") {
+      try { if (typeof carregarFotosPerfil === "function") carregarFotosPerfil(); } catch (e) {}
       Object.keys(json.perfisUsuarios).forEach(function (emKey) {
         var pObj = json.perfisUsuarios[emKey];
         if (!pObj) return;
@@ -10402,7 +11053,8 @@ function renderizarBadgeStatusConferencia(r) {
         var nomePessoa = obterNomeExibicaoUsuario(email);
         var infoCargo = identificarAreaECargoUsuario(email);
         if (badge) {
-          badge.textContent = nomePessoa + " • " + infoCargo.cargoLabel;
+          badge.innerHTML = (typeof avatarPerfilHtml === "function" ? avatarPerfilHtml(email, nomePessoa, 22, false) : "") + '<span>' + escapeHtml(nomePessoa + " • " + infoCargo.cargoLabel) + '</span>';
+          badge.classList.add("inline-flex", "items-center", "gap-1.5");
           badge.classList.remove("hidden");
         }
         if (btnSair) btnSair.classList.remove("hidden");
@@ -10721,7 +11373,8 @@ function renderizarBadgeStatusConferencia(r) {
 
         lista.push({
           nome: nomeResolvido,
-          cargo: info.cargoLabel
+          cargo: info.cargoLabel,
+          email: limpo
         });
       });
       return lista;
@@ -10801,15 +11454,21 @@ function renderizarBadgeStatusConferencia(r) {
 
       if (timeBox) {
         var membros = montarTimeParaSetor(area);
+        var euEmail = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+        timeBox.className = "grid grid-cols-2 gap-2.5";
         timeBox.innerHTML = membros.map(function (m) {
           var badgeCls = obterClasseCorCargo(m.cargo);
+          var souEu = m.email && m.email === euEmail;
           return (
-            '<div class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 flex items-center justify-between gap-2">' +
-              '<span class="text-xs font-bold text-slate-800 truncate">' + escapeHtml(m.nome) + '</span>' +
-              '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border shrink-0 ' + badgeCls + '">' + escapeHtml(m.cargo) + '</span>' +
+            '<div class="time-cartao rounded-xl border ' + (souEu ? 'border-teal-400 ring-1 ring-teal-300' : 'border-slate-200') + ' bg-white px-2.5 pt-3 pb-2.5 flex flex-col items-center text-center gap-1.5">' +
+              avatarPerfilHtml(m.email, m.nome, 64, souEu) +
+              '<span class="text-xs font-bold text-slate-800 leading-tight w-full truncate" title="' + escapeHtml(m.nome) + '">' + escapeHtml(m.nome) + '</span>' +
+              '<span class="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full border ' + badgeCls + '">' + escapeHtml(m.cargo) + '</span>' +
+              (souEu ? '<button type="button" onclick="escolherFotoPerfil()" class="mt-0.5 text-[10.5px] font-bold text-[#04736A] hover:underline cursor-pointer">📷 ' + (fotoPerfilDe(m.email) ? 'Trocar foto' : 'Adicionar foto') + '</button>' : '') +
             '</div>'
           );
         }).join("");
+        if (!membros.length) timeBox.innerHTML = '<div class="col-span-2 text-[11px] text-slate-400 text-center py-3">Ninguém encontrado nesta área.</div>';
       }
     }
     
@@ -17638,5 +18297,128 @@ async function descGravar() {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else setTimeout(iniciar, 0);
 })();
 </script>
+
+  <script id="fotos-perfil">
+    // ======================= FOTOS DE PERFIL =======================
+    // Cada pessoa escolhe a própria foto; o navegador reduz para 160x160 antes de enviar.
+    var STORAGE_KEY_FOTOS_PERFIL = "surgilog_fotos_perfil_v1";
+    var fotosPerfil = (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_FOTOS_PERFIL) || "{}") || {}; } catch (e) { return {}; } })();
+    var _fotosCarregadasEm = 0;
+
+    function fotoPerfilDe(email) {
+      var em = String(email || "").trim().toLowerCase();
+      var f = fotosPerfil[em] || "";
+      return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f) ? f : "";
+    }
+
+    function _iniciaisPerfil(nome) {
+      var p = String(nome || "?").trim().split(/\s+/);
+      return ((p[0] || "?")[0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+    }
+
+    // círculo com a foto (ou as iniciais). "editavel" mostra a camerazinha ao passar o mouse
+    function avatarPerfilHtml(email, nome, px, editavel) {
+      var f = fotoPerfilDe(email);
+      var tam = Number(px) || 32;
+      var base = 'width:' + tam + 'px;height:' + tam + 'px;';
+      var miolo = f
+        ? '<img src="' + f + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">'
+        : '<span style="font-size:' + Math.round(tam * 0.36) + 'px">' + escapeHtml(_iniciaisPerfil(nome)) + '</span>';
+      return '<span class="avatar-perfil' + (editavel ? ' avatar-editavel' : '') + '" style="' + base + '"' +
+        (editavel ? ' onclick="event.stopPropagation();escolherFotoPerfil()" title="Trocar minha foto"' : '') + '>' + miolo +
+        (editavel ? '<span class="avatar-camera">📷</span>' : '') + '</span>';
+    }
+
+    function _aplicarFotosNaTela() {
+      try { atualizarCabecalhoUsuario(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || ""); } catch (e) {}
+      try {
+        var g = document.getElementById("gavetaAreaLateral");
+        if (g && g.classList.contains("aberto") && typeof renderizarConteudoGavetaArea === "function") {
+          renderizarConteudoGavetaArea((typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo) || "fiscal");
+        }
+      } catch (e) {}
+      try { window.dispatchEvent(new Event("fotos-perfil-atualizadas")); } catch (e) {}
+    }
+
+    async function carregarFotosPerfil(forcar) {
+      if (!forcar && Date.now() - _fotosCarregadasEm < 5 * 60 * 1000) return;
+      if (!obterTokenSessaoValido()) return;
+      _fotosCarregadasEm = Date.now();
+      try {
+        var json = await _chamarAcessos({ action: "listar_fotos_perfil" }, false, 60);
+        if (json && json.ok && json.fotos && typeof json.fotos === "object") {
+          fotosPerfil = json.fotos;
+          try { localStorage.setItem(STORAGE_KEY_FOTOS_PERFIL, JSON.stringify(fotosPerfil)); } catch (e) {}
+          _aplicarFotosNaTela();
+        }
+      } catch (e) { _fotosCarregadasEm = 0; }
+    }
+
+    // recorta no centro, reduz para 160x160 e devolve JPEG em base64
+    function _reduzirFoto(arquivo) {
+      return new Promise(function (ok, falha) {
+        var url = URL.createObjectURL(arquivo);
+        var img = new Image();
+        img.onload = function () {
+          var lado = Math.min(img.naturalWidth, img.naturalHeight);
+          var sx = (img.naturalWidth - lado) / 2, sy = (img.naturalHeight - lado) / 2;
+          var cv = document.createElement("canvas");
+          cv.width = 160; cv.height = 160;
+          var c = cv.getContext("2d");
+          c.fillStyle = "#ffffff"; c.fillRect(0, 0, 160, 160);
+          c.imageSmoothingQuality = "high";
+          c.drawImage(img, sx, sy, lado, lado, 0, 0, 160, 160);
+          URL.revokeObjectURL(url);
+          var q = 0.85, dado = cv.toDataURL("image/jpeg", q);
+          while (dado.length > 55000 && q > 0.4) { q -= 0.1; dado = cv.toDataURL("image/jpeg", q); }
+          ok(dado);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); falha(new Error("Não consegui abrir essa imagem.")); };
+        img.src = url;
+      });
+    }
+
+    function escolherFotoPerfil() {
+      if (!obterTokenSessaoValido()) { mostrarAlerta("Entre no site para trocar sua foto.", "warn"); return; }
+      var inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "image/png,image/jpeg,image/webp";
+      inp.onchange = async function () {
+        var arq = inp.files && inp.files[0];
+        if (!arq) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(arq.type)) { mostrarAlerta("Use uma imagem JPG, PNG ou WEBP.", "warn"); return; }
+        if (arq.size > 15 * 1024 * 1024) { mostrarAlerta("Imagem muito grande (máx. 15 MB).", "warn"); return; }
+        try {
+          var dado = await _reduzirFoto(arq);
+          var em = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+          var anterior = fotosPerfil[em];
+          fotosPerfil[em] = dado;          // já mostra na tela
+          _aplicarFotosNaTela();
+          var json = await _chamarAcessos({ action: "salvar_foto_perfil", foto: dado }, true, 60);
+          if (!json || !json.ok) {
+            if (anterior) fotosPerfil[em] = anterior; else delete fotosPerfil[em];
+            _aplicarFotosNaTela();
+            throw new Error((json && json.error) || "o servidor não confirmou.");
+          }
+          try { localStorage.setItem(STORAGE_KEY_FOTOS_PERFIL, JSON.stringify(fotosPerfil)); } catch (e) {}
+          mostrarAlerta("Foto atualizada! A equipe vai ver na próxima atualização.", "success");
+        } catch (e) {
+          mostrarAlerta("Não consegui salvar a foto: " + (e && e.message || e), "error");
+        }
+      };
+      inp.click();
+    }
+  </script>
+  <style id="estilo-fotos-perfil">
+    .avatar-perfil{ position:relative; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border-radius:50%;
+      background:#04736A; color:#fff; font-weight:700; font-family:"Sora","Public Sans",sans-serif; overflow:visible;
+      box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(4,115,106,.35); }
+    .avatar-perfil > img{ box-shadow:none; }
+    .avatar-editavel{ cursor:pointer; }
+    .avatar-camera{ position:absolute; right:-3px; bottom:-3px; width:22px; height:22px; border-radius:50%; background:#fff; color:#04736A;
+      display:flex; align-items:center; justify-content:center; font-size:11px; box-shadow:0 2px 6px rgba(0,0,0,.25); opacity:0; transform:scale(.7); transition:all .18s; }
+    .avatar-editavel:hover .avatar-camera, .time-cartao:hover .avatar-camera{ opacity:1; transform:scale(1); }
+    #badgeUsuarioLogado .avatar-perfil{ box-shadow:0 0 0 1.5px rgba(255,255,255,.8); }
+  </style>
 </body>
 </html>
