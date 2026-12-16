@@ -518,8 +518,8 @@
     #introSurgilog.saindo{ opacity:0; visibility:hidden; }
     #introSurgilog .intro-palco{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; perspective:900px; padding-bottom:6vh; }
     .tf-halo{
-      position:absolute; left:50%; top:44%; width:min(78vw,900px); height:min(34vw,380px); transform:translate(-50%,-50%) scale(.2);
-      background:radial-gradient(ellipse at center, rgba(236,255,250,.95) 0%, rgba(190,240,228,.55) 32%, rgba(60,160,140,.12) 60%, rgba(0,0,0,0) 72%);
+      position:absolute; left:50%; top:44%; width:min(74vw,760px); height:min(19vw,200px); transform:translate(-50%,-50%) scale(.2);
+      background:radial-gradient(ellipse at center, rgba(240,255,251,.9) 0%, rgba(215,245,238,.75) 40%, rgba(120,200,185,.25) 62%, rgba(0,0,0,0) 74%);
       filter:blur(6px); opacity:0;
     }
     #introSurgilog .intro-logo{ position:relative; width:min(62vw,620px); height:auto; opacity:0; transform:translateZ(-2200px) rotateX(18deg); filter:blur(18px); will-change:transform,opacity,filter; }
@@ -531,15 +531,21 @@
       -webkit-mask-image:var(--intro-mask); mask-image:var(--intro-mask);
       -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center;
     }
-    #introSurgilog .intro-sub{ margin-top:clamp(14px,2.4vw,28px); display:flex; font-weight:300; font-size:clamp(14px,2.1vw,26px); letter-spacing:.62em; padding-left:.62em; text-shadow:0 0 18px rgba(94,234,212,.35); }
+    #introSurgilog .intro-sub{ margin-top:clamp(14px,2.4vw,28px); display:flex; font-weight:300; font-size:clamp(14px,2.1vw,26px); letter-spacing:.62em; padding-left:.62em; color:#eafaf6; font-weight:300; text-shadow:0 0 16px rgba(94,234,212,.35); }
     #introSurgilog .intro-sub span{ display:inline-block; opacity:0; transform:translateZ(-900px) translateY(10px); filter:blur(8px); }
     #introSurgilog .intro-sub span.destaque{ font-weight:600; color:#ff8a4c; text-shadow:0 0 18px rgba(255,120,60,.45); }
     .tf-linha{ height:2px; width:min(46vw,460px); background:linear-gradient(90deg, rgba(20,184,166,0), #14b8a6 25%, #ff7a3d 50%, #14b8a6 75%, rgba(20,184,166,0)); box-shadow:0 0 14px rgba(255,122,61,.6); }
     #introSurgilog .tf-linha{ margin-top:clamp(10px,1.6vw,18px); transform:scaleX(0); }
-    #introSurgilog .intro-clique{ position:absolute; left:0; right:0; bottom:7vh; text-align:center; opacity:0; font-size:clamp(11px,1.15vw,14px); letter-spacing:.42em; padding-left:.42em; color:#bff3e8; }
+    #introSurgilog .intro-clique{ position:absolute; left:50%; bottom:7vh; transform:translateX(-50%) translateZ(0); text-align:center; opacity:0; white-space:nowrap;
+      font-size:clamp(11px,1.15vw,14px); letter-spacing:.42em; padding:9px 18px 9px calc(18px + .42em); color:#d7faf2; font-weight:400;
+      background:rgba(2,18,16,.55); border:1px solid rgba(94,234,212,.18); border-radius:999px; will-change:opacity;
+      -webkit-font-smoothing:antialiased; text-rendering:geometricPrecision; }
     #introSurgilog .intro-clique b{ color:#ff9a63; font-weight:600; }
-    #introSurgilog .intro-clique::after{ content:""; display:block; width:28px; height:28px; margin:14px auto 0; border-radius:50%; border:1.5px solid rgba(191,243,232,.55); animation:tfPulso 1.8s ease-out infinite; }
-    @keyframes tfPulso{ 0%{ box-shadow:0 0 0 0 rgba(255,122,61,.55);} 100%{ box-shadow:0 0 0 22px rgba(255,122,61,0);} }
+    #introSurgilog .intro-clique::before, #introSurgilog .intro-clique::after{
+      content:""; position:absolute; left:50%; top:calc(100% + 14px); width:26px; height:26px; margin-left:-13px; border-radius:50%; }
+    #introSurgilog .intro-clique::before{ border:1.5px solid rgba(191,243,232,.6); }
+    #introSurgilog .intro-clique::after{ border:2px solid rgba(255,122,61,.7); animation:tfPulso 1.8s ease-out infinite; will-change:transform,opacity; }
+    @keyframes tfPulso{ 0%{ transform:scale(1); opacity:.9;} 100%{ transform:scale(2.4); opacity:0;} }
     #introSurgilog.ativo .tf-halo{ animation:tfHalo 1.6s .55s cubic-bezier(.2,.8,.2,1) forwards; }
     #introSurgilog.ativo .intro-logo{ animation:tfLogo 1.7s .35s cubic-bezier(.12,.9,.18,1.04) forwards; }
     #introSurgilog.ativo .intro-brilho{ animation:tfBrilho 1.3s 2.05s ease-in-out forwards; }
@@ -547,12 +553,12 @@
     #introSurgilog.ativo .tf-linha{ animation:tfLinha 1s 2.7s cubic-bezier(.6,0,.2,1) forwards; }
     #introSurgilog.ativo .intro-clique{ animation:tfAparece 1s 3.3s ease forwards, tfRespira 2.6s 4.3s ease-in-out infinite; }
     @keyframes tfHalo{ to{ transform:translate(-50%,-50%) scale(1); opacity:1; } }
-    @keyframes tfLogo{ 0%{ opacity:0; transform:translateZ(-2200px) rotateX(18deg); filter:blur(18px);} 55%{ opacity:1; filter:blur(0);} 100%{ opacity:1; transform:translateZ(0) rotateX(0); filter:blur(0) drop-shadow(0 10px 30px rgba(0,0,0,.35)); } }
+    @keyframes tfLogo{ 0%{ opacity:0; transform:translateZ(-2200px) rotateX(18deg); filter:blur(18px);} 55%{ opacity:1; filter:blur(0);} 100%{ opacity:1; transform:translateZ(0) rotateX(0); filter:blur(0) drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.75)) drop-shadow(0 10px 24px rgba(0,0,0,.25)); } }
     @keyframes tfBrilho{ 0%{ opacity:1; background-position:120% 0;} 100%{ opacity:1; background-position:-20% 0;} }
     @keyframes tfLetra{ to{ opacity:1; transform:translateZ(0) translateY(0); filter:blur(0); } }
     @keyframes tfLinha{ to{ transform:scaleX(1); } }
     @keyframes tfAparece{ to{ opacity:1; } }
-    @keyframes tfRespira{ 0%,100%{ opacity:1;} 50%{ opacity:.45;} }
+    @keyframes tfRespira{ 0%,100%{ opacity:1;} 50%{ opacity:.55;} }
     #introSurgilog.saindo .intro-logo-wrap{ transition:transform .9s cubic-bezier(.6,0,.9,.4), filter .9s; transform:translateZ(700px); filter:blur(6px); }
     #introSurgilog.saindo .intro-sub, #introSurgilog.saindo .tf-linha, #introSurgilog.saindo .intro-clique{ transition:opacity .35s; opacity:0 !important; }
 
@@ -652,10 +658,12 @@
     .tf-cartao.tf-bloqueado:hover{ transform:none !important; box-shadow:0 24px 60px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(148,163,184,.4); }
     .tf-cartao.tf-bloqueado .tf-entrar{ color:#64748b; }
     .tf-cartao.tf-bloqueado .tf-entrar span.seta{ background:#94a3b8; }
-    .tf-cartao.tf-escolhido{ animation:tfEscolhido .7s cubic-bezier(.5,0,.75,0) forwards !important; }
-    .tf-cartao.tf-saindo{ animation:tfOutros .5s ease-in forwards !important; }
-    @keyframes tfEscolhido{ 0%{ opacity:1; transform:translateY(-10px) scale(1);} 100%{ opacity:0; transform:translateY(-10px) scale(1.35); filter:blur(4px);} }
-    @keyframes tfOutros{ to{ opacity:0; transform:translateZ(-500px); } }
+    .tf-cartao.tf-escolhido{ animation:tfEscolhido .62s cubic-bezier(.4,0,.2,1) forwards !important; }
+    .tf-cartao.tf-saindo{ animation:tfOutros .42s cubic-bezier(.4,0,1,1) forwards !important; }
+    @keyframes tfEscolhido{ 0%{ opacity:1; transform:translateY(-10px) scale(1);} 35%{ opacity:1; transform:translateY(-14px) scale(1.05);} 100%{ opacity:0; transform:translateY(-10px) scale(1.5);} }
+    @keyframes tfOutros{ to{ opacity:0; transform:translateY(30px) scale(.9); } }
+    .tf-cartao{ will-change:transform,opacity; }
+    #hubSetores{ will-change:opacity; }
     .tf-dica{ margin-top:30px; font-size:10.5px; letter-spacing:.3em; color:rgba(191,243,232,.65); opacity:0; }
     #hubSetores.tf-aberto .tf-dica{ animation:tfAparece .8s 1.2s forwards; }
     .tf-dica kbd{ font-family:inherit; border:1px solid rgba(191,243,232,.4); border-radius:4px; padding:1px 6px; margin:0 2px; }
@@ -803,7 +811,8 @@
         requestAnimationFrame(quadro);
         if (document.hidden) return;
         var calmo = F.modo !== "intro";
-        if (calmo && agora - ultimoQuadro < 33) return;     // ~30 quadros/s fora da abertura (poupa o computador)
+        var emTransicao = F.saidaEm && agora - F.saidaEm < 1400;
+        if (calmo && !emTransicao && agora - ultimoQuadro < 33) return;     // ~30 quadros/s parado (poupa o computador); 60 nas transições
         ultimoQuadro = agora;
         var t = (agora - t0) / 1000;
         var cx = W / 2, cy = H * 0.44, f = Math.min(W, H) * 0.9;
@@ -811,7 +820,12 @@
 
         var vel = reduzido ? 1.5 : (t < 1.4 ? 34 - t * 21 : 4.5);
         if (calmo) vel = reduzido ? 0.8 : 3;
-        if (F.saidaEm) { var ds = (agora - F.saidaEm) / 1000; if (ds < 0.9) vel = 4.5 + ds * ds * 220; else F.saidaEm = 0; }
+        if (F.saidaEm) {
+          var ds = (agora - F.saidaEm) / 1000;
+          if (!calmo) { if (ds < 0.9) vel = 4.5 + ds * ds * 220; else F.saidaEm = 0; }
+          else if (ds < 1.3) vel = 3 + Math.sin(Math.min(1, ds / 1.3) * Math.PI) * 9;   // acelera e desacelera suave
+          else F.saidaEm = 0;
+        }
 
         // grade em perspectiva, sempre andando
         var horizonte = H * 0.62, desloc = (t * 40) % 60, ent = Math.min(1, t / 1.2);
@@ -1069,12 +1083,20 @@
           cartao.animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "translateX(0)" }], { duration: 300 });
           return;
         }
+        if (hub.classList.contains("tf-trocando")) return;
+        hub.classList.add("tf-trocando");
         hubJaEscolhido = true;
         hub.querySelectorAll(".tf-cartao").forEach(function (c) { c.classList.add(c === cartao ? "tf-escolhido" : "tf-saindo"); });
         F.saidaEm = performance.now();
-        try { selecionarSetor(id); } catch (e) {}
-        atualizarBotaoCabecalho(id);
-        setTimeout(fecharHub, 560);
+        // a montagem das abas é pesada: faz depois da animação, com a tela ainda coberta, para não engasgar
+        setTimeout(function () {
+          try { selecionarSetor(id); } catch (e) {}
+          atualizarBotaoCabecalho(id);
+          requestAnimationFrame(function () { requestAnimationFrame(function () {
+            fecharHub();
+            hub.classList.remove("tf-trocando");
+          }); });
+        }, 600);
       }
 
       // botão no cabeçalho ("SETOR: FISCAL") que reabre a escolha
