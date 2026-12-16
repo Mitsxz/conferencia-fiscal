@@ -7,6 +7,10 @@ import ssl
 import base64
 import datetime
 import unicodedata
+import time
+import hashlib
+import functools
+import urllib.parse
 import urllib.request
 from collections import defaultdict
 from flask import Flask, render_template, request, jsonify
@@ -14,10 +18,86 @@ import openpyxl
 from pypdf import PdfReader
 
 app = Flask(__name__)
+# SEGURANÇA: arquivo enviado de no máximo 25 MB (evita derrubar o servidor com upload gigante)
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 
 
 DRIVE_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxannlE00ind3R4pjqSfkAonVfo38D2jSmK_7q3RScaYGNxbgVh3vB34ikp9dbm2_hy/exec"
-DRIVE_TOKEN = "fiscal2026"
+# SEGURANÇA: a senha do Apps Script do Drive fica na variável de ambiente DRIVE_TOKEN do Vercel
+# (Settings > Environment Variables). O valor antigo só fica como reserva até você cadastrar a variável.
+DRIVE_TOKEN = os.environ.get("DRIVE_TOKEN", "fiscal2026")
+
+# Web App FISCAL: confere o token de login do site (o mesmo código de 6 dígitos)
+FISCAL_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxFae1FnWxiULCK0LKvXN61W__D1ImiDGOfTHFUmO7sujfkgPkapsrcIDtcM_LrLJAYeg/exec"
+
+
+def _contexto_ssl():
+    """Conexão HTTPS com certificado verificado (antes estava desligado, o que permitia interceptação)."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+_cache_sessoes = {}
+
+
+def _email_da_sessao(token):
+    """Devolve o e-mail dono do token de login (validado no Web App Fiscal) ou '' se não vale."""
+    token = str(token or "").strip()
+    if len(token) < 20 or len(token) > 200:
+        return ""
+    chave = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    agora = time.time()
+    salvo = _cache_sessoes.get(chave)
+    if salvo and salvo[1] > agora:
+        return salvo[0]
+    email = ""
+    try:
+        url = FISCAL_WEBAPP_URL + "?action=validar_sessao&token=" + urllib.parse.quote(token)
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20, context=_contexto_ssl()) as resp:
+            dados = json.loads(resp.read().decode("utf-8") or "{}")
+            if dados.get("ok") and dados.get("email"):
+                email = str(dados["email"]).strip().lower()
+    except Exception:
+        email = ""
+    _cache_sessoes[chave] = (email, agora + (600 if email else 60))
+    return email
+
+
+def exige_login(func):
+    """Só deixa usar a rota quem está logado no site (token no cabeçalho X-Token, no JSON ou no formulário)."""
+    @functools.wraps(func)
+    def envolta(*args, **kwargs):
+        corpo = request.get_json(silent=True) or {}
+        token = (request.headers.get("X-Token") or corpo.get("token") or request.form.get("token") or "")
+        if not _email_da_sessao(token):
+            return jsonify({"sucesso": False, "authError": True,
+                            "erro": "Sessão expirada ou não autenticada. Entre de novo no site."}), 401
+        return func(*args, **kwargs)
+    return envolta
+
+
+@app.after_request
+def cabecalhos_seguranca(resp):
+    """Cabeçalhos de segurança em todas as respostas."""
+    resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    resp.headers["Content-Security-Policy"] = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    if request.path.startswith("/api/"):
+        resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.errorhandler(413)
+def arquivo_grande(_e):
+    return jsonify({"sucesso": False, "erro": "Arquivo maior que 25 MB."}), 413
 
 
 def normalizar_texto(txt):
@@ -506,6 +586,7 @@ def index():
 
 
 @app.route("/api/extrair", methods=["POST"])
+@exige_login
 def api_extrair():
     if "arquivo" not in request.files:
         return jsonify({"sucesso": False, "erro": "Nenhum arquivo enviado."}), 400
@@ -531,6 +612,7 @@ def api_extrair():
 
 
 @app.route("/api/cruzar", methods=["POST"])
+@exige_login
 def api_cruzar():
     body = request.get_json(silent=True) or {}
     regs_planilha = body.get("registros_planilha", [])
@@ -548,7 +630,7 @@ def _chamar_apps_script(payload_dict, timeout=45):
     if not DRIVE_APPS_SCRIPT_URL or "COLE_A_NOVA_URL_AQUI" in DRIVE_APPS_SCRIPT_URL:
         raise RuntimeError("Configure a URL do Google Apps Script na variável DRIVE_APPS_SCRIPT_URL do app.py.")
 
-    ctx = ssl._create_unverified_context()
+    ctx = _contexto_ssl()
     payload_dict["token"] = DRIVE_TOKEN.strip()
     req = urllib.request.Request(
         DRIVE_APPS_SCRIPT_URL.strip(),
@@ -564,6 +646,7 @@ def _chamar_apps_script(payload_dict, timeout=45):
 
 
 @app.route("/api/drive-entradas", methods=["POST"])
+@exige_login
 def api_drive_entradas():
     body = request.get_json(silent=True) or {}
     try:
@@ -579,6 +662,7 @@ def api_drive_entradas():
 
 
 @app.route("/api/drive-extrair-planilha", methods=["POST"])
+@exige_login
 def api_drive_extrair_planilha():
     body = request.get_json(silent=True) or {}
     file_id = body.get("fileId", "")
@@ -612,4 +696,5 @@ def api_drive_extrair_planilha():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    # debug só no seu computador; no Vercel o app roda sem modo debug
+    app.run(debug=True, host="127.0.0.1", port=5000)
