@@ -577,8 +577,11 @@
       background:linear-gradient(160deg, rgba(250,254,253,.95) 0%, rgba(232,246,243,.92) 100%) !important;
       border:1px solid rgba(255,255,255,.75) !important;
       box-shadow:0 24px 60px -20px rgba(0,0,0,.75), 0 0 0 1px rgba(94,234,212,.2), inset 0 1px 0 #fff !important;
-      animation:tfEntraLogin .9s cubic-bezier(.15,.85,.25,1) both;
     }
+    /* enquanto a abertura roda, nada do site (nem o login) aparece por trás dela */
+    html.tf-intro-ativa #telaLoginOtp, html.tf-intro-ativa body > header, html.tf-intro-ativa body > main{ opacity:0 !important; visibility:hidden !important; }
+    /* o cartão de login entra só quando a abertura termina */
+    html.tema-futuro:not(.tf-intro-ativa) #telaLoginOtp > div{ animation:tfEntraLogin .9s cubic-bezier(.15,.85,.25,1) both; }
     html.tema-futuro #telaLoginOtp > div::before{
       content:""; position:absolute; top:-6px; left:-6px; width:18px; height:18px; border:solid #14b8a6; border-width:2px 0 0 2px; border-radius:6px 0 0 0;
       background:none !important; inset:auto; height:18px; opacity:1;
@@ -754,7 +757,7 @@
   </div>
 
   <script>
-    document.documentElement.classList.add("tema-futuro");
+    document.documentElement.classList.add("tema-futuro", "tf-intro-ativa");
     (function () {
       // ====================== FUNDO ANIMADO (sempre ligado) ======================
       var reduzido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -911,6 +914,7 @@
         introAtiva = false;
         F.saidaEm = performance.now();
         intro.classList.add("saindo");
+        setTimeout(function () { document.documentElement.classList.remove("tf-intro-ativa"); }, 550);
         setTimeout(function () {
           F.setModo("calmo");
           if (intro.parentNode) intro.parentNode.removeChild(intro);
