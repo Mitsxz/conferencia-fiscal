@@ -13141,6 +13141,7 @@ function renderizarBadgeStatusConferencia(r) {
         body: JSON.stringify({
           action: "ler_pdf_extrato_gemini",
           email: emailLogado,
+          token: obterTokenSessaoValido(),
           fileId: arq.id,
           nomeArquivo: arq.nomeArquivo || "",
           empresa: arq.empresa || "",
@@ -13184,6 +13185,7 @@ function renderizarBadgeStatusConferencia(r) {
         var endpoint = urlAtivaContabil + sep +
           "action=baixar_extratos_drive_empresa" +
           "&email=" + encodeURIComponent(emailLogado) +
+          "&token=" + encodeURIComponent(obterTokenSessaoValido()) +
           "&empresa=" + encodeURIComponent(_empresaNoDriveContabil(emp)) +
           "&_t=" + Date.now();
 
