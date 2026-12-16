@@ -8529,7 +8529,7 @@ function alternarCfopJustificado(i) {
 
 function _resumoCfopTrocados() {
   var lista = (estado.resultadosConferencia || []).filter(function (r) {
-    return r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1;
+    return !r.somaNota && r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1;
   });
   return { total: lista.length, justificadas: lista.filter(function (r) { return estado.verificacoesNotas[_chaveCfopOk(r)] === "V"; }).length };
 }
@@ -8554,7 +8554,7 @@ function renderizarPainelCfop() {
     .sort(function (a, b) { return (b.valPlan + b.valLivro) - (a.valPlan + a.valLivro); });
 
   var trocados = (estado.resultadosConferencia || []).filter(function (r) {
-    return r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1 &&
+    return !r.somaNota && r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1 &&
       esc.empresas.indexOf(String(r.empresa || "").toUpperCase()) !== -1;
   });
   // parte da diferença de cada CFOP que já foi marcada como "não faz diferença"
@@ -9442,6 +9442,7 @@ function executarConferencia() {
 
   var usadas = new Set();
   var resultados = [];
+  var gruposRes = new Map();   // resultado -> linhas da planilha casadas com ele
   var divergentes = 0;
   var decomp = { qtdAmbos: 0, somaPlanCasada: 0, somaLivroCasada: 0, qtdDifValor: 0, outroMes: 0, qtdOutroMes: 0,
                  soLivro: 0, qtdSoLivro: 0, soPlanilha: 0, qtdSoPlanilha: 0, somaLivroTexto: 0 };
@@ -9642,6 +9643,7 @@ function executarConferencia() {
         linkDrive: match.linkDrive || "",
         urlArmazem: match.urlArmazem || ""
       });
+      gruposRes.set(resultados[resultados.length - 1], grupo.slice());
     } else {
       decomp.qtdSoLivro++;
       decomp.soLivro += Number(item.valor || 0);
@@ -9700,6 +9702,92 @@ function executarConferencia() {
     r.statusOriginal = par.statusOriginal || ""; r.statusCor = par.statusCor || r.statusCor;
     r.parceiro = r.parceiro || par.parceiro || "";
     ["urlArquivo", "urlPasta", "urlDriveArq", "urlDrivePasta", "urlEmail", "urlDanfe", "linkDrive", "chave"].forEach(function (k) { if (!r[k] && par[k]) r[k] = par[k]; });
+  });
+
+  // Mesma nota em 2+ linhas (produtos diferentes, CFOPs diferentes, valores diferentes):
+  // soma TODAS as linhas da planilha com aquele nº e TODAS as linhas do livro com aquele nº.
+  // Se os totais batem, a nota está certa (some a divergência de valor/CFOP e o "não localizada").
+  decomp.qtdSomaNota = 0;
+  var gruposNum = new Map();
+  resultados.forEach(function (r) {
+    if (r.erroLivro || r.duplicidadeLivro) return;
+    if (["NO_DRIVE", "SEM_LINK_DRIVE", "FALTANDO_PLANILHA"].indexOf(r.statusCode) === -1) return;
+    var numR = normalizarNumeroNotaCanonica(r.livroNumero || r.numero);
+    var empR = String(r.empresa || "").trim().toUpperCase();
+    if (!numR || !empR || empR === "-") return;
+    var kR = empR + "::" + numR;
+    if (!gruposNum.has(kR)) gruposNum.set(kR, []);
+    gruposNum.get(kR).push(r);
+  });
+  gruposNum.forEach(function (rs, kR) {
+    var cfopDif = function (r) { return r.cfopLivro && r.cfopsPlanilha && r.cfopsPlanilha.length && r.cfopsPlanilha.indexOf(r.cfopLivro) === -1; };
+    var precisa = rs.some(function (r) { return r.statusCode === "FALTANDO_PLANILHA" || Math.abs(r.difValorNota || 0) > 0 || cfopDif(r); });
+    if (!precisa) return;
+    var somaL = Math.round(rs.reduce(function (a, r) { return a + Number(r.valorLivro || 0); }, 0) * 100) / 100;
+    var jaDoGrupo = [];
+    rs.forEach(function (r) { (gruposRes.get(r) || []).forEach(function (g) { if (jaDoGrupo.indexOf(g) === -1) jaDoGrupo.push(g); }); });
+    var ref = { data: rs[0].livroEmissao, dataEmissao: rs[0].livroEmissao };
+    var base0 = jaDoGrupo[0] || null;
+    var livres = (porEmpNum.get(kR) || []).filter(function (c) {
+      if (usadas.has(c)) return false;
+      var d = _distItem(c, ref);
+      if (!(d === Infinity || d <= 120)) return false;
+      return base0 ? _mesmoParceiro(c, base0) : true;
+    });
+    if (!base0 && livres.length) livres = livres.filter(function (c) { return _mesmoParceiro(c, livres[0]); });
+    var linhas = jaDoGrupo.concat(livres);
+    if (!linhas.length) return;
+    var somaP = _somaGrupo(linhas);
+    if (Math.abs(somaP - somaL) > 0.05) {
+      if (jaDoGrupo.length && Math.abs(_somaGrupo(jaDoGrupo) - somaL) <= 0.05) { linhas = jaDoGrupo; somaP = _somaGrupo(jaDoGrupo); }
+      else return;
+    }
+    // só para nota que tem 2+ linhas em algum dos lados (nota 1×1 continua como estava)
+    if (linhas.length < 2 && rs.length < 2) return;
+
+    var prevPlan = _somaGrupo(jaDoGrupo);
+    linhas.forEach(function (c) {
+      if (jaDoGrupo.indexOf(c) !== -1) return;
+      usadas.add(c);
+      if (!setBase.has(c)) { decomp.outroMes += parsearValorMoedaSeguro(c.valor); decomp.qtdOutroMes++; }
+    });
+    decomp.somaPlanCasada += somaP - prevPlan;
+    var principal = jaDoGrupo[0] || linhas[0];
+    var temLinkN = Boolean(extrairUrlValida(principal.urlDriveArq) || extrairUrlValida(principal.urlDrivePasta));
+    var cfopsN = [];
+    linhas.forEach(function (c) { var cf = String(c.cfop || "").replace(/\D/g, ""); if (cf && cfopsN.indexOf(cf) === -1) cfopsN.push(cf); });
+    var difCent = Math.round((somaP - somaL) * 100) / 100;
+    var txtSoma = "nota com " + linhas.length + " linha" + (linhas.length > 1 ? "s" : "") + " na planilha" +
+      (cfopsN.length ? " (CFOP " + cfopsN.map(formatarCfop).join(" + ") + ")" : "") +
+      (rs.length > 1 ? " e " + rs.length + " no livro" : "") +
+      ": soma planilha " + formatarMoeda(somaP) + " = livro " + formatarMoeda(somaL);
+    rs.forEach(function (r, idx) {
+      var vL = Math.round(Number(r.valorLivro || 0) * 100) / 100;
+      if (r.statusCode === "FALTANDO_PLANILHA") {
+        decomp.qtdSoLivro--; decomp.soLivro -= vL;
+        decomp.qtdAmbos++; decomp.somaLivroCasada += vL;
+      }
+      if (Math.abs(r.difValorNota || 0) > 0) decomp.qtdDifValor--;
+      if (r.divergencia) divergentes--;
+      r.statusCode = temLinkN ? "NO_DRIVE" : "SEM_LINK_DRIVE";
+      r.statusLabel = (temLinkN ? "🟢 Em Ambos (Com Drive)" : "🟢 Em Ambos (Sem Link)") + " • " + txtSoma;
+      r.divergencia = "";
+      r.somaNota = true;
+      r.difValorNota = 0;
+      r.difValorPequena = (idx === 0 && Math.abs(difCent) >= 0.005) ? difCent : 0;
+      r.cfopsPlanilha = cfopsN;
+      r.cfop = cfopsN.length > 1 ? cfopsN.map(formatarCfop).join(" + ") : (r.cfop || principal.cfop || "");
+      r.valorPlanilha = rs.length === 1 ? somaP : vL;
+      r.numero = principal.numero || r.numero;
+      if (!r.data || r.data === "-") r.data = principal.data || r.data;
+      r.statusFiscal = principal.statusFiscal || r.statusFiscal;
+      r.statusOriginal = principal.statusOriginal || r.statusOriginal || "";
+      r.statusCor = principal.statusCor || r.statusCor;
+      r.corPlanilha = principal.corPlanilha || r.corPlanilha || "";
+      r.parceiro = r.parceiro || principal.parceiro || "";
+      ["urlArquivo", "urlPasta", "urlDriveArq", "urlDrivePasta", "urlEmail", "urlDanfe", "linkDrive", "urlArmazem", "chave"].forEach(function (kk) { if (!r[kk] && principal[kk]) r[kk] = principal[kk]; });
+    });
+    decomp.qtdSomaNota++;
   });
 
   // Notas que estão só na planilha são ignoradas: o que importa é toda nota do livro estar na planilha.
