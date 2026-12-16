@@ -536,10 +536,11 @@
     #introSurgilog .intro-sub span.destaque{ font-weight:600; color:#ff8a4c; text-shadow:0 0 18px rgba(255,120,60,.45); }
     .tf-linha{ height:2px; width:min(46vw,460px); background:linear-gradient(90deg, rgba(20,184,166,0), #14b8a6 25%, #ff7a3d 50%, #14b8a6 75%, rgba(20,184,166,0)); box-shadow:0 0 14px rgba(255,122,61,.6); }
     #introSurgilog .tf-linha{ margin-top:clamp(10px,1.6vw,18px); transform:scaleX(0); }
-    #introSurgilog .intro-clique{ position:absolute; left:50%; bottom:7vh; transform:translateX(-50%) translateZ(0); text-align:center; opacity:0; white-space:nowrap;
-      font-size:clamp(11px,1.15vw,14px); letter-spacing:.42em; padding:9px 18px 9px calc(18px + .42em); color:#d7faf2; font-weight:400;
-      background:rgba(2,18,16,.55); border:1px solid rgba(94,234,212,.18); border-radius:999px; will-change:opacity;
-      -webkit-font-smoothing:antialiased; text-rendering:geometricPrecision; }
+    /* sem transform e sem "piscar": texto parado e nítido (só o anel embaixo pulsa) */
+    #introSurgilog .intro-clique{ position:absolute; left:0; right:0; bottom:7vh; margin:0 auto; width:max-content; text-align:center; opacity:0; white-space:nowrap;
+      font-size:13px; letter-spacing:5px; padding:9px 18px 9px 23px; color:#d7faf2; font-weight:500;
+      background:rgba(2,18,16,.6); border:1px solid rgba(94,234,212,.18); border-radius:999px;
+      -webkit-font-smoothing:antialiased; }
     #introSurgilog .intro-clique b{ color:#ff9a63; font-weight:600; }
     #introSurgilog .intro-clique::before, #introSurgilog .intro-clique::after{
       content:""; position:absolute; left:50%; top:calc(100% + 14px); width:26px; height:26px; margin-left:-13px; border-radius:50%; }
@@ -551,7 +552,7 @@
     #introSurgilog.ativo .intro-brilho{ animation:tfBrilho 1.3s 2.05s ease-in-out forwards; }
     #introSurgilog.ativo .intro-sub span{ animation:tfLetra .9s cubic-bezier(.15,.85,.25,1) forwards; }
     #introSurgilog.ativo .tf-linha{ animation:tfLinha 1s 2.7s cubic-bezier(.6,0,.2,1) forwards; }
-    #introSurgilog.ativo .intro-clique{ animation:tfAparece 1s 3.3s ease forwards, tfRespira 2.6s 4.3s ease-in-out infinite; }
+    #introSurgilog.ativo .intro-clique{ animation:tfAparece 1s 3.3s ease forwards; }
     @keyframes tfHalo{ to{ transform:translate(-50%,-50%) scale(1); opacity:1; } }
     @keyframes tfLogo{ 0%{ opacity:0; transform:translateZ(-2200px) rotateX(18deg); filter:blur(18px);} 55%{ opacity:1; filter:blur(0);} 100%{ opacity:1; transform:translateZ(0) rotateX(0); filter:blur(0) drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.75)) drop-shadow(0 10px 24px rgba(0,0,0,.25)); } }
     @keyframes tfBrilho{ 0%{ opacity:1; background-position:120% 0;} 100%{ opacity:1; background-position:-20% 0;} }
