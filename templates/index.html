@@ -146,6 +146,19 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script>
+    // Setores da Diretoria que validam as notas da Conferência Qive x Viman (igual ao GEST_SETORES do Gestao.gs)
+    window.GST_SETORES_DIRETORIA = [
+      { id: "LOGISTICA", nome: "Logística", emails: ["logistica@surgilog.com.br", "logistica@medic.com.br"] },
+      { id: "REGULATORIO", nome: "Regulatório", emails: ["regulatorio@medic.com.br", "regulatorio@surgilog.com.br"] },
+      { id: "RH", nome: "RH", emails: ["dho@medic.com.br", "dho@surgilog.com.br"] },
+      { id: "QUALIDADE", nome: "Qualidade", emails: ["diretoria2@medic.com.br", "diretoria2@surgilog.com.br"] },
+      { id: "PRODUCAO_RENOVA", nome: "Produção/Renova", emails: ["diretoria@medic.com.br", "diretoria@surgilog.com.br", "diretoria2@medic.com.br", "diretoria2@surgilog.com.br"] },
+      { id: "JURIDICO", nome: "Jurídico", emails: ["juridico@medic.com.br", "juridico@surgilog.com.br"] }
+    ];
+    window.GST_EMAILS_SETORES = [];
+    window.GST_SETORES_DIRETORIA.forEach(function (s) { s.emails.forEach(function (e) { if (window.GST_EMAILS_SETORES.indexOf(e) === -1) window.GST_EMAILS_SETORES.push(e); }); });
+  </script>
+  <script>
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -762,6 +775,11 @@
     .tf-sb-item.ativo{ background:linear-gradient(90deg, rgba(61,197,255,.18), rgba(61,197,255,.04)); color:#fff; border-color:rgba(61,197,255,.4); font-weight:600; }
     .tf-sb-item.ativo .ic{ background:#18b2f3; color:#fff; box-shadow:0 0 12px rgba(61,197,255,.5); }
     .tf-sb-item.ativo::before{ content:""; position:absolute; left:-10px; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background:#3dc5ff; }
+    #tfCartoes.tf-cartoes-5{ gap:16px !important; max-width:1500px; }
+    #tfCartoes.tf-cartoes-5 .tf-cartao{ width:clamp(200px, 17.5vw, 262px) !important; padding:22px 20px !important; }
+    #tfCartoes.tf-cartoes-5 .tf-cartao h3{ font-size:19px !important; }
+    .tf-sb-item .tf-badge{ margin-left:auto; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#ff4d6d; color:#fff; font-size:11px; font-weight:800;
+      display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 10px rgba(255,77,109,.6); }
     .tf-sb-grupo{ margin:4px 0 6px; }
     .tf-sb-grupo-cab{ width:100%; display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:11px; cursor:pointer; text-align:left;
       background:transparent; border:1px solid transparent; color:#c9d6f5; font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; transition:background .15s, border-color .15s; }
@@ -780,7 +798,8 @@
     .tf-sb-abrir{ display:none; }
     /* as abas antigas (lá em cima) somem: a navegação agora é a barra lateral */
     html.tf-com-sidebar header nav button[onclick^="trocarAba"], html.tf-com-sidebar header nav button[onclick^="abrirGavetaArea"],
-    html.tf-com-sidebar header #tabBtnPainelControladoria, html.tf-com-sidebar header #tabBtnPortalCtrl{ display:none !important; }
+    html.tf-com-sidebar header #tabBtnPainelControladoria, html.tf-com-sidebar header #tabBtnPortalCtrl,
+    html.tf-com-sidebar header nav button[onclick^="gest"], html.tf-com-sidebar header nav button[onclick^="abrirAbaLivrosDrive"]{ display:none !important; }
     html.tf-com-sidebar header nav{ min-height:0; }
     /* telas "Início" e "Registro de execuções" */
     html.tf-vista-inicio main > *:not(#tfInicioSetor):not(.fixed):not(script):not(style),
@@ -1371,11 +1390,34 @@
         contabil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>',
         controladoria: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><circle cx="19" cy="8" r="1.4"/></svg>'
       };
+      ICONES.diretoria = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M4 21h16"/></svg>';
+      ICONES.gestao = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+      // GESTORES: só o setor Diretoria. GESTORA CONTROLADORIA: todos os setores (inclusive Gestão).
+      var GESTORES_EMAILS = ["relacionamento@medic.com.br", "diretoria@medic.com.br", "logistica@surgilog.com.br", "auditoria@medic.com.br"];
+      (window.GST_EMAILS_SETORES || []).forEach(function (e) { if (GESTORES_EMAILS.indexOf(e) === -1) GESTORES_EMAILS.push(e); });
+      var GESTORA_CTRL_EMAIL = "controladoria@medic.com.br";
+      function papelGestao() {
+        try { if (typeof estado !== "undefined" && estado.papelGestao !== undefined && estado.papelGestao !== null) return estado.papelGestao; } catch (e) {}
+        var em = String(emailAtual() || "").trim().toLowerCase();
+        if (em === GESTORA_CTRL_EMAIL) return "GESTOR_CONTROLADORIA";
+        if (GESTORES_EMAILS.indexOf(em) !== -1) return "GESTOR";
+        return "";
+      }
+      window.tfPapelGestao = function () { return papelGestao(); };
       var SETORES = [
         { id: "fiscal", nome: "FISCAL", desc: "Notas, livro fiscal, conferência e relatórios.", nav: "navAbasFiscal" },
         { id: "contabil", nome: "CONTÁBIL", desc: "Conciliação bancária, extratos e Viman.", nav: "navAbasContabil" },
-        { id: "controladoria", nome: "CONTROLADORIA", desc: "Descarte, acessos e gestão.", nav: "navAbasControladoria" }
+        { id: "controladoria", nome: "CONTROLADORIA", desc: "Descarte, acessos e gestão.", nav: "navAbasControladoria" },
+        { id: "diretoria", nome: "DIRETORIA", desc: "Validação das notas do Qive por setor.", nav: "navAbasDiretoria" },
+        { id: "gestao", nome: "GESTÃO", desc: "Validação das notas enviadas pelos gestores.", nav: "navAbasGestao" }
       ];
+      // quais cartões aparecem na escolha de setor
+      function setoresVisiveis() {
+        var p = papelGestao();
+        if (p === "GESTOR") return SETORES.filter(function (s) { return s.id === "diretoria"; });
+        if (p === "GESTOR_CONTROLADORIA") return SETORES;
+        return SETORES.filter(function (s) { return s.id !== "diretoria" && s.id !== "gestao"; });
+      }
 
       function logado() {
         try { return typeof obterTokenSessaoValido === "function" ? !!obterTokenSessaoValido() : false; } catch (e) { return false; }
@@ -1386,6 +1428,11 @@
       }
       function emailAtual() { try { return localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || ""; } catch (e) { return ""; } }
       function podeEntrar(id) {
+        var papel = papelGestao();
+        if (id === "diretoria") return { ok: papel === "GESTOR" || papel === "GESTOR_CONTROLADORIA" };
+        if (id === "gestao") return { ok: papel === "GESTOR_CONTROLADORIA" };
+        if (papel === "GESTOR") return { ok: false };
+        if (papel === "GESTOR_CONTROLADORIA") return { ok: true };
         var info = {};
         try { info = identificarAreaECargoUsuario(emailAtual()) || {}; } catch (e) {}
         if (id === "fiscal") return { ok: !!info.podeFiscal };
@@ -1404,6 +1451,7 @@
           // abas agrupadas em tópicos aparecem pelo nome do tópico
           if (/^tabBtn(LivrosDrive|Conferencia)$/.test(b.id)) tx = "Livro Fiscal";
           else if (/^tabBtn(Notas|Verificadas)$/.test(b.id)) tx = "Notas Fiscais";
+          else if (/^tabBtnNotas(Validadas|Lancadas)$/.test(b.id)) tx = "Notas da Diretoria";
           if (tx && tx.length > 1 && lista.indexOf(tx) === -1) lista.push(tx);
         });
         return lista;
@@ -1430,7 +1478,9 @@
       function montarCartoes() {
         var box = document.getElementById("tfCartoes");
         box.innerHTML = "";
-        SETORES.forEach(function (s, idx) {
+        var lista = setoresVisiveis();
+        box.classList.toggle("tf-cartoes-5", lista.length > 3);
+        lista.forEach(function (s, idx) {
           var perm = podeEntrar(s.id);
           var mods = modulosDe(s.nav);
           var visiveis = mods.slice(0, 5);
@@ -1440,7 +1490,7 @@
           c.setAttribute("role", "button");
           c.setAttribute("data-setor", s.id);
           c.style.animationDelay = (0.25 + idx * 0.14) + "s";
-          c.style.setProperty("--giro", (idx - 1) * 18 + "deg");
+          c.style.setProperty("--giro", (idx - (lista.length - 1) / 2) * (lista.length > 3 ? 10 : 18) + "deg");
           c.innerHTML =
             '<div class="tf-cartao-num">SETOR 0' + (idx + 1) + '</div>' +
             '<div class="tf-cartao-icone">' + ICONES[s.id] + '</div>' +
@@ -1459,13 +1509,14 @@
       var vigia = 0;
       function vigiarPermissoes() {
         clearInterval(vigia);
-        var ultimo = JSON.stringify(SETORES.map(function (s) { return podeEntrar(s.id); }));
+        var ultimo = JSON.stringify(setoresVisiveis().map(function (s) { return podeEntrar(s.id); }));
         vigia = setInterval(function () {
           if (hub.classList.contains("tf-escondido")) { clearInterval(vigia); return; }
-          var agora = JSON.stringify(SETORES.map(function (s) { return podeEntrar(s.id); }));
+          var agora = JSON.stringify(setoresVisiveis().map(function (s) { return podeEntrar(s.id); }));
           if (agora !== ultimo) {
             ultimo = agora;
-            SETORES.forEach(function (s) {
+            if (hub.querySelectorAll(".tf-cartao").length !== setoresVisiveis().length) { montarCartoes(); return; }
+            setoresVisiveis().forEach(function (s) {
               var c = hub.querySelector('.tf-cartao[data-setor="' + s.id + '"]');
               if (!c) return;
               var perm = podeEntrar(s.id);
@@ -1530,7 +1581,7 @@
       function atualizarBotaoCabecalho(id) {
         var b = document.getElementById("btnAbrirHubSetores");
         if (!b) return;
-        var nomes = { fiscal: "FISCAL", contabil: "CONTÁBIL", controladoria: "CONTROLADORIA" };
+        var nomes = { fiscal: "FISCAL", contabil: "CONTÁBIL", controladoria: "CONTROLADORIA", diretoria: "DIRETORIA", gestao: "GESTÃO" };
         b.querySelector("b").textContent = nomes[id] || "SETOR";
         b.querySelector(".tf-mini-icone").innerHTML = ICONES[id] || ICONES.fiscal;
       }
@@ -1576,6 +1627,10 @@
         teste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>',
         descarte: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
         exec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+        enviar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>',
+        validar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+        caixa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>',
+        lancada: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>',
         livro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6M9 11h6"/></svg>',
         portal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.2v4.3M12 11.5L6.4 16.2M12 11.5l5.6 4.7"/></svg>'
       };
@@ -1587,6 +1642,17 @@
         tabBtnVimanContabil: ["viman", "Confere os extratos bancários com o Viman, dia a dia e conta a conta, e marca OK, EXEC ou PENDENTE na planilha."],
         tabBtnLancTesteContabil: ["teste", "Monta lançamentos de teste e gera o arquivo CSV no formato que o Viman importa."],
         tabBtnPainelControladoria: ["descarte", "Pedidos de descarte, cruzamento com os relatórios do Viman e gravação nas abas ROE, 971 e 813 da planilha oficial."],
+        tabBtnNotasValidacao: ["enviar", "Envie o PDF das notas com vencimento, tipo, empresa e custo para a Controladoria validar."],
+        tabBtnNotasValidar: ["validar", "Notas enviadas pelos gestores esperando a sua validação."],
+        tabBtnNotasValidadas: ["caixa", "Notas validadas pela Controladoria para o Fiscal lançar."],
+        tabBtnNotasLancadas: ["lancada", "Notas da Diretoria que o Fiscal já lançou no banco e no Drive."],
+        tabBtnQiveViman: ["conferencia", "Compara a planilha do Qive com a do VS Analytics, mostra as notas que faltam no Viman e envia para os gestores validarem."],
+        tabBtnSetor_LOGISTICA: ["validar", "Notas do Qive enviadas pelo Fiscal para a Logística validar."],
+        tabBtnSetor_REGULATORIO: ["validar", "Notas do Qive enviadas pelo Fiscal para o Regulatório validar."],
+        tabBtnSetor_RH: ["validar", "Notas do Qive enviadas pelo Fiscal para o RH validar."],
+        tabBtnSetor_QUALIDADE: ["validar", "Notas do Qive enviadas pelo Fiscal para a Qualidade validar."],
+        tabBtnSetor_PRODUCAO_RENOVA: ["validar", "Notas do Qive enviadas pelo Fiscal para Produção/Renova validar."],
+        tabBtnSetor_JURIDICO: ["validar", "Notas do Qive enviadas pelo Fiscal para o Jurídico validar."],
         tabBtnLivrosDrive: ["livro", "Livros fiscais do Drive por empresa e mês: ver na tela e baixar o PDF."],
         tabBtnPortalCtrl: ["portal", "Mapa de tarefas, dashboard, prazos, cadastros, e-mails, histórico e acessos do Portal da Controladoria."]
       };
@@ -1595,7 +1661,9 @@
         contabil: { titulo: "CONTÁBIL", frase: "O setor Contábil confere, todos os dias, se o que entrou e saiu nas contas bancárias de cada empresa está lançado no Viman. Aqui você lê os extratos, compara com o sistema e marca na planilha de conciliação o que está ok e o que precisa de ajuste." },
         controladoria: { titulo: "CONTROLADORIA", frase: "A Controladoria acompanha o controle do grupo: o descarte de produtos vencidos, avariados ou não conformes, os acessos ao sistema e a visão geral dos setores. Aqui você recebe os pedidos de descarte e grava tudo nas planilhas oficiais." }
       };
-      var NAV_DO_SETOR = { fiscal: "navAbasFiscal", contabil: "navAbasContabil", controladoria: "navAbasControladoria" };
+      SOBRE_SETOR.diretoria = { titulo: "DIRETORIA", frase: "Cada setor valida aqui as notas que o Fiscal encontrou no Qive." };
+      SOBRE_SETOR.gestao = { titulo: "GESTÃO", frase: "A Gestora Controladoria valida as notas enviadas pelos gestores." };
+      var NAV_DO_SETOR = { fiscal: "navAbasFiscal", contabil: "navAbasContabil", controladoria: "navAbasControladoria", diretoria: "navAbasDiretoria", gestao: "navAbasGestao" };
       var vista = "inicio", abaAtivaId = "";
 
       function setorAtual() {
@@ -1607,7 +1675,7 @@
         var lista = [];
         nav.querySelectorAll("nav button").forEach(function (b) {
           var oc = b.getAttribute("onclick") || "";
-          if (/abrirGavetaArea|trocarTipoNotas/.test(oc) || !b.id) return;
+          if (/abrirGavetaArea|trocarTipoNotas/.test(oc) || !b.id || b.classList.contains("hidden")) return;
           var tx = (b.textContent || "").replace(/\s+/g, " ").trim().replace(/^\d+\.\s*/, "");
           if (tx) lista.push({ id: b.id, nome: tx, btn: b });
         });
@@ -1658,7 +1726,8 @@
       var GRUPOS_SETOR = {
         fiscal: [
           { k: "g_livro", titulo: "Livro Fiscal", ic: "livro", abas: ["tabBtnLivrosDrive", "tabBtnConferencia"] },
-          { k: "g_notas", titulo: "Notas Fiscais", ic: "notas", abas: ["tabBtnNotas", "tabBtnVerificadas"] }
+          { k: "g_notas", titulo: "Notas Fiscais", ic: "notas", abas: ["tabBtnNotas", "tabBtnVerificadas"] },
+          { k: "g_diretoria", titulo: "Notas da Diretoria", ic: "validar", abas: ["tabBtnQiveViman", "tabBtnNotasValidadas", "tabBtnNotasLancadas"] }
         ]
       };
       var CHAVE_GRUPOS = "tf_grupos_fechados_v1";
@@ -1696,7 +1765,7 @@
         var em = emailAtual();
         var cargo = ""; try { cargo = (identificarAreaECargoUsuario(em) || {}).cargoLabel || ""; } catch (e) {}
         var cg = String(cargo || "").toLowerCase();
-        var nomes = { fiscal: "FISCAL", contabil: "CONTÁBIL", controladoria: "CONTROLADORIA" };
+        var nomes = { fiscal: "FISCAL", contabil: "CONTÁBIL", controladoria: "CONTROLADORIA", diretoria: "DIRETORIA", gestao: "GESTÃO" };
         var abas = abasDoSetor(setor);
         var logo = (document.getElementById("tfHubLogo") || {}).src || "";
         sb.innerHTML =
@@ -1734,6 +1803,13 @@
         var saud = tfSaudacao();
         var membros = [];
         try { membros = montarTimeParaSetor(setor) || []; } catch (e) {}
+        if (setor === "diretoria" || setor === "gestao") {
+          var emails = setor === "gestao" ? [GESTORA_CTRL_EMAIL] : GESTORES_EMAILS.concat([GESTORA_CTRL_EMAIL]);
+          membros = emails.map(function (em) {
+            var nm = ""; try { nm = (typeof nomesConhecidosPorEmail !== "undefined" && nomesConhecidosPorEmail[em]) || ""; } catch (e) {}
+            return { email: em, nome: nm || em.split("@")[0], cargo: em === GESTORA_CTRL_EMAIL ? "Gestor Controladoria" : "Gestor" };
+          });
+        }
         var eu = String(emailAtual() || "").trim().toLowerCase();
         box.innerHTML =
           '<div class="tf-ini-hero">' +
@@ -1771,7 +1847,7 @@
         if (painel && painel.parentNode !== caixa) caixa.appendChild(painel);   // o mesmo painel da gaveta, agora numa aba
         if (painel) painel.classList.remove("hidden");
         var setor = setorAtual();
-        var nomes = { fiscal: "Fiscal", contabil: "Contábil", controladoria: "Controladoria" };
+        var nomes = { fiscal: "Fiscal", contabil: "Contábil", controladoria: "Controladoria", diretoria: "Diretoria", gestao: "Gestão" };
         sec.querySelector(".tf-exec-sub").textContent = "Setor " + (nomes[setor] || "Fiscal") + " · quem fez o quê, do mais recente para o mais antigo";
         try { renderizarConteudoGavetaArea(setor); } catch (e) {}
         try { carregarExecucoesCompartilhadasDaArea(_areaDaGaveta(setor)); } catch (e) {}
@@ -2271,6 +2347,30 @@
           3. Notas Verificadas
         </button>
         <button
+          id="tabBtnQiveViman"
+          type="button"
+          onclick="gestAbrirAbaFiscal('qive')"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer"
+        >
+          Conferência Qive x Viman
+        </button>
+        <button
+          id="tabBtnNotasValidadas"
+          type="button"
+          onclick="gestAbrirAbaFiscal('validadas')"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer"
+        >
+          Notas Validadas
+        </button>
+        <button
+          id="tabBtnNotasLancadas"
+          type="button"
+          onclick="gestAbrirAbaFiscal('lancadas')"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer"
+        >
+          Notas Lançadas
+        </button>
+        <button
           id="tabBtnRelatorios"
           type="button"
           onclick="trocarAba('relatorios')"
@@ -2287,6 +2387,33 @@
               class="px-3 py-1 text-xs font-extrabold rounded-lg text-white/85 hover:text-white cursor-pointer">SAÍDAS</button>
           </div>
         </div>
+      </nav>
+    </div>
+
+    <!-- Navegação dos setores DIRETORIA e GESTÃO (gestores) -->
+    <div id="navAbasDiretoria" class="hidden max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
+      <nav class="flex flex-wrap items-center gap-5 border-t border-white/15" aria-label="Abas do Setor Diretoria">
+        <!-- "Notas pra Validação" (envio de PDF pelos gestores) saiu do menu; o código continua no site -->
+        <button id="tabBtnNotasValidacao" type="button" onclick="gestMostrarAba('envio')"
+          class="hidden py-3 text-sm font-bold border-b-[3px] border-[#0DADF2] text-white transition cursor-pointer">Notas pra Validação</button>
+        <button id="tabBtnSetor_LOGISTICA" type="button" onclick="gestAbrirSetor('LOGISTICA')" data-oculto="1"
+          class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">Logística</button>
+        <button id="tabBtnSetor_REGULATORIO" type="button" onclick="gestAbrirSetor('REGULATORIO')" data-oculto="1"
+          class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">Regulatório</button>
+        <button id="tabBtnSetor_RH" type="button" onclick="gestAbrirSetor('RH')" data-oculto="1"
+          class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">RH</button>
+        <button id="tabBtnSetor_QUALIDADE" type="button" onclick="gestAbrirSetor('QUALIDADE')" data-oculto="1"
+          class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">Qualidade</button>
+        <button id="tabBtnSetor_PRODUCAO_RENOVA" type="button" onclick="gestAbrirSetor('PRODUCAO_RENOVA')" data-oculto="1"
+          class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">Produção/Renova</button>
+        <button id="tabBtnSetor_JURIDICO" type="button" onclick="gestAbrirSetor('JURIDICO')" data-oculto="1"
+          class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">Jurídico</button>
+      </nav>
+    </div>
+    <div id="navAbasGestao" class="hidden max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
+      <nav class="flex flex-wrap items-center gap-5 border-t border-white/15" aria-label="Abas do Setor Gestão">
+        <button id="tabBtnNotasValidar" type="button" onclick="gestMostrarAba('validar')"
+          class="py-3 text-sm font-bold border-b-[3px] border-[#0DADF2] text-white transition cursor-pointer">Notas para Validar</button>
       </nav>
     </div>
 
@@ -3367,6 +3494,159 @@
           <a id="lvAbrirDrive" target="_blank" rel="noopener" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-bold">Abrir no Drive ↗</a>
         </div>
         <iframe id="lvVisor" title="Livro fiscal" class="w-full block bg-slate-100" style="height:78vh;border:0"></iframe>
+      </div>
+    </section>
+    <!-- ===================== DIRETORIA › NOTAS PRA VALIDAÇÃO ===================== -->
+    <section id="abaGestEnvio" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-start gap-4">
+          <div class="flex-1 min-w-[260px]">
+            <h2 class="text-lg font-extrabold text-slate-800">Notas pra Validação</h2>
+            <p class="text-xs text-slate-500 mt-1">Anexe o PDF e preencha vencimento, tipo, empresa e custo. As notas vão para a Controladoria validar e depois para o Fiscal lançar.</p>
+          </div>
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200" role="group" aria-label="Quantidade de notas">
+            <button type="button" id="gstModoUma" class="gst-modo px-4 py-2 rounded-lg text-sm font-bold cursor-pointer">Uma nota</button>
+            <button type="button" id="gstModoVarias" class="gst-modo px-4 py-2 rounded-lg text-sm font-bold cursor-pointer">Várias notas</button>
+          </div>
+        </div>
+        <div id="gstDropVarias" class="hidden mt-4 gst-drop-grande">
+          <b>Arraste vários PDFs aqui</b> ou <span class="underline">clique para escolher</span>. Cada PDF vira uma nota da lista abaixo.
+          <input id="gstInputVarios" type="file" accept="application/pdf,.pdf" multiple class="hidden" />
+        </div>
+        <div id="gstListaNotas" class="mt-4 space-y-3"></div>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" id="gstAdicionar" class="hidden px-4 py-2 rounded-lg border border-slate-300 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">+ Adicionar outra nota</button>
+          <div class="flex-1"></div>
+          <span id="gstProgresso" class="text-sm text-slate-600"></span>
+          <button type="button" id="gstEnviar" class="px-5 py-2.5 rounded-lg bg-[#2F6BFF] hover:bg-[#3D7BFF] text-white text-sm font-extrabold cursor-pointer disabled:opacity-60">Enviar para validação</button>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center gap-3">
+          <h3 class="text-base font-extrabold text-slate-800 flex-1">Meus envios</h3>
+          <button type="button" onclick="gestCarregar('minhas')" class="text-xs font-bold text-[#2F6BFF] hover:underline cursor-pointer">Atualizar</button>
+        </div>
+        <div id="gstMinhas" class="mt-3 space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ===================== GESTÃO › NOTAS PARA VALIDAR ===================== -->
+    <section id="abaGestValidar" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex-1 min-w-[240px]">
+            <h2 class="text-lg font-extrabold text-slate-800">Notas para Validar</h2>
+            <p class="text-xs text-slate-500 mt-1">Clique num envio para ver as informações e os PDFs. <span class="gst-leg gst-leg-lote">LOTE</span> = várias notas enviadas de uma vez · <span class="gst-leg gst-leg-avulsa">AVULSA</span> = nota enviada sozinha.</p>
+          </div>
+          <button type="button" onclick="gestCarregar('validar')" class="text-xs font-bold text-[#2F6BFF] hover:underline cursor-pointer">Atualizar</button>
+        </div>
+        <div id="gstListaValidar" class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3"></div>
+      </div>
+    </section>
+
+    <!-- ===================== FISCAL › NOTAS VALIDADAS (caixa de entrada) ===================== -->
+    <section id="abaGestValidadas" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
+          <div class="flex-1 min-w-[240px]">
+            <h2 class="text-lg font-extrabold text-slate-800">Notas Validadas</h2>
+            <p class="text-xs text-slate-500 mt-1">Notas da Diretoria que a Controladoria validou. Abra, confira e clique em <b>Feito</b>: o robô salva o PDF no Drive com o nome padrão e grava a nota no banco.</p>
+          </div>
+          <button type="button" onclick="gestCarregar('validadas')" class="text-xs font-bold text-[#2F6BFF] hover:underline cursor-pointer">Atualizar</button>
+        </div>
+        <div id="gstListaValidadas" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ===================== FISCAL › NOTAS LANÇADAS ===================== -->
+    <section id="abaGestLancadas" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
+          <div class="flex-1 min-w-[240px]">
+            <h2 class="text-lg font-extrabold text-slate-800">Notas Lançadas</h2>
+            <p class="text-xs text-slate-500 mt-1">Notas da Diretoria que o Fiscal já lançou (estão no banco e na pasta do Drive da empresa).</p>
+          </div>
+          <input id="gstBuscaLancadas" type="search" placeholder="Buscar empresa, fornecedor, nº…" class="w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <button type="button" onclick="gestCarregar('lancadas')" class="text-xs font-bold text-[#2F6BFF] hover:underline cursor-pointer">Atualizar</button>
+        </div>
+        <div id="gstListaLancadas" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+    <!-- ===================== FISCAL › CONFERÊNCIA QIVE x VIMAN ===================== -->
+    <section id="abaQiveViman" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-start gap-4">
+          <div class="flex-1 min-w-[260px]">
+            <h2 class="text-lg font-extrabold text-slate-800">Conferência Qive x Viman</h2>
+            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e a do VS Analytics: o site mostra as notas que estão no Qive e ainda não estão no Viman. Escolha o setor de cada uma e envie para os gestores validarem (Backoffice vai direto para a Gestão).</p>
+          </div>
+        </div>
+        <div class="mt-4 grid gap-3 md:grid-cols-2">
+          <div id="qvDropQive" class="qv-drop" tabindex="0" role="button">
+            <div class="qv-drop-tit">Planilha do Qive <span>.xlsx</span></div>
+            <div class="qv-drop-arq" id="qvArqQive">Clique ou arraste o arquivo aqui</div>
+            <input id="qvInputQive" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </div>
+          <div id="qvDropVs" class="qv-drop" tabindex="0" role="button">
+            <div class="qv-drop-tit">Planilha do VS Analytics (Viman) <span>.xlsx ou .csv</span></div>
+            <div class="qv-drop-arq" id="qvArqVs">Clique ou arraste o arquivo aqui</div>
+            <input id="qvInputVs" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </div>
+        </div>
+        <div id="qvAvisos" class="mt-3 space-y-1"></div>
+        <div id="qvResumo" class="mt-3 flex flex-wrap gap-2"></div>
+      </div>
+      <div id="qvResultado" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200" role="group" aria-label="O que mostrar">
+            <button type="button" data-ver="faltando" class="qv-ver gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Faltando no Viman</button>
+            <button type="button" data-ver="enviadas" class="qv-ver gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Já enviadas</button>
+            <button type="button" data-ver="todas" class="qv-ver gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Todas do Qive</button>
+          </div>
+          <select id="qvFiltroEmpresa" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+          <input id="qvBusca" type="search" placeholder="Buscar fornecedor, CNPJ, nº…" class="w-60 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <div class="flex-1"></div>
+          <span class="text-xs font-bold text-slate-600">Setor das marcadas:</span>
+          <select id="qvSetorLote" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+          <button type="button" id="qvEnviar" class="px-5 py-2.5 rounded-lg bg-[#2F6BFF] hover:bg-[#3D7BFF] text-white text-sm font-extrabold cursor-pointer disabled:opacity-60">Enviar para os gestores</button>
+        </div>
+        <div class="overflow-auto" style="max-height:68vh">
+          <table class="qv-tab w-full text-sm">
+            <thead><tr>
+              <th style="width:34px"><input type="checkbox" id="qvTodas" aria-label="Marcar todas" /></th>
+              <th>Empresa</th><th>Emissão</th><th>Nº</th><th>Fornecedor</th><th>CNPJ</th><th class="dir">Valor</th><th>Tipo</th><th>Setor</th><th>Observação</th><th>Situação</th>
+            </tr></thead>
+            <tbody id="qvCorpo"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DIRETORIA › ABA DO SETOR (Logística, Regulatório, RH…) ===================== -->
+    <section id="abaGestSetor" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
+          <div class="flex-1 min-w-[240px]">
+            <h2 id="gssTitulo" class="text-lg font-extrabold text-slate-800">Notas do setor</h2>
+            <p class="text-xs text-slate-500 mt-1">Notas que o Fiscal encontrou no Qive e mandou para o seu setor. Confira, marque e clique em <b>Validar</b>: elas vão para o Fiscal lançar.</p>
+          </div>
+          <input id="gssBusca" type="search" placeholder="Buscar fornecedor, nº…" class="w-56 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <button type="button" onclick="gestCarregarSetor()" class="text-xs font-bold text-[#2F6BFF] hover:underline cursor-pointer">Atualizar</button>
+          <button type="button" id="gssValidar" class="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-extrabold cursor-pointer disabled:opacity-60">✔ Validar marcadas</button>
+        </div>
+        <div class="overflow-auto" style="max-height:60vh">
+          <table class="qv-tab w-full text-sm">
+            <thead><tr>
+              <th style="width:34px"><input type="checkbox" id="gssTodas" aria-label="Marcar todas" /></th>
+              <th>Empresa</th><th>Emissão</th><th>Nº</th><th>Fornecedor</th><th>CNPJ</th><th class="dir">Valor</th><th>Observação do Fiscal</th><th>Enviada por</th>
+            </tr></thead>
+            <tbody id="gssCorpo"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h3 class="text-base font-extrabold text-slate-800">Já validadas pelo setor</h3>
+        <div id="gssFeitas" class="mt-3 space-y-2"></div>
       </div>
     </section>
     <section id="abaContabilViman" class="hidden space-y-5">
@@ -10955,6 +11235,7 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     if (json.usuario) {
       var eraControl = estado.ehControladoria;
       estado.ehControladoria = json.usuario.controladoria === true;
+      if (json.usuario.papel !== undefined) estado.papelGestao = String(json.usuario.papel || "");
       var btnCtrl = document.getElementById("btnSetorControladoria");
       if (btnCtrl) btnCtrl.classList.toggle("hidden", !estado.ehControladoria);
       var setorSalvo = "";
@@ -14068,7 +14349,15 @@ function renderizarBadgeStatusConferencia(r) {
       } catch (e) {}
     }
 
+    function _esconderAreaSeGestor(email) {
+      var em = String(email || "").trim().toLowerCase();
+      var sel = document.getElementById("selectAreaPrimeiroAcesso");
+      if (!sel || !sel.parentElement) return;
+      var gestor = em === GESTORA_CONTROLADORIA_FIXA || GESTORES_FIXOS.indexOf(em) !== -1;
+      sel.parentElement.classList.toggle("hidden", gestor);
+    }
     function prepararSelecaoAreaPrimeiroAcesso(email) {
+      try { _esconderAreaSeGestor(email); } catch (e) {}
       var boxArea = document.getElementById("boxSelecaoAreaPrimeiroAcesso");
       var selArea = document.getElementById("selectAreaPrimeiroAcesso");
       var inpNome = document.getElementById("inputNomePrimeiroAcesso");
@@ -14173,9 +14462,15 @@ function renderizarBadgeStatusConferencia(r) {
       return { areaBase: "fiscal", cargoLabel: "FISCAL", podeFiscal: true, podeContabil: false };
     }
 
+    // Gestores: não escolhem área. GESTOR = só o setor Diretoria; GESTOR CONTROLADORIA = acesso a tudo.
+    var GESTORES_FIXOS = ["relacionamento@medic.com.br", "diretoria@medic.com.br", "logistica@surgilog.com.br", "auditoria@medic.com.br"];
+    (window.GST_EMAILS_SETORES || []).forEach(function (e) { if (GESTORES_FIXOS.indexOf(e) === -1) GESTORES_FIXOS.push(e); });
+    var GESTORA_CONTROLADORIA_FIXA = "controladoria@medic.com.br";
     function identificarAreaECargoUsuario(email) {
       var e = String(email || "").trim().toLowerCase();
       if (!e) return { areaBase: "fiscal", cargoLabel: "SEM ACESSO", podeFiscal: false, podeContabil: false };
+      if (e === GESTORA_CONTROLADORIA_FIXA) return { areaBase: "controladoria", cargoLabel: "GESTOR CONTROLADORIA", podeFiscal: true, podeContabil: true };
+      if (GESTORES_FIXOS.indexOf(e) !== -1) return { areaBase: "diretoria", cargoLabel: "GESTOR", podeFiscal: false, podeContabil: false };
       // quem o SERVIDOR reconhece como Controladoria (lista de Acessos) vê todos os setores,
       // mesmo que no login tenha escolhido outra área
       try {
@@ -16160,6 +16455,43 @@ function renderizarBadgeStatusConferencia(r) {
         trocarAba(estadoContabil.abaFiscalAtiva || "notas");
       }
     }
+
+    // ===== Setores DIRETORIA (gestores) e GESTÃO (só a Gestora Controladoria) =====
+    var _selecionarSetorBase = selecionarSetor;
+    selecionarSetor = function (setor) {
+      var papel = (typeof window.tfPapelGestao === "function") ? window.tfPapelGestao() : "";
+      var alvo = setor;
+      if (papel === "GESTOR") alvo = "diretoria";                                  // gestor só tem a Diretoria
+      if (alvo === "gestao" && papel !== "GESTOR_CONTROLADORIA") alvo = "fiscal";
+      if (alvo === "diretoria" && !papel) alvo = "fiscal";
+      var esc = function (id) { var el = document.getElementById(id); if (el) el.classList.add("hidden"); };
+      ["abaGestValidadas", "abaGestLancadas", "abaQiveViman", "abaGestSetor"].forEach(esc);
+      // abas de setor da Diretoria que este e-mail enxerga (Controladoria vê todas)
+      try {
+        var emSet = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+        (window.GST_SETORES_DIRETORIA || []).forEach(function (s) {
+          var b = document.getElementById("tabBtnSetor_" + s.id); if (!b) return;
+          var pode = emSet === "controladoria@medic.com.br" || s.emails.indexOf(emSet) !== -1;
+          b.classList.toggle("hidden", !pode);
+          if (pode) delete b.dataset.oculto; else b.dataset.oculto = "1";
+        });
+      } catch (eSet) {}
+      if (alvo === "diretoria" || alvo === "gestao") {
+        estadoContabil.setorAtivo = alvo;
+        try { localStorage.setItem(STORAGE_KEY_SETOR_ATIVO, alvo); } catch (e) {}
+        ["navAbasFiscal", "navAbasContabil", "navAbasControladoria", "abaNotas", "abaConferencia", "abaVerificadas", "abaRelatorios",
+         "abaContabilViman", "abaContabilLancTeste", "abaControladoria", "abaLivrosDrive", "seletorFonteDados"].forEach(esc);
+        var mostrar = function (id, sim) { var el = document.getElementById(id); if (el) el.classList.toggle("hidden", !sim); };
+        mostrar("navAbasDiretoria", alvo === "diretoria"); mostrar("abaGestEnvio", false); mostrar("abaGestSetor", alvo === "diretoria");
+        mostrar("navAbasGestao", alvo === "gestao"); mostrar("abaGestValidar", alvo === "gestao");
+        var tit = document.getElementById("tituloSetorHeader");
+        if (tit) tit.textContent = alvo === "diretoria" ? "Setor Diretoria" : "Setor Gestão • Validação de Notas";
+        try { if (typeof window.gestAoAbrirSetor === "function") window.gestAoAbrirSetor(alvo); } catch (e) {}
+        return;
+      }
+      ["navAbasDiretoria", "navAbasGestao", "abaGestEnvio", "abaGestValidar", "abaGestSetor"].forEach(esc);
+      return _selecionarSetorBase(alvo);
+    };
 
     var _trocarAbaFiscalOriginal = trocarAba;
     trocarAba = function (aba) {
@@ -21505,5 +21837,949 @@ async function descGravar() {
   <style>
     #lvMeses .lv-sugerido{ box-shadow: inset 0 0 0 2px rgba(47,107,255,.35); }
   </style>
+  <style>
+    /* ===== Notas da Diretoria / Gestão ===== */
+    .gst-modo{ color:#475569; }
+    .gst-modo.ativo{ background:#2F6BFF; color:#fff; box-shadow:0 0 12px rgba(47,107,255,.45); }
+    .gst-drop-grande{ border:2px dashed #93b4ff; border-radius:14px; padding:18px; text-align:center; color:#334155; font-size:14px; cursor:pointer; background:#f5f8ff; }
+    .gst-drop-grande.arrastando, .gst-arq.arrastando{ border-color:#2F6BFF; background:#e8efff; }
+    .gst-nota{ border:1px solid #e2e8f0; border-radius:14px; padding:14px; background:#fbfcff; position:relative; }
+    .gst-nota-cab{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .gst-nota-num{ width:26px; height:26px; border-radius:8px; background:#2F6BFF; color:#fff; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; }
+    .gst-arq{ flex:1; border:1.5px dashed #cbd5e1; border-radius:10px; padding:9px 12px; font-size:13px; color:#475569; cursor:pointer; background:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .gst-arq.ok{ border-style:solid; border-color:#22a35c; color:#14532d; background:#f0fbf4; }
+    .gst-campos{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+    .gst-campos label{ font-size:11px; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:.04em; }
+    .gst-campos select, .gst-campos input{ margin-top:4px; display:block; width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px; font-size:13px; color:#0f172a; background:#fff; }
+    .gst-campos .faltando{ border-color:#ef4444; box-shadow:0 0 0 2px rgba(239,68,68,.15); }
+    .gst-remover{ border:0; background:transparent; color:#94a3b8; font-size:12px; font-weight:700; cursor:pointer; }
+    .gst-remover:hover{ color:#dc2626; }
+    .gst-leg{ display:inline-block; padding:1px 7px; border-radius:6px; font-size:10px; font-weight:800; letter-spacing:.06em; }
+    .gst-leg-lote{ background:#efe7ff; color:#6d28d9; } .gst-leg-avulsa{ background:#e0f2fe; color:#0369a1; }
+    /* cartões (Gestão) */
+    .gst-cartao{ text-align:left; border:1px solid #e2e8f0; border-left:6px solid #38bdf8; border-radius:14px; padding:14px 16px; background:#fff; cursor:pointer; transition:transform .15s, box-shadow .15s; }
+    .gst-cartao:hover{ transform:translateY(-2px); box-shadow:0 10px 24px -12px rgba(30,58,138,.45); }
+    .gst-cartao.lote{ border-left-color:#8b5cf6; background:linear-gradient(90deg,#faf7ff,#fff 40%); }
+    .gst-cartao .linha1{ display:flex; align-items:center; gap:8px; }
+    .gst-cartao .quem{ font-weight:800; color:#0f172a; font-size:14px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .gst-cartao .quando{ font-size:11px; color:#64748b; white-space:nowrap; }
+    .gst-cartao .resumo{ margin-top:8px; font-size:12.5px; color:#334155; line-height:1.5; }
+    .gst-chips{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+    .gst-chip{ font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; background:#f1f5f9; color:#334155; }
+    /* caixa de entrada (Fiscal) */
+    .gst-mail{ display:flex; align-items:center; gap:14px; padding:13px 20px; cursor:pointer; border-left:5px solid #38bdf8; background:#fff; transition:background .12s; }
+    .gst-mail.lote{ border-left-color:#8b5cf6; }
+    .gst-mail:hover{ background:#f5f8ff; }
+    .gst-mail.nao-lida{ background:#f3f7ff; }
+    .gst-mail.nao-lida .assunto, .gst-mail.nao-lida .remet{ font-weight:800; color:#0f172a; }
+    .gst-mail .ponto{ width:9px; height:9px; border-radius:50%; background:transparent; flex-shrink:0; }
+    .gst-mail.nao-lida .ponto{ background:#2F6BFF; box-shadow:0 0 8px rgba(47,107,255,.7); }
+    .gst-mail .remet{ width:190px; flex-shrink:0; font-size:13px; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .gst-mail .meio{ flex:1; min-width:0; }
+    .gst-mail .assunto{ font-size:13.5px; color:#1e293b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .gst-mail .previa{ font-size:12px; color:#64748b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .gst-mail .data{ font-size:12px; color:#64748b; white-space:nowrap; }
+    .gst-vazio{ padding:28px; text-align:center; color:#64748b; font-size:14px; }
+    .gst-status{ font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+    .gst-st-AGUARDANDO_VALIDACAO{ background:#fef3c7; color:#92400e; } .gst-st-VALIDADA{ background:#dbeafe; color:#1e40af; } .gst-st-LANCADA{ background:#dcfce7; color:#166534; }
+    /* janela de detalhes */
+    #gstModal{ position:fixed; inset:0; z-index:9000; display:none; background:rgba(3,8,22,.72); backdrop-filter:blur(4px); }
+    #gstModal.aberto{ display:flex; align-items:center; justify-content:center; }
+    #gstModal .caixa{ width:min(1280px,96vw); height:min(880px,92vh); background:#fff; border-radius:18px; overflow:hidden; display:flex; flex-direction:column;
+      box-shadow:0 0 0 1px rgba(90,150,255,.5), 0 0 40px rgba(47,107,255,.35), 0 30px 80px rgba(0,0,0,.6); }
+    #gstModal .topo{ display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid #e2e8f0; }
+    #gstModal .voltar{ border:0; background:#f1f5f9; color:#1e293b; font-weight:800; font-size:13px; padding:8px 12px; border-radius:9px; cursor:pointer; }
+    #gstModal .voltar:hover{ background:#e2e8f0; }
+    #gstModal .corpo{ flex:1; display:flex; min-height:0; }
+    #gstModal .lista{ width:360px; flex-shrink:0; overflow:auto; border-right:1px solid #e2e8f0; padding:12px; background:#f8fafc; }
+    #gstModal .visor{ flex:1; display:flex; flex-direction:column; min-width:0; background:#eef2f7; }
+    #gstModal .visor iframe{ flex:1; border:0; width:100%; background:#eef2f7; }
+    #gstModal .visor .aviso{ margin:auto; color:#475569; font-size:14px; }
+    #gstModal .item{ border:1px solid #e2e8f0; background:#fff; border-radius:12px; padding:11px 12px; margin-bottom:9px; cursor:pointer; }
+    #gstModal .item.sel{ border-color:#2F6BFF; box-shadow:0 0 0 2px rgba(47,107,255,.2); }
+    #gstModal .item dl{ display:grid; grid-template-columns:88px 1fr; gap:3px 8px; font-size:12px; margin-top:6px; }
+    #gstModal .item dt{ color:#64748b; font-weight:700; } #gstModal .item dd{ color:#0f172a; margin:0; word-break:break-word; }
+    #gstModal .rodape{ display:flex; align-items:center; gap:12px; padding:14px 20px; border-top:1px solid #e2e8f0; background:#fff; }
+    #gstModal .acao{ padding:11px 22px; border-radius:11px; border:0; color:#fff; font-weight:800; font-size:14px; cursor:pointer; background:#16a34a; box-shadow:0 0 16px rgba(22,163,74,.35); }
+    #gstModal .acao:hover{ background:#15803d; } #gstModal .acao:disabled{ opacity:.6; cursor:wait; }
+    #gstToast{ position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; pointer-events:none; z-index:9500; padding:12px 18px; border-radius:12px;
+      color:#fff; font-size:14px; font-weight:700; background:linear-gradient(135deg,#1d4ed8,#2F6BFF); box-shadow:0 10px 30px rgba(0,0,0,.4); transition:opacity .25s, transform .25s; max-width:86vw; }
+    #gstToast.on{ opacity:1; transform:translate(-50%,0); } #gstToast.erro{ background:linear-gradient(135deg,#a3271c,#d8402f); }
+    /* ===== Conferência Qive x Viman / abas de setor da Diretoria ===== */
+    .gst-leg-qive{ background:#dcfce7; color:#166534; }
+    .gst-st-AGUARDANDO_SETOR{ background:#fef3c7; color:#92400e; }
+    .qv-drop{ border:2px dashed #93b4ff; border-radius:14px; padding:16px 18px; cursor:pointer; background:#f5f8ff; transition:border-color .15s, background .15s; }
+    .qv-drop.arrastando{ border-color:#2F6BFF; background:#e8efff; }
+    .qv-drop.ok{ border-style:solid; border-color:#22a35c; background:#f0fbf4; }
+    .qv-drop-tit{ font-weight:800; font-size:14px; color:#0f172a; } .qv-drop-tit span{ font-weight:600; font-size:11px; color:#64748b; margin-left:4px; }
+    .qv-drop-arq{ margin-top:6px; font-size:13px; color:#475569; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .qv-aviso{ font-size:12px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:6px 10px; }
+    .qv-pill{ font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:#f1f5f9; color:#334155; }
+    .qv-pill.ok{ background:#dcfce7; color:#166534; } .qv-pill.falta{ background:#fee2e2; color:#991b1b; } .qv-pill.env{ background:#dbeafe; color:#1e40af; }
+    .qv-tab th{ position:sticky; top:0; z-index:1; background:#f8fafc; text-align:left; font-size:11px; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:.04em; padding:9px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
+    .qv-tab td{ padding:7px 10px; border-bottom:1px solid #f1f5f9; color:#1e293b; vertical-align:middle; }
+    .qv-tab tr.sel td{ background:#eef4ff; }
+    .qv-tab .dir{ text-align:right; } .qv-tab .nw{ white-space:nowrap; }
+    .qv-tab .forn{ max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .qv-tab select, .qv-tab input[type=text]{ border:1px solid #cbd5e1; border-radius:7px; padding:4px 6px; font-size:12.5px; background:#fff; color:#0f172a; max-width:170px; }
+    .qv-tab .faltando{ border-color:#ef4444; box-shadow:0 0 0 2px rgba(239,68,68,.15); }
+    .qv-st{ font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+    .qv-st.falta{ background:#fee2e2; color:#991b1b; } .qv-st.ok{ background:#dcfce7; color:#166534; } .qv-st.env{ background:#dbeafe; color:#1e40af; }
+    .qv-mais{ text-align:center; font-size:12px; color:#64748b; padding:12px; }
+  </style>
+  <div id="gstModal" role="dialog" aria-modal="true" aria-labelledby="gstModalTitulo">
+    <div class="caixa">
+      <div class="topo">
+        <button type="button" class="voltar" onclick="gestFecharModal()">← Voltar</button>
+        <div class="flex-1 min-w-0">
+          <div id="gstModalTitulo" class="font-extrabold text-slate-800 truncate"></div>
+          <div id="gstModalSub" class="text-xs text-slate-500 truncate"></div>
+        </div>
+      </div>
+      <div class="corpo">
+        <div class="lista" id="gstModalLista"></div>
+        <div class="visor" id="gstModalVisor"><div class="aviso">Escolha uma nota à esquerda.</div></div>
+      </div>
+      <div class="rodape">
+        <div id="gstModalInfo" class="flex-1 text-sm text-slate-600"></div>
+        <button type="button" id="gstModalAcao" class="acao hidden"></button>
+      </div>
+    </div>
+  </div>
+  <div id="gstToast" role="status"></div>
+  <script>
+    // ===================== NOTAS DA DIRETORIA → GESTÃO → FISCAL =====================
+    (function () {
+      var EMPRESAS = ["ALPINE", "AVANT", "DMF", "DNA", "MEDFACTOR", "MEDIC", "NEOSURGICAL", "NEUROPHARMA", "ORTHOPRIME", "ORTHOPRIME FILIAL", "RENOVA", "SALVADOR", "SURGILOG"];
+      var TIPOS = [["BOLETO", "Boleto"], ["OUTROS SERV. PJ", "Outros serv. PJ"], ["FATURA", "Fatura"], ["RECIBO", "Recibo"], ["USO E CONSUMO", "Uso e consumo"]];
+      var CUSTOS = [["LOGÍSTICA", "Logística"], ["BACKOFFICE", "Backoffice"], ["COMERCIAL", "Comercial"]];
+      var NOME_TIPO = {}; TIPOS.forEach(function (t) { NOME_TIPO[t[0]] = t[1]; });
+      var NOME_CUSTO = {}; CUSTOS.forEach(function (t) { NOME_CUSTO[t[0]] = t[1]; });
+      var LIMITE_MB = 15;
+      var CHAVE_LIDAS = "gst_lidas_v1";
+      var listas = { minhas: [], validar: [], validadas: [], lancadas: [] };
+      var cachePdf = {};
+      var modo = "uma", seqNota = 0;
+      function el(id) { return document.getElementById(id); }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+      function nomeDe(email) {
+        var em = String(email || "").toLowerCase(), n = "";
+        try { n = (typeof nomesConhecidosPorEmail !== "undefined" && nomesConhecidosPorEmail[em]) || ""; } catch (e) {}
+        return n || em.split("@")[0];
+      }
+      function dataHora(iso) { var d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""; }
+      function dataBR(ymd) { var m = String(ymd || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "/" + m[2] + "/" + m[1] : String(ymd || ""); }
+      function moeda(v) { var n = Number(v); return isFinite(n) && n ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"; }
+      function toast(msg, erro) {
+        var t = el("gstToast"); t.textContent = msg; t.classList.toggle("erro", !!erro); t.classList.add("on");
+        clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("on"); }, erro ? 7000 : 4000);
+      }
+      async function api(params, seg) {
+        var j = await _chamarAcessos(params, true, seg || 120);
+        if (j && j.authError) throw new Error("Sua sessão expirou. Entre de novo com o código de 6 dígitos.");
+        if (!j || j.ok === false) throw new Error((j && j.error) || "O servidor não respondeu como esperado.");
+        return j;
+      }
+      function papel() { return (typeof window.tfPapelGestao === "function") ? window.tfPapelGestao() : ""; }
+      function grupos(notas) {   // junta as notas do mesmo envio (lote)
+        var m = {}, ordem = [];
+        notas.forEach(function (n) { if (!m[n.lote]) { m[n.lote] = []; ordem.push(n.lote); } m[n.lote].push(n); });
+        return ordem.map(function (k) { return m[k]; });
+      }
+      function ehLote(g) { return g.length > 1 || (Number(g[0].loteQtd) || 1) > 1; }
+      function unicos(g, campo, mapa) { var u = []; g.forEach(function (n) { var v = mapa ? (mapa[n[campo]] || n[campo]) : n[campo]; if (v && u.indexOf(v) === -1) u.push(v); }); return u; }
+
+      // -------------------- DIRETORIA: formulário --------------------
+      function opcoes(lista, vazio) { return '<option value="">' + vazio + '</option>' + lista.map(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '">' + esc(t) + '</option>'; }).join(""); }
+      function cartaoNota(copiar) {
+        var k = ++seqNota;
+        var d = document.createElement("div");
+        d.className = "gst-nota"; d.dataset.k = k;
+        d.innerHTML =
+          '<div class="gst-nota-cab"><span class="gst-nota-num"></span>' +
+            '<div class="gst-arq" tabindex="0" role="button">📎 Clique ou arraste o PDF da nota aqui</div>' +
+            '<input type="file" accept="application/pdf,.pdf" class="hidden gst-input" />' +
+            '<button type="button" class="gst-remover">Remover</button></div>' +
+          '<div class="gst-campos">' +
+            '<label>Empresa<select class="gst-empresa">' + opcoes(EMPRESAS, "Escolha…") + '</select></label>' +
+            '<label>Tipo de nota<select class="gst-tipo">' + opcoes(TIPOS, "Escolha…") + '</select></label>' +
+            '<label>Custo<select class="gst-custo">' + opcoes(CUSTOS, "Escolha…") + '</select></label>' +
+            '<label>Vencimento<input type="date" class="gst-venc" /></label>' +
+            '<label style="grid-column:span 2">Observação (opcional)<input type="text" class="gst-obs" maxlength="300" placeholder="Ex.: referente a novembro" /></label>' +
+          '</div>';
+        var arq = d.querySelector(".gst-arq"), inp = d.querySelector(".gst-input");
+        arq.addEventListener("click", function () { inp.click(); });
+        arq.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); inp.click(); } });
+        inp.addEventListener("change", function () { if (inp.files[0]) definirArquivo(d, inp.files[0]); });
+        ["dragover", "dragenter"].forEach(function (t) { arq.addEventListener(t, function (ev) { ev.preventDefault(); arq.classList.add("arrastando"); }); });
+        ["dragleave", "drop"].forEach(function (t) { arq.addEventListener(t, function () { arq.classList.remove("arrastando"); }); });
+        arq.addEventListener("drop", function (ev) { ev.preventDefault(); var f = ev.dataTransfer.files[0]; if (f) definirArquivo(d, f); });
+        d.querySelector(".gst-remover").addEventListener("click", function () { d.remove(); numerar(); });
+        if (copiar) ["gst-empresa", "gst-tipo", "gst-custo", "gst-venc"].forEach(function (c) { d.querySelector("." + c).value = copiar.querySelector("." + c).value; });
+        d.querySelectorAll("select,input").forEach(function (x) { x.addEventListener("change", function () { x.classList.remove("faltando"); }); });
+        el("gstListaNotas").appendChild(d);
+        numerar();
+        return d;
+      }
+      function definirArquivo(d, f) {
+        var arq = d.querySelector(".gst-arq");
+        if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { toast("Só PDF: " + f.name + " não é PDF.", true); return; }
+        if (f.size > LIMITE_MB * 1024 * 1024) { toast(f.name + " tem mais de " + LIMITE_MB + " MB.", true); return; }
+        d._arquivo = f;
+        arq.textContent = "📄 " + f.name + " · " + (f.size / 1024 / 1024).toFixed(2) + " MB";
+        arq.classList.add("ok"); arq.classList.remove("faltando");
+      }
+      function numerar() {
+        var cards = el("gstListaNotas").querySelectorAll(".gst-nota");
+        cards.forEach(function (c, i) {
+          c.querySelector(".gst-nota-num").textContent = i + 1;
+          c.querySelector(".gst-remover").style.display = (modo === "varias" && cards.length > 1) ? "" : "none";
+        });
+      }
+      function definirModo(m) {
+        modo = m;
+        el("gstModoUma").classList.toggle("ativo", m === "uma");
+        el("gstModoVarias").classList.toggle("ativo", m === "varias");
+        el("gstDropVarias").classList.toggle("hidden", m !== "varias");
+        el("gstAdicionar").classList.toggle("hidden", m !== "varias");
+        var cards = el("gstListaNotas").querySelectorAll(".gst-nota");
+        if (m === "uma") cards.forEach(function (c, i) { if (i > 0) c.remove(); });
+        if (!el("gstListaNotas").querySelector(".gst-nota")) cartaoNota();
+        numerar();
+      }
+      function lerBase64(f) {
+        return new Promise(function (ok, erro) {
+          var r = new FileReader();
+          r.onload = function () { ok(String(r.result).replace(/^data:[^,]*,/, "")); };
+          r.onerror = function () { erro(new Error("Não consegui ler " + f.name)); };
+          r.readAsDataURL(f);
+        });
+      }
+      async function enviar() {
+        var cards = Array.prototype.slice.call(el("gstListaNotas").querySelectorAll(".gst-nota"));
+        var faltas = 0;
+        cards.forEach(function (c) {
+          if (!c._arquivo) { c.querySelector(".gst-arq").classList.add("faltando"); faltas++; }
+          ["gst-empresa", "gst-tipo", "gst-custo", "gst-venc"].forEach(function (k) { var x = c.querySelector("." + k); if (!x.value) { x.classList.add("faltando"); faltas++; } });
+        });
+        if (faltas) { toast("Falta preencher " + faltas + " campo(s) (marcados em vermelho).", true); return; }
+        var btn = el("gstEnviar"); btn.disabled = true;
+        var lote = (cards.length > 1 ? "L-" : "A-") + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+        var enviadas = 0, erros = [];
+        for (var i = 0; i < cards.length; i++) {
+          var c = cards[i];
+          el("gstProgresso").textContent = "Enviando " + (i + 1) + " de " + cards.length + "…";
+          try {
+            var b64 = await lerBase64(c._arquivo);
+            await api({ action: "gestao_enviar_nota", lote: lote, loteQtd: cards.length, empresa: c.querySelector(".gst-empresa").value,
+              tipo: c.querySelector(".gst-tipo").value, custo: c.querySelector(".gst-custo").value, vencimento: c.querySelector(".gst-venc").value,
+              obs: c.querySelector(".gst-obs").value, nomeArquivo: c._arquivo.name, base64: b64 }, 180);
+            enviadas++; c.dataset.enviada = "1";
+          } catch (e) { erros.push((c._arquivo ? c._arquivo.name : "nota " + (i + 1)) + ": " + e.message); }
+        }
+        btn.disabled = false; el("gstProgresso").textContent = "";
+        if (erros.length) toast("Enviei " + enviadas + " de " + cards.length + ". Erro: " + erros.join(" | "), true);
+        else toast(enviadas > 1 ? "Lote com " + enviadas + " notas enviado para validação." : "Nota enviada para validação.");
+        cards.forEach(function (c) { if (c.dataset.enviada) c.remove(); });
+        if (!el("gstListaNotas").querySelector(".gst-nota")) cartaoNota();
+        numerar();
+        carregar("minhas");
+      }
+      function instalarFormulario() {
+        if (el("gstListaNotas").dataset.pronto) return;
+        el("gstListaNotas").dataset.pronto = "1";
+        el("gstModoUma").addEventListener("click", function () { definirModo("uma"); });
+        el("gstModoVarias").addEventListener("click", function () { definirModo("varias"); });
+        el("gstAdicionar").addEventListener("click", function () { var cs = el("gstListaNotas").querySelectorAll(".gst-nota"); cartaoNota(cs[cs.length - 1]); });
+        el("gstEnviar").addEventListener("click", enviar);
+        var dz = el("gstDropVarias"), inpV = el("gstInputVarios");
+        dz.addEventListener("click", function (ev) { if (ev.target !== inpV) inpV.click(); });
+        var adicionarVarios = function (files) {
+          var lista = Array.prototype.slice.call(files || []);
+          lista.forEach(function (f) {
+            var cs = el("gstListaNotas").querySelectorAll(".gst-nota");
+            var ultimo = cs[cs.length - 1];
+            var alvo = (ultimo && !ultimo._arquivo) ? ultimo : cartaoNota(ultimo);
+            definirArquivo(alvo, f);
+          });
+        };
+        inpV.addEventListener("change", function () { adicionarVarios(inpV.files); inpV.value = ""; });
+        ["dragover", "dragenter"].forEach(function (t) { dz.addEventListener(t, function (ev) { ev.preventDefault(); dz.classList.add("arrastando"); }); });
+        ["dragleave", "drop"].forEach(function (t) { dz.addEventListener(t, function () { dz.classList.remove("arrastando"); }); });
+        dz.addEventListener("drop", function (ev) { ev.preventDefault(); adicionarVarios(ev.dataTransfer.files); });
+        definirModo("uma");
+      }
+
+      // -------------------- listas --------------------
+      function lidas() { try { return JSON.parse(localStorage.getItem(CHAVE_LIDAS) || "{}") || {}; } catch (e) { return {}; } }
+      function marcarLida(lote) { var m = lidas(); m[lote] = 1; try { localStorage.setItem(CHAVE_LIDAS, JSON.stringify(m)); } catch (e) {} }
+      function vazio(msg) { return '<div class="gst-vazio">' + msg + '</div>'; }
+
+      function renderMinhas() {
+        var box = el("gstMinhas"); if (!box) return;
+        var gs = grupos(listas.minhas);
+        if (!gs.length) { box.innerHTML = vazio("Você ainda não enviou notas."); return; }
+        var rot = { AGUARDANDO_VALIDACAO: "Aguardando validação", VALIDADA: "Validada · com o Fiscal", LANCADA: "Lançada" };
+        box.innerHTML = gs.slice(0, 60).map(function (g) {
+          return g.map(function (n) {
+            return '<div class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-4 py-2.5 ' + (ehLote(g) ? "bg-[#faf7ff]" : "bg-white") + '">' +
+              '<span class="gst-leg ' + (ehLote(g) ? "gst-leg-lote" : "gst-leg-avulsa") + '">' + (ehLote(g) ? "LOTE" : "AVULSA") + '</span>' +
+              '<b class="text-sm text-slate-800">' + esc(n.empresa) + '</b>' +
+              '<span class="text-xs text-slate-600">' + esc(NOME_TIPO[n.tipo] || n.tipo) + ' · ' + esc(NOME_CUSTO[n.custo] || n.custo) + ' · venc. ' + esc(dataBR(n.vencimento)) + '</span>' +
+              '<span class="text-xs text-slate-400 truncate flex-1 min-w-[120px]">' + esc(n.arquivoNome) + '</span>' +
+              '<span class="text-xs text-slate-500">' + esc(dataHora(n.enviadoEm)) + '</span>' +
+              '<span class="gst-status gst-st-' + esc(n.status) + '">' + esc(rot[n.status] || n.status) + '</span></div>';
+          }).join("");
+        }).join("");
+      }
+      function renderValidar() {
+        var box = el("gstListaValidar"); if (!box) return;
+        var gs = grupos(listas.validar);
+        if (!gs.length) { box.innerHTML = vazio("Nenhuma nota esperando validação. 🎉"); return; }
+        box.innerHTML = gs.map(function (g, i) {
+          var lote = ehLote(g);
+          return '<button type="button" class="gst-cartao' + (lote ? " lote" : "") + '" data-i="' + i + '">' +
+            '<div class="linha1"><span class="gst-leg ' + (lote ? "gst-leg-lote" : "gst-leg-avulsa") + '">' + (lote ? "LOTE · " + g.length + " NOTAS" : "AVULSA") + '</span>' +
+            '<span class="quem">' + esc(nomeDe(g[0].enviadoPor)) + '</span><span class="quando">' + esc(dataHora(g[0].enviadoEm)) + '</span></div>' +
+            '<div class="resumo">' + esc(unicos(g, "empresa").join(", ")) + '</div>' +
+            '<div class="gst-chips">' + (g[0].origem === "QIVE" ? ["Qive · sem PDF", "Backoffice"] : []).concat(unicos(g, "tipo", NOME_TIPO)).concat(g[0].origem === "QIVE" ? [] : unicos(g, "custo", NOME_CUSTO)).map(function (t) { return '<span class="gst-chip">' + esc(t) + '</span>'; }).join("") +
+            '<span class="gst-chip">venc. ' + esc(unicos(g, "vencimento").map(dataBR).sort().slice(0, 2).join(", ")) + '</span></div></button>';
+        }).join("");
+        box.querySelectorAll(".gst-cartao").forEach(function (b) { b.addEventListener("click", function () { abrirModal("validar", gs[+b.dataset.i]); }); });
+      }
+      function linhaMail(g, i, fila) {
+        var lote = ehLote(g), n0 = g[0];
+        var naoLida = fila === "validadas" && !lidas()[n0.lote];
+        var assunto = (lote ? "Lote com " + g.length + " notas" : "Nota " + (NOME_TIPO[n0.tipo] || n0.tipo)) + " · " + unicos(g, "empresa").join(", ");
+        var previa = (fila === "lancadas" || n0.origem === "QIVE")
+          ? (n0.origem === "QIVE" ? "Qive · setor " + (n0.setorNome || n0.setor) + " · " : "") + g.map(function (n) { return (n.numero ? "nº " + n.numero + " " : "") + (n.fornecedor || ""); }).join(" · ")
+          : "Custo: " + unicos(g, "custo", NOME_CUSTO).join(", ") + " · Vencimento: " + unicos(g, "vencimento").map(dataBR).join(", ") + " · validada por " + nomeDe(n0.validadoPor);
+        var quando = fila === "lancadas" ? n0.lancadoEm : n0.validadoEm;
+        return '<div class="gst-mail' + (lote ? " lote" : "") + (naoLida ? " nao-lida" : "") + '" data-i="' + i + '" role="button" tabindex="0">' +
+          '<span class="ponto"></span><span class="remet">' + esc(nomeDe(n0.enviadoPor)) + '</span>' +
+          '<div class="meio"><div class="assunto"><span class="gst-leg ' + (lote ? "gst-leg-lote" : "gst-leg-avulsa") + '">' + (lote ? "LOTE" : "AVULSA") + '</span> ' + esc(assunto) + '</div>' +
+          '<div class="previa">' + esc(previa) + '</div></div><span class="data">' + esc(dataHora(quando)) + '</span></div>';
+      }
+      function renderCaixa(fila) {
+        var box = el(fila === "validadas" ? "gstListaValidadas" : "gstListaLancadas"); if (!box) return;
+        var notas = listas[fila];
+        if (fila === "lancadas") {
+          var q = String((el("gstBuscaLancadas") || {}).value || "").trim().toUpperCase();
+          if (q) notas = notas.filter(function (n) { return [n.empresa, n.fornecedor, n.numero, n.tipo, n.custo, n.enviadoPor].join(" ").toUpperCase().indexOf(q) !== -1; });
+        }
+        var gs = grupos(notas);
+        if (!gs.length) { box.innerHTML = vazio(fila === "validadas" ? "Nenhuma nota validada esperando lançamento." : "Nenhuma nota lançada ainda."); return; }
+        box.innerHTML = gs.map(function (g, i) { return linhaMail(g, i, fila); }).join("");
+        box.querySelectorAll(".gst-mail").forEach(function (r) {
+          var abrir = function () { var g = gs[+r.dataset.i]; if (fila === "validadas") { marcarLida(g[0].lote); r.classList.remove("nao-lida"); } abrirModal(fila, g); };
+          r.addEventListener("click", abrir);
+          r.addEventListener("keydown", function (ev) { if (ev.key === "Enter") abrir(); });
+        });
+      }
+      function render(fila) {
+        if (fila === "minhas") renderMinhas();
+        else if (fila === "validar") renderValidar();
+        else renderCaixa(fila);
+      }
+      async function carregar(fila) {
+        var alvo = { minhas: "gstMinhas", validar: "gstListaValidar", validadas: "gstListaValidadas", lancadas: "gstListaLancadas" }[fila];
+        if (alvo && el(alvo) && !listas[fila].length) el(alvo).innerHTML = vazio("Carregando…");
+        try {
+          var j = await api({ action: "gestao_listar", fila: fila });
+          listas[fila] = j.notas || [];
+          render(fila);
+          atualizarContagem();
+        } catch (e) { if (alvo && el(alvo)) el(alvo).innerHTML = vazio("Não consegui carregar: " + esc(e.message)); }
+      }
+      window.gestCarregar = carregar;
+
+      // -------------------- janela de detalhes --------------------
+      var modalAtual = null;
+      function itemHtmlQive(n, fila) {
+        var linhas = [["Empresa", n.empresa], ["Origem", "Qive x Viman (sem PDF)"], ["Setor", n.setorNome || n.setor], ["Nº", n.numero || "—"],
+          ["Fornecedor", n.fornecedor || "—"], ["CNPJ", n.cnpjFornecedor || "—"], ["Emissão", n.dataEmissao || "—"], ["Valor", moeda(n.valor)], ["Tipo", n.tipo || "—"]];
+        if (n.chave && n.chave.length === 44) linhas.push(["Chave", n.chave]);
+        if (n.obs) linhas.push(["Observação", n.obs]);
+        linhas.push(["Enviada por", nomeDe(n.enviadoPor) + " · " + dataHora(n.enviadoEm)]);
+        if (n.validadoPor) linhas.push(["Validada por", nomeDe(n.validadoPor) + " · " + dataHora(n.validadoEm)]);
+        if (n.lancadoPor) linhas.push(["Lançada por", nomeDe(n.lancadoPor) + " · " + dataHora(n.lancadoEm)]);
+        return '<div class="item" data-id="' + esc(n.id) + '"><div class="flex items-center gap-2"><b class="text-sm text-slate-800 flex-1">' + esc(n.empresa) + ' · nº ' + esc(n.numero || "—") + '</b>' +
+          '<span class="gst-leg gst-leg-qive">QIVE</span>' + (n.erro && fila === "validadas" ? '<span class="gst-status" style="background:#fee2e2;color:#991b1b">erro na última tentativa</span>' : "") + '</div>' +
+          '<dl>' + linhas.map(function (l) { return '<dt>' + esc(l[0]) + '</dt><dd>' + esc(l[1]) + '</dd>'; }).join("") + '</dl></div>';
+      }
+      function itemHtml(n, fila) {
+        if (n.origem === "QIVE") return itemHtmlQive(n, fila);
+        var linhas = [["Empresa", n.empresa], ["Tipo", NOME_TIPO[n.tipo] || n.tipo], ["Custo", NOME_CUSTO[n.custo] || n.custo], ["Vencimento", dataBR(n.vencimento)]];
+        if (n.obs) linhas.push(["Observação", n.obs]);
+        linhas.push(["Arquivo", n.arquivoNome]);
+        linhas.push(["Enviada por", nomeDe(n.enviadoPor) + " · " + dataHora(n.enviadoEm)]);
+        if (n.validadoPor) linhas.push(["Validada por", nomeDe(n.validadoPor) + " · " + dataHora(n.validadoEm)]);
+        if (fila === "lancadas") {
+          linhas.push(["Nº", n.numero || "—"], ["Fornecedor", n.fornecedor || "—"], ["Emissão", n.dataEmissao || "—"], ["Valor", moeda(n.valor)],
+            ["Lançada por", nomeDe(n.lancadoPor) + " · " + dataHora(n.lancadoEm)]);
+        }
+        var links = fila === "lancadas" && n.urlFinal
+          ? '<div class="mt-2 flex gap-3 text-xs font-bold"><a class="text-[#2F6BFF] hover:underline" target="_blank" rel="noopener" href="' + esc(n.urlFinal) + '">Abrir no Drive ↗</a>' +
+            (n.pastaFinal ? '<a class="text-[#2F6BFF] hover:underline" target="_blank" rel="noopener" href="' + esc(n.pastaFinal) + '">Pasta ↗</a>' : "") + '</div>' : "";
+        return '<div class="item" data-id="' + esc(n.id) + '"><div class="flex items-center gap-2"><b class="text-sm text-slate-800 flex-1">' + esc(n.empresa) + ' · ' + esc(NOME_TIPO[n.tipo] || n.tipo) + '</b>' +
+          (n.erro && fila === "validadas" ? '<span class="gst-status" style="background:#fee2e2;color:#991b1b">erro na última tentativa</span>' : "") + '</div>' +
+          '<dl>' + linhas.map(function (l) { return '<dt>' + esc(l[0]) + '</dt><dd>' + esc(l[1]) + '</dd>'; }).join("") + '</dl>' + links + '</div>';
+      }
+      async function mostrarPdf(n) {
+        var visor = el("gstModalVisor");
+        el("gstModalLista").querySelectorAll(".item").forEach(function (it) { it.classList.toggle("sel", it.dataset.id === n.id); });
+        if (n.origem === "QIVE" || n.temArquivo === false) {
+          visor.innerHTML = '<div class="aviso" style="max-width:520px;text-align:center;line-height:1.6"><b>Nota da Conferência Qive x Viman</b><br>Ela não tem PDF: os dados ao lado vieram da planilha do Qive.<br>' +
+            esc(n.fornecedor || "") + (n.numero ? " · nº " + esc(n.numero) : "") + " · " + esc(moeda(n.valor)) + '</div>';
+          return;
+        }
+        if (!cachePdf[n.id]) {
+          visor.innerHTML = '<div class="aviso">Carregando o PDF…</div>';
+          try {
+            var j = await api({ action: "gestao_pdf", id: n.id }, 120);
+            var bin = atob(j.base64), bytes = new Uint8Array(bin.length);
+            for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+            cachePdf[n.id] = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+          } catch (e) { visor.innerHTML = '<div class="aviso">Não consegui abrir o PDF: ' + esc(e.message) + '</div>'; return; }
+        }
+        if (!modalAtual || !modalAtual.g.some(function (x) { return x.id === n.id; })) return;
+        visor.innerHTML = '<iframe title="PDF da nota" src="' + cachePdf[n.id] + '"></iframe>';
+      }
+      function abrirModal(fila, g) {
+        modalAtual = { fila: fila, g: g };
+        var lote = ehLote(g);
+        el("gstModalTitulo").textContent = (lote ? "Lote com " + g.length + " notas" : "Nota avulsa") + " · enviada por " + nomeDe(g[0].enviadoPor);
+        el("gstModalSub").textContent = unicos(g, "empresa").join(", ") + " · " + dataHora(g[0].enviadoEm);
+        el("gstModalLista").innerHTML = g.map(function (n) { return itemHtml(n, fila); }).join("");
+        el("gstModalLista").querySelectorAll(".item").forEach(function (it) {
+          it.addEventListener("click", function () { var n = g.filter(function (x) { return x.id === it.dataset.id; })[0]; if (n) mostrarPdf(n); });
+        });
+        var acao = el("gstModalAcao"), info = el("gstModalInfo");
+        acao.disabled = false;
+        if (fila === "validar") {
+          acao.classList.remove("hidden");
+          acao.textContent = lote ? "✔ Validar as " + g.length + " notas" : "✔ Validar nota";
+          info.textContent = "Ao validar, as notas vão para o Fiscal (aba Notas Validadas).";
+        } else if (fila === "validadas") {
+          acao.classList.remove("hidden");
+          acao.textContent = "✔ Feito";
+          info.textContent = g.some(function (n) { return n.origem === "QIVE"; })
+            ? "Ao clicar em Feito, as notas do Qive são gravadas no banco de entradas (as que têm PDF também vão para o Drive)."
+            : "Ao clicar em Feito, o robô salva os PDFs no Drive com o nome padrão e grava as notas no banco.";
+        } else {
+          acao.classList.add("hidden");
+          info.textContent = fila === "lancadas" ? "Lançadas no banco de entradas e salvas no Drive." : "";
+        }
+        acao.onclick = function () { executarAcao(fila, g); };
+        el("gstModal").classList.add("aberto");
+        document.body.style.overflow = "hidden";
+        mostrarPdf(g[0]);
+      }
+      window.gestFecharModal = function () {
+        el("gstModal").classList.remove("aberto");
+        document.body.style.overflow = "";
+        modalAtual = null;
+      };
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && el("gstModal").classList.contains("aberto")) window.gestFecharModal(); });
+      async function executarAcao(fila, g) {
+        var acao = el("gstModalAcao"), info = el("gstModalInfo");
+        var ids = g.map(function (n) { return n.id; });
+        acao.disabled = true;
+        try {
+          if (fila === "validar") {
+            info.textContent = "Validando…";
+            var j = await api({ action: "gestao_validar", ids: JSON.stringify(ids) });
+            toast(j.validadas > 1 ? j.validadas + " notas validadas e enviadas ao Fiscal." : "Nota validada e enviada ao Fiscal.");
+            window.gestFecharModal(); carregar("validar");
+          } else if (fila === "validadas") {
+            info.textContent = "O robô está lendo os PDFs, salvando no Drive e gravando no banco… (pode levar alguns segundos por nota)";
+            var r = await api({ action: "gestao_lancar", ids: JSON.stringify(ids) }, 330);
+            var res = r.resultados || [];
+            var okN = res.filter(function (x) { return x.ok; }).length, falhas = res.filter(function (x) { return !x.ok; });
+            if (falhas.length) {
+              toast("Lancei " + okN + " de " + res.length + ". " + falhas.map(function (x) { return x.error; }).join(" | "), true);
+              info.textContent = "Algumas notas não foram lançadas. Clique em Feito de novo para tentar só as que faltaram.";
+              acao.disabled = false;
+            } else {
+              var soQive = g.every(function (n) { return n.origem === "QIVE"; });
+              toast(okN > 1 ? okN + " notas lançadas no banco" + (soQive ? "." : " e no Drive.") : "Nota lançada no banco" + (soQive ? "." : " e no Drive."));
+              window.gestFecharModal();
+            }
+            carregar("validadas"); carregar("lancadas");
+          }
+        } catch (e) {
+          // o servidor pode ter terminado mesmo sem responder a tempo: confere as listas
+          toast("Não consegui concluir: " + e.message, true);
+          info.textContent = "Confira a lista: se a nota sumir daqui, ela já foi lançada.";
+          acao.disabled = false;
+          carregar(fila); if (fila === "validadas") carregar("lancadas");
+        }
+      }
+
+      // -------------------- abas e setores --------------------
+      var SECOES_FISCAL = { validadas: "abaGestValidadas", lancadas: "abaGestLancadas", qive: "abaQiveViman" };
+      var BOTOES_FISCAL = { validadas: "tabBtnNotasValidadas", lancadas: "tabBtnNotasLancadas", qive: "tabBtnQiveViman" };
+      var CLS_ATIVO = "py-3 text-sm font-bold border-b-[3px] border-[#0DADF2] text-white transition cursor-pointer";
+      var CLS_INATIVO = "py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer";
+      function esconderAbasFiscal() {
+        Object.keys(SECOES_FISCAL).forEach(function (k) {
+          var s = el(SECOES_FISCAL[k]); if (s) s.classList.add("hidden");
+          var b = el(BOTOES_FISCAL[k]); if (b) b.className = CLS_INATIVO;
+        });
+      }
+      window.gestAbrirAbaFiscal = function (qual) {
+        if (typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo !== "fiscal" && typeof selecionarSetor === "function") selecionarSetor("fiscal");
+        ["abaNotas", "abaConferencia", "abaVerificadas", "abaRelatorios", "abaLivrosDrive"].forEach(function (id) { var x = el(id); if (x) x.classList.add("hidden"); });
+        ["tabBtnNotas", "tabBtnConferencia", "tabBtnVerificadas", "tabBtnRelatorios", "tabBtnLivrosDrive"].forEach(function (id) { var b = el(id); if (b) b.className = CLS_INATIVO; });
+        esconderAbasFiscal();
+        el(SECOES_FISCAL[qual]).classList.remove("hidden");
+        el(BOTOES_FISCAL[qual]).className = CLS_ATIVO;
+        if (qual === "qive") abrirQive(); else carregar(qual);
+      };
+      window.gestMostrarAba = function (qual) {
+        if (qual === "envio") { el("abaGestEnvio").classList.remove("hidden"); instalarFormulario(); carregar("minhas"); }
+        if (qual === "validar") { el("abaGestValidar").classList.remove("hidden"); carregar("validar"); }
+      };
+      window.gestAoAbrirSetor = function (setor) {
+        if (setor === "diretoria") { var ms = meusSetores(); if (ms.length) window.gestAbrirSetor(gss.setor || ms[0].id); }
+        if (setor === "gestao") carregar("validar");
+      };
+      // outras abas do Fiscal escondem as abas novas
+      var trocarOrig = window.trocarAba;
+      if (typeof trocarOrig === "function") window.trocarAba = function () { esconderAbasFiscal(); return trocarOrig.apply(this, arguments); };
+      var livrosOrig = window.abrirAbaLivrosDrive;
+      if (typeof livrosOrig === "function") window.abrirAbaLivrosDrive = function () { esconderAbasFiscal(); return livrosOrig.apply(this, arguments); };
+      var buscaL = el("gstBuscaLancadas");
+      if (buscaL) buscaL.addEventListener("input", function () { renderCaixa("lancadas"); });
+
+
+      // ===================== CONFERÊNCIA QIVE x VIMAN (Fiscal) =====================
+      var SETORES_DIR = (window.GST_SETORES_DIRETORIA || []);
+      var SETORES_QIVE = SETORES_DIR.concat([{ id: "BACKOFFICE", nome: "Backoffice (direto p/ Gestão)" }]);
+      var NOME_SETOR = {}; SETORES_QIVE.forEach(function (s) { NOME_SETOR[s.id] = s.id === "BACKOFFICE" ? "Backoffice" : s.nome; });
+      var CNPJ_EMPRESA = {
+        "42168779000107": "ALPINE", "08049999000175": "MEDIC", "32550505000116": "SALVADOR", "43615156000190": "NEOSURGICAL",
+        "14141981000100": "NEUROPHARMA", "10492279000121": "DMF", "05445388000158": "DNA", "18755438000145": "ORTHOPRIME",
+        "18755438000226": "ORTHOPRIME FILIAL", "34565565000138": "SURGILOG", "43347548000115": "AVANT", "42313325000174": "MEDFACTOR",
+        "31047312000184": "RENOVA"
+      };
+      var qv = { qive: null, vs: null, arqQive: "", arqVs: "", linhas: [], enviadas: {}, ver: "faltando", marcadas: {}, setor: {}, obs: {}, empresa: {} };
+
+      function semAcento(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+      function soDig(s) { return String(s == null ? "" : s).replace(/\D/g, ""); }
+      function numSemZeros(s) { return soDig(s).replace(/^0+(?=\d)/, ""); }
+      function valorNum(v) {
+        if (typeof v === "number") return v;
+        var s = String(v == null ? "" : v).replace(/[^\d.,-]/g, "");
+        if (s.indexOf(",") !== -1) s = s.replace(/\./g, "").replace(",", ".");
+        return Number(s) || 0;
+      }
+      function dataDe(v) {
+        if (typeof v === "number" && v > 20000 && v < 80000) {   // número de série do Excel
+          var d = new Date(Math.round((v - 25569) * 86400000));
+          return ("0" + d.getUTCDate()).slice(-2) + "/" + ("0" + (d.getUTCMonth() + 1)).slice(-2) + "/" + d.getUTCFullYear();
+        }
+        var s = String(v == null ? "" : v).trim(), m;
+        if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return ("0" + m[1]).slice(-2) + "/" + ("0" + m[2]).slice(-2) + "/" + (m[3].length === 2 ? "20" + m[3] : m[3]);
+        if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[3] + "/" + m[2] + "/" + m[1];
+        return s.slice(0, 10);
+      }
+      function chaveDe(n) {   // a mesma regra do servidor (_gestChaveQive)
+        if (n.chave && n.chave.length === 44) return n.chave;
+        return n.cnpj && n.numero ? n.cnpj + "|" + n.numero : "";
+      }
+      function fmtCnpj(c) { c = soDig(c); return c.length === 14 ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : c; }
+
+      // acha as colunas pelo nome do cabeçalho (o Qive e o VS mudam a ordem às vezes)
+      var REGRAS = {
+        chave: function (h) { return /chave/.test(h) && !/nfse|verificacao|codigo de verif/.test(h); },
+        numero: function (h) { return (/^(n|no|n\.|nº|n°|num|numero|nro|numero (da )?(nota|nf|nfe|nfs-?e|documento|doc)|n\.? ?(da )?(nota|nf|nfe|documento)|nota|nota fiscal|documento|doc)$/.test(h.replace(/[º°]/g, "")) || (/numero/.test(h) && !/serie|chave|protocolo|lote|rps|pedido|fatura|cfop|item/.test(h))); },
+        cnpjEmit: function (h) { return /(cnpj|cpf)/.test(h) && /(emit|fornec|prestador|remet|parceiro)/.test(h); },
+        cnpjDest: function (h) { return /(cnpj|cpf)/.test(h) && /(dest|tomador|empresa)/.test(h); },
+        cnpj: function (h) { return /(cnpj|cpf)/.test(h); },
+        nomeEmit: function (h) { return /(razao|nome|emitente|fornecedor|prestador|parceiro)/.test(h) && /(emit|fornec|prestador|parceiro)/.test(h) && !/(cnpj|cpf|uf|municipio|cidade|ie|inscri)/.test(h); },
+        nomeDest: function (h) { return /(razao|nome)/.test(h) && /(dest|tomador)/.test(h); },
+        data: function (h) { return /emiss/.test(h) && !/hora$/.test(h) || /^data$/.test(h) || /data (da )?nota/.test(h); },
+        valor: function (h) { return /valor/.test(h) && /(total|nota|nf|liquido|documento)/.test(h) && !/(icms|ipi|pis|cofins|iss|desconto|frete|seguro|base|imposto|retid)/.test(h); },
+        valorAlt: function (h) { return /^valor/.test(h) && !/(icms|ipi|pis|cofins|iss|desconto|frete|seguro|base|imposto|retid)/.test(h); },
+        tipo: function (h) { return /^(modelo|tipo|tipo de documento|tipo documento|especie|tipo da nota|tipo nota|documento fiscal)$/.test(h); },
+        situacao: function (h) { return /(situacao|status)/.test(h); }
+      };
+      function mapearColunas(cab) {
+        var hs = cab.map(semAcento), col = {};
+        Object.keys(REGRAS).forEach(function (k) {
+          for (var i = 0; i < hs.length; i++) { if (hs[i] && REGRAS[k](hs[i])) { col[k] = i; break; } }
+        });
+        if (col.cnpjEmit === undefined && col.cnpj !== undefined && col.cnpj !== col.cnpjDest) col.cnpjEmit = col.cnpj;
+        if (col.valor === undefined) col.valor = col.valorAlt;
+        return col;
+      }
+      function lerTabela(file) {
+        return new Promise(function (ok, erro) {
+          var r = new FileReader();
+          r.onerror = function () { erro(new Error("Não consegui ler " + file.name)); };
+          r.onload = function () {
+            try {
+              if (!window.XLSX) throw new Error("A biblioteca de planilhas não carregou. Recarregue a página.");
+              var wb = /\.csv$/i.test(file.name)
+                ? window.XLSX.read(new TextDecoder("utf-8").decode(new Uint8Array(r.result)), { type: "string", raw: true })
+                : window.XLSX.read(new Uint8Array(r.result), { type: "array", cellDates: false });
+              var melhor = null;
+              wb.SheetNames.forEach(function (nm) {
+                var rows = window.XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: "" });
+                for (var i = 0; i < Math.min(rows.length, 25); i++) {
+                  var col = mapearColunas(rows[i] || []);
+                  var pts = (col.chave !== undefined ? 3 : 0) + (col.numero !== undefined ? 2 : 0) + (col.cnpjEmit !== undefined ? 2 : 0) + (col.valor !== undefined ? 1 : 0) + (col.data !== undefined ? 1 : 0);
+                  if (!melhor || pts > melhor.pts) melhor = { pts: pts, col: col, cab: rows[i], dados: rows.slice(i + 1), aba: nm };
+                }
+              });
+              if (!melhor || melhor.pts < 3) throw new Error("Não achei as colunas de nota (chave de acesso, número, CNPJ) em " + file.name + ".");
+              ok(melhor);
+            } catch (e) { erro(e); }
+          };
+          r.readAsArrayBuffer(file);
+        });
+      }
+      function celula(row, i) { return i === undefined ? "" : row[i]; }
+      function notasDaTabela(t) {
+        var c = t.col, lista = [];
+        t.dados.forEach(function (row) {
+          if (!row || !row.some(function (x) { return String(x).trim() !== ""; })) return;
+          var chave = soDig(celula(row, c.chave));
+          if (chave.length !== 44) {   // procura a chave em qualquer célula da linha
+            chave = "";
+            for (var k = 0; k < row.length; k++) { var dg = String(row[k]).replace(/\s/g, ""); if (/^\d{44}$/.test(dg)) { chave = dg; break; } }
+          }
+          var cnpj = soDig(celula(row, c.cnpjEmit));
+          if (!cnpj && chave) cnpj = chave.slice(6, 20);
+          var numero = numSemZeros(celula(row, c.numero));
+          if (!numero && chave) numero = numSemZeros(chave.slice(25, 34));
+          var dest = soDig(celula(row, c.cnpjDest));
+          var tipo = String(celula(row, c.tipo) || "").trim();
+          if (!tipo && chave) tipo = { "55": "NF-e", "57": "CT-e", "65": "NFC-e", "67": "CT-e OS" }[chave.slice(20, 22)] || "";
+          lista.push({
+            chave: chave, cnpj: cnpj, numero: numero, dest: dest,
+            empresa: CNPJ_EMPRESA[dest] || "",
+            fornecedor: String(celula(row, c.nomeEmit) || "").trim(),
+            dataEmissao: dataDe(celula(row, c.data)),
+            valor: valorNum(celula(row, c.valor)),
+            tipo: tipo,
+            situacao: String(celula(row, c.situacao) || "").trim()
+          });
+        });
+        return lista;
+      }
+
+      function prepararDrop(idDrop, idInput, quem) {
+        var dz = el(idDrop), inp = el(idInput);
+        if (!dz || dz.dataset.pronto) return;
+        dz.dataset.pronto = "1";
+        dz.addEventListener("click", function (ev) { if (ev.target !== inp) inp.click(); });
+        dz.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); inp.click(); } });
+        inp.addEventListener("change", function () { if (inp.files[0]) carregarArquivo(quem, inp.files[0]); inp.value = ""; });
+        ["dragover", "dragenter"].forEach(function (t) { dz.addEventListener(t, function (ev) { ev.preventDefault(); dz.classList.add("arrastando"); }); });
+        ["dragleave", "drop"].forEach(function (t) { dz.addEventListener(t, function () { dz.classList.remove("arrastando"); }); });
+        dz.addEventListener("drop", function (ev) { ev.preventDefault(); var f = ev.dataTransfer.files[0]; if (f) carregarArquivo(quem, f); });
+      }
+      async function carregarArquivo(quem, f) {
+        var alvo = el(quem === "qive" ? "qvArqQive" : "qvArqVs");
+        alvo.textContent = "Lendo " + f.name + "…";
+        try {
+          var t = await lerTabela(f);
+          qv[quem] = t; qv[quem === "qive" ? "arqQive" : "arqVs"] = f.name;
+          alvo.textContent = "📄 " + f.name + " · " + t.dados.length + " linhas (aba " + t.aba + ")";
+          el(quem === "qive" ? "qvDropQive" : "qvDropVs").classList.add("ok");
+          comparar();
+        } catch (e) {
+          qv[quem] = null;
+          alvo.textContent = "Clique ou arraste o arquivo aqui";
+          el(quem === "qive" ? "qvDropQive" : "qvDropVs").classList.remove("ok");
+          toast(e.message, true);
+        }
+      }
+      async function atualizarEnviadas() {
+        try { var j = await api({ action: "gestao_qive_status" }, 90); qv.enviadas = j.enviadas || {}; } catch (e) { toast("Não consegui ver as notas já enviadas: " + e.message, true); }
+      }
+      async function comparar() {
+        var av = [];
+        if (!qv.qive) { el("qvResultado").classList.add("hidden"); el("qvResumo").innerHTML = ""; el("qvAvisos").innerHTML = ""; return; }
+        var qiveN = notasDaTabela(qv.qive);
+        var c = qv.qive.col;
+        if (c.chave === undefined) av.push("Não achei a coluna da chave de acesso no Qive: a comparação usa CNPJ do emitente + número.");
+        if (c.cnpjDest === undefined) av.push("Não achei o CNPJ do destinatário no Qive: escolha a empresa nas notas que aparecerem sem empresa.");
+        var noVs = { chave: {}, cnpjNum: {}, numValor: {} }, vsTemCnpj = false;
+        if (qv.vs) {
+          notasDaTabela(qv.vs).forEach(function (n) {
+            if (n.chave) noVs.chave[n.chave] = 1;
+            if (n.cnpj && n.numero) { noVs.cnpjNum[n.cnpj + "|" + n.numero] = 1; vsTemCnpj = true; }
+            if (n.numero) noVs.numValor[n.numero + "|" + n.valor.toFixed(2)] = 1;
+          });
+        } else av.push("Sem a planilha do VS Analytics, todas as notas do Qive aparecem como faltando no Viman.");
+        await atualizarEnviadas();
+        var ignoradas = { saida: 0, cancel: 0 };
+        qv.linhas = [];
+        qiveN.forEach(function (n) {
+          if (/cancel|denegad|inutiliz/i.test(n.situacao)) { ignoradas.cancel++; return; }
+          if (!n.empresa && CNPJ_EMPRESA[n.cnpj] && !n.dest) { ignoradas.saida++; return; }   // emitida por nós: saída
+          n.k = chaveDe(n);
+          n.noViman = !!qv.vs && (!!(n.chave && noVs.chave[n.chave]) || !!noVs.cnpjNum[n.cnpj + "|" + n.numero] ||
+            (!vsTemCnpj && !!noVs.numValor[n.numero + "|" + n.valor.toFixed(2)]));
+          qv.linhas.push(n);
+        });
+        if (ignoradas.cancel) av.push(ignoradas.cancel + " nota(s) cancelada(s)/denegada(s) no Qive foram deixadas de fora.");
+        if (ignoradas.saida) av.push(ignoradas.saida + " nota(s) emitidas pelas nossas empresas (saídas) foram deixadas de fora.");
+        el("qvAvisos").innerHTML = av.map(function (a) { return '<div class="qv-aviso">' + esc(a) + '</div>'; }).join("");
+        var emps = []; qv.linhas.forEach(function (n) { if (n.empresa && emps.indexOf(n.empresa) === -1) emps.push(n.empresa); });
+        emps.sort();
+        var fe = el("qvFiltroEmpresa"), atual = fe.value;
+        fe.innerHTML = '<option value="">Todas as empresas</option>' + emps.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join("") + '<option value="__SEM__">Sem empresa</option>';
+        fe.value = emps.indexOf(atual) !== -1 || atual === "__SEM__" ? atual : "";
+        el("qvResultado").classList.remove("hidden");
+        renderQive();
+      }
+      function situacaoDe(n) {
+        var e = n.k && qv.enviadas[n.k];
+        if (e) return { cls: "env", txt: "Enviada · " + (e.setorNome || e.setor) + (e.status === "LANCADA" ? " · lançada" : e.status === "VALIDADA" ? " · validada" : "") };
+        if (n.noViman) return { cls: "ok", txt: "No Viman" };
+        return { cls: "falta", txt: "Falta no Viman" };
+      }
+      function filtradas() {
+        var fe = el("qvFiltroEmpresa").value, q = semAcento(el("qvBusca").value);
+        return qv.linhas.filter(function (n) {
+          var env = !!(n.k && qv.enviadas[n.k]);
+          if (qv.ver === "faltando" && (n.noViman || env)) return false;
+          if (qv.ver === "enviadas" && !env) return false;
+          var emp = qv.empresa[n.k] || n.empresa;
+          if (fe === "__SEM__" ? !!emp : (fe && emp !== fe)) return false;
+          if (q && semAcento([n.fornecedor, n.cnpj, fmtCnpj(n.cnpj), n.numero, n.chave, emp].join(" ")).indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+      function renderQive() {
+        var tot = qv.linhas.length, noV = 0, env = 0, falta = 0;
+        qv.linhas.forEach(function (n) { var e = !!(n.k && qv.enviadas[n.k]); if (e) env++; else if (n.noViman) noV++; else falta++; });
+        el("qvResumo").innerHTML =
+          '<span class="qv-pill">' + tot + ' no Qive</span>' +
+          (qv.vs ? '<span class="qv-pill ok">' + noV + ' já no Viman</span>' : "") +
+          '<span class="qv-pill falta">' + falta + ' faltando no Viman</span>' +
+          '<span class="qv-pill env">' + env + ' já enviadas aos gestores</span>';
+        document.querySelectorAll(".qv-ver").forEach(function (b) { b.classList.toggle("ativo", b.dataset.ver === qv.ver); });
+        var lista = filtradas();
+        var corpo = el("qvCorpo");
+        if (!lista.length) { corpo.innerHTML = '<tr><td colspan="11">' + vazio(qv.ver === "faltando" ? "Nenhuma nota faltando no Viman. 🎉" : "Nada para mostrar.") + '</td></tr>'; atualizarBotaoEnviar(); return; }
+        var optsSetor = '<option value="">Escolha…</option>' + SETORES_QIVE.map(function (s) { return '<option value="' + s.id + '">' + esc(s.nome) + '</option>'; }).join("");
+        var optsEmp = '<option value="">Escolha…</option>' + EMPRESAS.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join("");
+        corpo.innerHTML = lista.slice(0, 1500).map(function (n) {
+          var st = situacaoDe(n), env = st.cls === "env", k = esc(n.k);
+          var emp = qv.empresa[n.k] || n.empresa;
+          return '<tr data-k="' + k + '" class="' + (qv.marcadas[n.k] ? "sel" : "") + '">' +
+            '<td>' + (env || !n.k ? "" : '<input type="checkbox" class="qv-marca"' + (qv.marcadas[n.k] ? " checked" : "") + ' />') + '</td>' +
+            '<td>' + (n.empresa || env ? esc(emp) : '<select class="qv-emp">' + optsEmp.replace('<option>' + esc(emp) + '</option>', '<option selected>' + esc(emp) + '</option>') + '</select>') + '</td>' +
+            '<td class="nw">' + esc(n.dataEmissao) + '</td><td class="nw">' + esc(n.numero) + '</td>' +
+            '<td class="forn" title="' + esc(n.chave) + '">' + esc(n.fornecedor || "—") + '</td><td class="nw">' + esc(fmtCnpj(n.cnpj)) + '</td>' +
+            '<td class="dir nw">' + esc(moeda(n.valor)) + '</td><td class="nw">' + esc(n.tipo) + '</td>' +
+            '<td>' + (env ? esc((qv.enviadas[n.k] || {}).setorNome || "") : '<select class="qv-setor">' + optsSetor.replace('value="' + (qv.setor[n.k] || "#") + '"', 'value="' + (qv.setor[n.k] || "#") + '" selected') + '</select>') + '</td>' +
+            '<td>' + (env ? "" : '<input type="text" class="qv-obs" maxlength="300" placeholder="opcional" value="' + esc(qv.obs[n.k] || "") + '" />') + '</td>' +
+            '<td><span class="qv-st ' + st.cls + '">' + esc(st.txt) + '</span></td></tr>';
+        }).join("") + (lista.length > 1500 ? '<tr><td colspan="11" class="qv-mais">Mostrando 1500 de ' + lista.length + '. Use o filtro de empresa ou a busca.</td></tr>' : "");
+        corpo.querySelectorAll("tr[data-k]").forEach(function (tr) {
+          var k = tr.dataset.k;
+          var cb = tr.querySelector(".qv-marca"); if (cb) cb.addEventListener("change", function () { if (cb.checked) qv.marcadas[k] = 1; else delete qv.marcadas[k]; tr.classList.toggle("sel", cb.checked); atualizarBotaoEnviar(); });
+          var ss = tr.querySelector(".qv-setor"); if (ss) ss.addEventListener("change", function () { qv.setor[k] = ss.value; ss.classList.remove("faltando"); if (ss.value && cb && !cb.checked) { cb.checked = true; qv.marcadas[k] = 1; tr.classList.add("sel"); } atualizarBotaoEnviar(); });
+          var ob = tr.querySelector(".qv-obs"); if (ob) ob.addEventListener("input", function () { qv.obs[k] = ob.value; });
+          var se = tr.querySelector(".qv-emp"); if (se) se.addEventListener("change", function () { qv.empresa[k] = se.value; se.classList.remove("faltando"); });
+        });
+        el("qvTodas").checked = lista.length > 0 && lista.every(function (n) { return !n.k || qv.enviadas[n.k] || qv.marcadas[n.k]; });
+        atualizarBotaoEnviar();
+      }
+      function atualizarBotaoEnviar() {
+        var n = Object.keys(qv.marcadas).length;
+        el("qvEnviar").textContent = n ? "Enviar " + n + (n > 1 ? " notas" : " nota") + " para os gestores" : "Enviar para os gestores";
+      }
+      async function enviarQive() {
+        var ks = Object.keys(qv.marcadas);
+        if (!ks.length) { toast("Marque as notas que quer enviar.", true); return; }
+        var porK = {}; qv.linhas.forEach(function (n) { if (n.k) porK[n.k] = n; });
+        var faltaSetor = ks.filter(function (k) { return !qv.setor[k]; });
+        var faltaEmp = ks.filter(function (k) { return porK[k] && !(qv.empresa[k] || porK[k].empresa); });
+        if (faltaSetor.length || faltaEmp.length) {
+          document.querySelectorAll("#qvCorpo tr[data-k]").forEach(function (tr) {
+            var k = tr.dataset.k;
+            if (faltaSetor.indexOf(k) !== -1) { var s = tr.querySelector(".qv-setor"); if (s) s.classList.add("faltando"); }
+            if (faltaEmp.indexOf(k) !== -1) { var e = tr.querySelector(".qv-emp"); if (e) e.classList.add("faltando"); }
+          });
+          toast((faltaSetor.length ? faltaSetor.length + " nota(s) sem setor" : "") + (faltaSetor.length && faltaEmp.length ? " e " : "") + (faltaEmp.length ? faltaEmp.length + " sem empresa" : "") + " (marcadas em vermelho).", true);
+          return;
+        }
+        var notas = ks.map(function (k) {
+          var n = porK[k] || {};
+          return { chave: n.chave, cnpj: n.cnpj, numero: n.numero, fornecedor: n.fornecedor, dataEmissao: n.dataEmissao, valor: n.valor,
+            tipo: n.tipo, empresa: qv.empresa[k] || n.empresa, setor: qv.setor[k], obs: qv.obs[k] || "" };
+        });
+        var btn = el("qvEnviar"); btn.disabled = true;
+        var ok = 0, erros = [];
+        try {
+          for (var i = 0; i < notas.length; i += 150) {
+            btn.textContent = "Enviando " + Math.min(i + 150, notas.length) + " de " + notas.length + "…";
+            var j = await _chamarAcessos({ action: "gestao_qive_enviar", notas: JSON.stringify(notas.slice(i, i + 150)) }, true, 180);
+            if (j && j.authError) throw new Error("Sua sessão expirou. Entre de novo com o código de 6 dígitos.");
+            (j && j.resultados || []).forEach(function (r) { if (r.ok || r.repetida) { ok += r.ok ? 1 : 0; delete qv.marcadas[r.chave]; } if (!r.ok) erros.push(r.error); });
+            if (j && j.ok === false && !(j.resultados || []).length) erros.push(j.error || "Erro no servidor.");
+          }
+        } catch (e) { erros.push(e.message); }
+        btn.disabled = false;
+        if (erros.length) toast("Enviei " + ok + " de " + notas.length + ". " + erros.slice(0, 4).join(" | "), true);
+        else toast(ok > 1 ? ok + " notas enviadas para os gestores." : "Nota enviada para o gestor.");
+        await atualizarEnviadas();
+        renderQive();
+      }
+      function instalarQive() {
+        if (el("qvDropQive").dataset.pronto) return;
+        prepararDrop("qvDropQive", "qvInputQive", "qive");
+        prepararDrop("qvDropVs", "qvInputVs", "vs");
+        el("qvSetorLote").innerHTML = '<option value="">Escolha…</option>' + SETORES_QIVE.map(function (s) { return '<option value="' + s.id + '">' + esc(s.nome) + '</option>'; }).join("");
+        el("qvSetorLote").addEventListener("change", function () {
+          var v = el("qvSetorLote").value; if (!v) return;
+          var ks = Object.keys(qv.marcadas);
+          if (!ks.length) { toast("Marque as notas primeiro.", true); el("qvSetorLote").value = ""; return; }
+          ks.forEach(function (k) { qv.setor[k] = v; });
+          el("qvSetorLote").value = "";
+          renderQive();
+        });
+        el("qvEnviar").addEventListener("click", enviarQive);
+        el("qvFiltroEmpresa").addEventListener("change", renderQive);
+        el("qvBusca").addEventListener("input", renderQive);
+        document.querySelectorAll(".qv-ver").forEach(function (b) { b.addEventListener("click", function () { qv.ver = b.dataset.ver; renderQive(); }); });
+        el("qvTodas").addEventListener("change", function () {
+          var on = el("qvTodas").checked;
+          filtradas().forEach(function (n) { if (!n.k || qv.enviadas[n.k]) return; if (on) qv.marcadas[n.k] = 1; else delete qv.marcadas[n.k]; });
+          renderQive();
+        });
+      }
+      function abrirQive() {
+        instalarQive();
+        if (qv.qive) { atualizarEnviadas().then(renderQive); }
+      }
+
+      // ===================== DIRETORIA: ABA DE CADA SETOR =====================
+      var gss = { setor: "", notas: [], feitas: [], marcadas: {} };
+      function emailEu() { try { return String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase(); } catch (e) { return ""; } }
+      function meusSetores() {
+        var em = emailEu();
+        return SETORES_DIR.filter(function (s) { return em === "controladoria@medic.com.br" || s.emails.indexOf(em) !== -1; });
+      }
+      window.gestMeusSetoresDiretoria = meusSetores;
+      function renderSetor() {
+        var q = semAcento((el("gssBusca") || {}).value || "");
+        var lista = gss.notas.filter(function (n) { return !q || semAcento([n.empresa, n.fornecedor, n.numero, n.cnpjFornecedor, n.obs].join(" ")).indexOf(q) !== -1; });
+        var corpo = el("gssCorpo");
+        corpo.innerHTML = lista.length ? lista.map(function (n) {
+          return '<tr data-id="' + esc(n.id) + '" class="' + (gss.marcadas[n.id] ? "sel" : "") + '"><td><input type="checkbox" class="gss-marca"' + (gss.marcadas[n.id] ? " checked" : "") + ' /></td>' +
+            '<td class="nw"><b>' + esc(n.empresa) + '</b></td><td class="nw">' + esc(n.dataEmissao) + '</td><td class="nw">' + esc(n.numero) + '</td>' +
+            '<td class="forn" title="' + esc(n.chave) + '">' + esc(n.fornecedor || "—") + '</td><td class="nw">' + esc(fmtCnpj(n.cnpjFornecedor)) + '</td>' +
+            '<td class="dir nw">' + esc(moeda(n.valor)) + '</td><td>' + esc(n.obs || "") + '</td>' +
+            '<td class="nw">' + esc(nomeDe(n.enviadoPor)) + '<div class="text-[11px] text-slate-500">' + esc(dataHora(n.enviadoEm)) + '</div></td></tr>';
+        }).join("") : '<tr><td colspan="9">' + vazio("Nenhuma nota esperando validação neste setor. 🎉") + '</td></tr>';
+        corpo.querySelectorAll("tr[data-id]").forEach(function (tr) {
+          var cb = tr.querySelector(".gss-marca");
+          cb.addEventListener("change", function () { if (cb.checked) gss.marcadas[tr.dataset.id] = 1; else delete gss.marcadas[tr.dataset.id]; tr.classList.toggle("sel", cb.checked); botaoValidarSetor(); });
+        });
+        el("gssTodas").checked = lista.length > 0 && lista.every(function (n) { return gss.marcadas[n.id]; });
+        var rot = { VALIDADA: "Validada · com o Fiscal", LANCADA: "Lançada pelo Fiscal" };
+        el("gssFeitas").innerHTML = gss.feitas.length ? gss.feitas.slice(0, 80).map(function (n) {
+          return '<div class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 px-4 py-2.5 bg-white">' +
+            '<b class="text-sm text-slate-800">' + esc(n.empresa) + '</b><span class="text-xs text-slate-600">nº ' + esc(n.numero) + ' · ' + esc(n.fornecedor) + ' · ' + esc(moeda(n.valor)) + '</span>' +
+            '<span class="flex-1"></span><span class="text-xs text-slate-500">' + esc(nomeDe(n.validadoPor)) + ' · ' + esc(dataHora(n.validadoEm)) + '</span>' +
+            '<span class="gst-status gst-st-' + esc(n.status) + '">' + esc(rot[n.status] || n.status) + '</span></div>';
+        }).join("") : vazio("Nenhuma nota validada ainda.");
+        botaoValidarSetor();
+      }
+      function botaoValidarSetor() {
+        var n = Object.keys(gss.marcadas).length;
+        el("gssValidar").textContent = n ? "✔ Validar " + n + (n > 1 ? " notas" : " nota") : "✔ Validar marcadas";
+      }
+      async function carregarSetor() {
+        if (!gss.setor) return;
+        if (!gss.notas.length) el("gssCorpo").innerHTML = '<tr><td colspan="9">' + vazio("Carregando…") + '</td></tr>';
+        try {
+          var j = await api({ action: "gestao_listar", fila: "setor", setor: gss.setor });
+          if (j.setor !== gss.setor) return;
+          gss.notas = j.notas || []; gss.feitas = j.feitas || [];
+          var ids = {}; gss.notas.forEach(function (n) { ids[n.id] = 1; });
+          Object.keys(gss.marcadas).forEach(function (id) { if (!ids[id]) delete gss.marcadas[id]; });
+          renderSetor();
+          atualizarContagem();
+        } catch (e) { el("gssCorpo").innerHTML = '<tr><td colspan="9">' + vazio("Não consegui carregar: " + esc(e.message)) + '</td></tr>'; }
+      }
+      window.gestCarregarSetor = carregarSetor;
+      function instalarSetor() {
+        if (el("gssValidar").dataset.pronto) return;
+        el("gssValidar").dataset.pronto = "1";
+        el("gssBusca").addEventListener("input", renderSetor);
+        el("gssTodas").addEventListener("change", function () {
+          var on = el("gssTodas").checked;
+          gss.notas.forEach(function (n) { if (on) gss.marcadas[n.id] = 1; else delete gss.marcadas[n.id]; });
+          renderSetor();
+        });
+        el("gssValidar").addEventListener("click", async function () {
+          var ids = Object.keys(gss.marcadas);
+          if (!ids.length) { toast("Marque as notas que quer validar.", true); return; }
+          var b = el("gssValidar"); b.disabled = true; b.textContent = "Validando…";
+          try {
+            var j = await api({ action: "gestao_setor_validar", setor: gss.setor, ids: JSON.stringify(ids) });
+            toast(j.validadas > 1 ? j.validadas + " notas validadas e enviadas ao Fiscal." : "Nota validada e enviada ao Fiscal.");
+            gss.marcadas = {};
+          } catch (e) { toast("Não consegui validar: " + e.message, true); }
+          b.disabled = false;
+          carregarSetor();
+        });
+      }
+      window.gestAbrirSetor = function (k) {
+        var meus = meusSetores();
+        if (!meus.length) return;
+        if (!meus.some(function (s) { return s.id === k; })) k = meus[0].id;
+        if (typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo !== "diretoria" && typeof selecionarSetor === "function") { selecionarSetor("diretoria"); }
+        instalarSetor();
+        ["abaGestEnvio"].forEach(function (id) { var x = el(id); if (x) x.classList.add("hidden"); });
+        el("abaGestSetor").classList.remove("hidden");
+        SETORES_DIR.forEach(function (s) { var b = el("tabBtnSetor_" + s.id); if (b) b.className = (s.id === k ? CLS_ATIVO : CLS_INATIVO) + (b.dataset.oculto ? " hidden" : ""); });
+        var nm = (SETORES_DIR.filter(function (s) { return s.id === k; })[0] || {}).nome || k;
+        el("gssTitulo").textContent = "Notas do setor " + nm;
+        var tit = el("tituloSetorHeader"); if (tit) tit.textContent = "Setor Diretoria • " + nm;
+        if (gss.setor !== k) { gss = { setor: k, notas: [], feitas: [], marcadas: {} }; }
+        renderSetor();
+        carregarSetor();
+      };
+
+      // -------------------- contadores na barra lateral (como e-mail não lido) --------------------
+      var contagem = { validar: 0, validadas: 0, setores: {} };
+      async function atualizarContagem() {
+        var p = papel();
+        if (p === "GESTOR" && !meusSetores().length) return;
+        try {
+          if (typeof obterTokenSessaoValido === "function" && !obterTokenSessaoValido()) return;
+          var j = await api({ action: "gestao_contagem" }, 60);
+          contagem.validar = j.validar || 0; contagem.validadas = j.validadas || 0;
+          contagem.setores = {}; (j.setores || []).forEach(function (s) { contagem.setores[s.id] = s.pendentes || 0; });
+          aplicarBadges();
+        } catch (e) {}
+      }
+      function aplicarBadges() {
+        var pares = [["tabBtnNotasValidar", contagem.validar], ["tabBtnNotasValidadas", contagem.validadas]];
+        SETORES_DIR.forEach(function (s) { pares.push(["tabBtnSetor_" + s.id, contagem.setores[s.id] || 0]); });
+        pares.forEach(function (par) {
+          document.querySelectorAll('#tfSidebar .tf-sb-item[data-k="' + par[0] + '"]').forEach(function (it) {
+            var b = it.querySelector(".tf-badge");
+            if (!par[1]) { if (b) b.remove(); return; }
+            if (!b) { b = document.createElement("span"); b.className = "tf-badge"; it.appendChild(b); }
+            if (b.textContent !== String(par[1])) b.textContent = par[1];
+          });
+        });
+      }
+      setInterval(aplicarBadges, 1500);
+      setInterval(function () { if (!document.hidden) atualizarContagem(); }, 90000);
+      setTimeout(atualizarContagem, 4000);
+    })();
+  </script>
 </body>
 </html>
