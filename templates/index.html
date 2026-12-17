@@ -22374,6 +22374,16 @@ async function descGravar() {
         "18755438000226": "ORTHOPRIME FILIAL", "34565565000138": "SURGILOG", "43347548000115": "AVANT", "42313325000174": "MEDFACTOR",
         "31047312000184": "RENOVA"
       };
+      // CNPJ exato; se não achar, pela raiz (filiais: SURGILOG 0004-80 etc.)
+      function empresaDoCnpj(c) {
+        c = soDig(c);
+        if (!c) return "";
+        if (CNPJ_EMPRESA[c]) return CNPJ_EMPRESA[c];
+        if (c.length !== 14) return "";
+        var raiz = c.slice(0, 8), achou = "";
+        Object.keys(CNPJ_EMPRESA).forEach(function (k) { if (k.slice(0, 8) === raiz && (!achou || k.slice(8, 12) === "0001")) achou = CNPJ_EMPRESA[k]; });
+        return achou;
+      }
       var qv = { qive: null, vs: null, arqQive: "", arqVs: "", linhas: [], enviadas: {}, ver: "faltando", marcadas: {}, setor: {}, obs: {}, empresa: {} };
 
       function semAcento(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
@@ -22387,7 +22397,7 @@ async function descGravar() {
       }
       function dataDe(v) {
         if (typeof v === "number" && v > 20000 && v < 80000) {   // número de série do Excel
-          var d = new Date(Math.round((v - 25569) * 86400000));
+          var d = new Date(Math.round((Math.floor(v) - 25569) * 86400000));
           return ("0" + d.getUTCDate()).slice(-2) + "/" + ("0" + (d.getUTCMonth() + 1)).slice(-2) + "/" + d.getUTCFullYear();
         }
         var s = String(v == null ? "" : v).trim(), m;
@@ -22413,17 +22423,34 @@ async function descGravar() {
         data: function (h) { return /emiss/.test(h) && !/hora$/.test(h) || /^data$/.test(h) || /data (da )?nota/.test(h); },
         valor: function (h) { return /valor/.test(h) && /(total|nota|nf|liquido|documento)/.test(h) && !/(icms|ipi|pis|cofins|iss|desconto|frete|seguro|base|imposto|retid)/.test(h); },
         valorAlt: function (h) { return /^valor/.test(h) && !/(icms|ipi|pis|cofins|iss|desconto|frete|seguro|base|imposto|retid)/.test(h); },
-        tipo: function (h) { return /^(modelo|tipo|tipo de documento|tipo documento|especie|tipo da nota|tipo nota|documento fiscal)$/.test(h); },
+        tipo: function (h) { return /^(modelo|modelo do documento|tipo de documento|tipo documento|especie|tipo da nota|tipo nota|documento fiscal)$/.test(h); },
         situacao: function (h) { return /(situacao|status)/.test(h); }
       };
       function mapearColunas(cab) {
-        var hs = cab.map(semAcento), col = {};
+        // "Nota fiscal (Agrupar)" → "nota fiscal"
+        var hs = cab.map(function (h) { return semAcento(h).replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim(); }), col = {};
         Object.keys(REGRAS).forEach(function (k) {
           for (var i = 0; i < hs.length; i++) { if (hs[i] && REGRAS[k](hs[i])) { col[k] = i; break; } }
         });
         if (col.cnpjEmit === undefined && col.cnpj !== undefined && col.cnpj !== col.cnpjDest) col.cnpjEmit = col.cnpj;
         if (col.valor === undefined) col.valor = col.valorAlt;
         return col;
+      }
+      // algumas planilhas (Qive, VS Analytics) vêm com o tamanho gravado errado (ex.: só A1):
+      // recalcula o intervalo pelas células que existem de verdade
+      function arrumarIntervalo(sh) {
+        try {
+          var U = window.XLSX && window.XLSX.utils;
+          if (!sh || !U || !U.decode_cell || !U.encode_range) return;
+          var ini = { r: Infinity, c: Infinity }, fim = { r: -1, c: -1 };
+          Object.keys(sh).forEach(function (k) {
+            if (k.charAt(0) === "!") return;
+            var a = U.decode_cell(k);
+            if (a.r < ini.r) ini.r = a.r; if (a.c < ini.c) ini.c = a.c;
+            if (a.r > fim.r) fim.r = a.r; if (a.c > fim.c) fim.c = a.c;
+          });
+          if (fim.r >= 0) sh["!ref"] = U.encode_range({ s: { r: 0, c: 0 }, e: fim });
+        } catch (e) {}
       }
       function lerTabela(file) {
         return new Promise(function (ok, erro) {
@@ -22437,6 +22464,7 @@ async function descGravar() {
                 : window.XLSX.read(new Uint8Array(r.result), { type: "array", cellDates: false });
               var melhor = null;
               wb.SheetNames.forEach(function (nm) {
+                arrumarIntervalo(wb.Sheets[nm]);
                 var rows = window.XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: "" });
                 for (var i = 0; i < Math.min(rows.length, 25); i++) {
                   var col = mapearColunas(rows[i] || []);
@@ -22470,7 +22498,7 @@ async function descGravar() {
           if (!tipo && chave) tipo = { "55": "NF-e", "57": "CT-e", "65": "NFC-e", "67": "CT-e OS" }[chave.slice(20, 22)] || "";
           lista.push({
             chave: chave, cnpj: cnpj, numero: numero, dest: dest,
-            empresa: CNPJ_EMPRESA[dest] || "",
+            empresa: empresaDoCnpj(dest),
             fornecedor: String(celula(row, c.nomeEmit) || "").trim(),
             dataEmissao: dataDe(celula(row, c.data)),
             valor: valorNum(celula(row, c.valor)),
@@ -22531,7 +22559,7 @@ async function descGravar() {
         qv.linhas = [];
         qiveN.forEach(function (n) {
           if (/cancel|denegad|inutiliz/i.test(n.situacao)) { ignoradas.cancel++; return; }
-          if (!n.empresa && CNPJ_EMPRESA[n.cnpj] && !n.dest) { ignoradas.saida++; return; }   // emitida por nós: saída
+          if (!n.empresa && empresaDoCnpj(n.cnpj) && !n.dest) { ignoradas.saida++; return; }   // emitida por nós: saída
           n.k = chaveDe(n);
           n.noViman = !!qv.vs && (!!(n.chave && noVs.chave[n.chave]) || !!noVs.cnpjNum[n.cnpj + "|" + n.numero] ||
             (!vsTemCnpj && !!noVs.numValor[n.numero + "|" + n.valor.toFixed(2)]));
