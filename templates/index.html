@@ -14068,6 +14068,12 @@ function renderizarBadgeStatusConferencia(r) {
     function identificarAreaECargoUsuario(email) {
       var e = String(email || "").trim().toLowerCase();
       if (!e) return { areaBase: "fiscal", cargoLabel: "SEM ACESSO", podeFiscal: false, podeContabil: false };
+      // quem o SERVIDOR reconhece como Controladoria (lista de Acessos) vê todos os setores,
+      // mesmo que no login tenha escolhido outra área
+      try {
+        var euLogado = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+        if (e === euLogado && typeof estado !== "undefined" && estado.ehControladoria === true) return _montarObjetoPermissoes("CONTROLADORIA");
+      } catch (errCtrl) {}
       var salva = obterAreaSalvaEmail(e);
       if (salva) return _montarObjetoPermissoes(salva);
       if (e.indexOf("controladoria") !== -1) {
