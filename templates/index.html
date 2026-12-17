@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Segurança: só carrega scripts/dados dos endereços conhecidos e não manda o endereço do site para terceiros -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://*.googleusercontent.com https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self' https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://*.googleusercontent.com https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self' blob: https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <script>
     // Segurança: o site não pode ser aberto dentro de outro site (proteção contra "clickjacking")
@@ -762,6 +762,20 @@
     .tf-sb-item.ativo{ background:linear-gradient(90deg, rgba(61,197,255,.18), rgba(61,197,255,.04)); color:#fff; border-color:rgba(61,197,255,.4); font-weight:600; }
     .tf-sb-item.ativo .ic{ background:#18b2f3; color:#fff; box-shadow:0 0 12px rgba(61,197,255,.5); }
     .tf-sb-item.ativo::before{ content:""; position:absolute; left:-10px; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0; background:#3dc5ff; }
+    .tf-sb-grupo{ margin:4px 0 6px; }
+    .tf-sb-grupo-cab{ width:100%; display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:11px; cursor:pointer; text-align:left;
+      background:transparent; border:1px solid transparent; color:#c9d6f5; font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; transition:background .15s, border-color .15s; }
+    .tf-sb-grupo-cab:hover{ background:rgba(111,151,238,.08); border-color:rgba(111,151,238,.2); }
+    .tf-sb-grupo-cab .ic{ width:28px; height:28px; border-radius:9px; display:flex; align-items:center; justify-content:center; background:rgba(111,151,238,.14); color:#8fc0ff; flex-shrink:0; }
+    .tf-sb-grupo-cab .ic svg{ width:16px; height:16px; }
+    .tf-sb-grupo-cab .tit{ flex:1; }
+    .tf-sb-grupo-cab .chev{ font-size:12px; color:#7f95c8; transition:transform .2s; }
+    .tf-sb-grupo.fechado .chev{ transform:rotate(-90deg); }
+    .tf-sb-grupo.tem-ativo .tf-sb-grupo-cab{ color:#fff; }
+    .tf-sb-grupo-itens{ margin:2px 0 0 25px; padding-left:9px; border-left:1px solid rgba(90,150,255,.28); overflow:hidden; max-height:400px; transition:max-height .25s ease, opacity .2s; }
+    .tf-sb-grupo.fechado .tf-sb-grupo-itens{ max-height:0; opacity:0; }
+    .tf-sb-grupo-itens .tf-sb-item{ padding:8px 10px; font-size:13px; }
+    .tf-sb-grupo-itens .tf-sb-item .ic{ width:24px; height:24px; }
     .tf-sb-sep{ height:1px; margin:10px 12px; background:rgba(111,151,238,.15); }
     .tf-sb-abrir{ display:none; }
     /* as abas antigas (lá em cima) somem: a navegação agora é a barra lateral */
@@ -1387,6 +1401,9 @@
           var oc = b.getAttribute("onclick") || "";
           if (/abrirGavetaArea|trocarTipoNotas/.test(oc)) return;   // menu ☰ e Entradas/Saídas não são módulos
           var tx = (b.textContent || "").replace(/\s+/g, " ").trim();
+          // abas agrupadas em tópicos aparecem pelo nome do tópico
+          if (/^tabBtn(LivrosDrive|Conferencia)$/.test(b.id)) tx = "Livro Fiscal";
+          else if (/^tabBtn(Notas|Verificadas)$/.test(b.id)) tx = "Notas Fiscais";
           if (tx && tx.length > 1 && lista.indexOf(tx) === -1) lista.push(tx);
         });
         return lista;
@@ -1559,6 +1576,7 @@
         teste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>',
         descarte: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
         exec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+        livro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6M9 11h6"/></svg>',
         portal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.2v4.3M12 11.5L6.4 16.2M12 11.5l5.6 4.7"/></svg>'
       };
       var DESC_ABA = {
@@ -1569,6 +1587,7 @@
         tabBtnVimanContabil: ["viman", "Confere os extratos bancários com o Viman, dia a dia e conta a conta, e marca OK, EXEC ou PENDENTE na planilha."],
         tabBtnLancTesteContabil: ["teste", "Monta lançamentos de teste e gera o arquivo CSV no formato que o Viman importa."],
         tabBtnPainelControladoria: ["descarte", "Pedidos de descarte, cruzamento com os relatórios do Viman e gravação nas abas ROE, 971 e 813 da planilha oficial."],
+        tabBtnLivrosDrive: ["livro", "Livros fiscais do Drive por empresa e mês: ver na tela e baixar o PDF."],
         tabBtnPortalCtrl: ["portal", "Mapa de tarefas, dashboard, prazos, cadastros, e-mails, histórico e acessos do Portal da Controladoria."]
       };
       var SOBRE_SETOR = {
@@ -1614,6 +1633,11 @@
           var k = it.getAttribute("data-k");
           it.classList.toggle("ativo", (vista === "inicio" && k === "inicio") || (vista === "exec" && k === "exec") || (vista === "aba" && k === abaAtivaId));
         });
+        sb.querySelectorAll(".tf-sb-grupo").forEach(function (g) {
+          var temAtivo = !!g.querySelector(".tf-sb-item.ativo");
+          g.classList.toggle("tem-ativo", temAtivo);
+          if (temAtivo) g.classList.remove("fechado");
+        });
       }
       function abrirAba(id) {
         var b = document.getElementById(id);
@@ -1629,6 +1653,41 @@
         montarExecucoes();
         var sb = document.getElementById("tfSidebar"); if (sb) sb.classList.remove("aberta");
       };
+
+      // Tópicos da barra lateral (abas agrupadas). Abas fora dos tópicos aparecem depois deles.
+      var GRUPOS_SETOR = {
+        fiscal: [
+          { k: "g_livro", titulo: "Livro Fiscal", ic: "livro", abas: ["tabBtnLivrosDrive", "tabBtnConferencia"] },
+          { k: "g_notas", titulo: "Notas Fiscais", ic: "notas", abas: ["tabBtnNotas", "tabBtnVerificadas"] }
+        ]
+      };
+      var CHAVE_GRUPOS = "tf_grupos_fechados_v1";
+      function gruposFechados() { try { return JSON.parse(localStorage.getItem(CHAVE_GRUPOS) || "{}") || {}; } catch (e) { return {}; } }
+      window.tfAlternarGrupo = function (k) {
+        var m = gruposFechados(); m[k] = !m[k];
+        try { localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(m)); } catch (e) {}
+        var g = document.querySelector('#tfSidebar .tf-sb-grupo[data-g="' + k + '"]');
+        if (g) g.classList.toggle("fechado", !!m[k]);
+      };
+      function itemNav(a) {
+        var ic = IC[(DESC_ABA[a.id] || [])[0]] || IC.notas;
+        return '<button type="button" class="tf-sb-item" data-k="' + esc(a.id) + '" onclick="tfAbrirAba(\'' + esc(a.id) + '\')"><span class="ic">' + ic + '</span>' + esc(a.nome) + '</button>';
+      }
+      function navAgrupada(setor, abas) {
+        var grupos = GRUPOS_SETOR[setor] || [];
+        var porId = {}; abas.forEach(function (a) { porId[a.id] = a; });
+        var usados = {}, fech = gruposFechados(), html = "";
+        grupos.forEach(function (g) {
+          var itens = g.abas.filter(function (id) { return porId[id]; });
+          if (!itens.length) return;
+          itens.forEach(function (id) { usados[id] = 1; });
+          html += '<div class="tf-sb-grupo' + (fech[g.k] ? " fechado" : "") + '" data-g="' + g.k + '">' +
+            '<button type="button" class="tf-sb-grupo-cab" onclick="tfAlternarGrupo(\'' + g.k + '\')"><span class="ic">' + (IC[g.ic] || IC.notas) + '</span><span class="tit">' + esc(g.titulo) + '</span><span class="chev">▾</span></button>' +
+            '<div class="tf-sb-grupo-itens">' + itens.map(function (id) { return itemNav(porId[id]); }).join("") + '</div></div>';
+        });
+        abas.forEach(function (a) { if (!usados[a.id]) html += itemNav(a); });
+        return html;
+      }
 
       function montarSidebar() {
         var sb = document.getElementById("tfSidebar");
@@ -1649,10 +1708,7 @@
           '<div class="tf-sb-rotulo">NAVEGAÇÃO</div>' +
           '<div class="tf-sb-nav">' +
             '<button type="button" class="tf-sb-item" data-k="inicio" onclick="tfIrInicio()"><span class="ic">' + IC.inicio + '</span>Início</button>' +
-            abas.map(function (a) {
-              var ic = IC[(DESC_ABA[a.id] || [])[0]] || IC.notas;
-              return '<button type="button" class="tf-sb-item" data-k="' + esc(a.id) + '" onclick="tfAbrirAba(\'' + esc(a.id) + '\')"><span class="ic">' + ic + '</span>' + esc(a.nome) + '</button>';
-            }).join("") +
+            navAgrupada(setor, abas) +
             '<div class="tf-sb-sep"></div>' +
             '<button type="button" class="tf-sb-item" data-k="exec" onclick="tfAbrirExecucoes()"><span class="ic">' + IC.exec + '</span>Registro de execuções</button>' +
           '</div>';
@@ -1876,8 +1932,11 @@
     /* logo do tema: sem plaquinha branca, com brilho azul */
     .sl-logo-tag{ background:transparent !important; box-shadow:none !important; padding:6px 8px !important; }
     .tf-hub-titulo img, .tf-sb-topo img, html.tema-futuro #telaLoginOtp img{ background:transparent !important; padding:0 !important; box-shadow:none !important; filter:drop-shadow(0 0 12px rgba(61,123,255,.45)) !important; }
-    .tf-hub-titulo img{ height:56px !important; }
-    .tf-sb-topo img{ height:34px !important; }
+    .tf-hub-titulo img{ height:84px !important; }
+    .tf-sb-topo img{ height:56px !important; width:auto !important; max-width:210px; }
+    .tf-sb-topo{ padding-top:14px !important; padding-bottom:10px !important; }
+    header img[alt="Logo"]{ height:58px !important; width:auto !important; }
+    html.tema-futuro #telaLoginOtp img{ height:74px !important; width:auto !important; }
     .tf-halo{ background:radial-gradient(ellipse at center, rgba(61,123,255,.45) 0%, rgba(47,107,255,.22) 42%, rgba(15,30,80,0) 72%) !important; }
   </style>
   <script>
@@ -2186,6 +2245,14 @@
           class="py-3 text-sm font-bold border-b-[3px] border-[#0DADF2] text-white transition cursor-pointer"
         >
           1. Todas as Notas (<span class="sl-rotulo-tipo">Entrada</span>)
+        </button>
+        <button
+          id="tabBtnLivrosDrive"
+          type="button"
+          onclick="abrirAbaLivrosDrive()"
+          class="py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer"
+        >
+          Livros Fiscais
         </button>
         <button
           id="tabBtnConferencia"
@@ -3261,6 +3328,47 @@
     </section>
 
     <!-- SETOR CONTÁBIL: CONFERÊNCIA VIMAN COM PLANILHA -->
+    <!-- ===================== LIVROS FISCAIS DO DRIVE (setor Fiscal) ===================== -->
+    <section id="abaLivrosDrive" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-end gap-4">
+          <div class="min-w-[220px] flex-1">
+            <h2 class="text-lg font-extrabold text-slate-800">Livros Fiscais no Drive</h2>
+            <p class="text-xs text-slate-500 mt-1">Escolha a empresa, o mês e o tipo. O site busca o PDF na pasta FISCAL_empresa › Livros Fiscais, mostra aqui e deixa baixar.</p>
+          </div>
+          <label class="text-xs font-bold text-slate-600">Empresa
+            <select id="lvEmpresa" class="mt-1 block w-48 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"></select>
+          </label>
+          <label class="text-xs font-bold text-slate-600">Ano
+            <select id="lvAno" class="mt-1 block w-24 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"></select>
+          </label>
+          <label class="text-xs font-bold text-slate-600">Tipo
+            <select id="lvTipo" class="mt-1 block w-32 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800">
+              <option value="entrada">Entrada</option><option value="saida">Saída</option>
+            </select>
+          </label>
+        </div>
+        <div class="mt-4">
+          <div class="text-xs font-bold text-slate-600 mb-2">Mês</div>
+          <div id="lvMeses" class="grid grid-cols-6 md:grid-cols-12 gap-2"></div>
+        </div>
+      </div>
+
+      <div id="lvStatus" class="hidden rounded-xl px-4 py-3 text-sm"></div>
+
+      <div id="lvResultado" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
+          <div class="min-w-0 flex-1">
+            <div id="lvNome" class="font-bold text-slate-800 truncate"></div>
+            <div id="lvInfo" class="text-xs text-slate-500 mt-0.5"></div>
+          </div>
+          <div id="lvArquivos" class="flex flex-wrap gap-2"></div>
+          <button type="button" id="lvBaixar" class="px-4 py-2 rounded-lg bg-[#2F6BFF] hover:bg-[#3D7BFF] text-white text-sm font-bold cursor-pointer">⬇ Baixar PDF</button>
+          <a id="lvAbrirDrive" target="_blank" rel="noopener" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-bold">Abrir no Drive ↗</a>
+        </div>
+        <iframe id="lvVisor" title="Livro fiscal" class="w-full block bg-slate-100" style="height:78vh;border:0"></iframe>
+      </div>
+    </section>
     <section id="abaContabilViman" class="hidden space-y-5">
       <!-- Cards de Métricas do Contábil -->
       <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
@@ -21252,6 +21360,150 @@ async function descGravar() {
       display:flex; align-items:center; justify-content:center; font-size:11px; box-shadow:0 2px 6px rgba(0,0,0,.25); opacity:0; transform:scale(.7); transition:all .18s; }
     .avatar-editavel:hover .avatar-camera, .time-cartao:hover .avatar-camera{ opacity:1; transform:scale(1); }
     #badgeUsuarioLogado .avatar-perfil{ box-shadow:0 0 0 1.5px rgba(255,255,255,.8); }
+  </style>
+  <script>
+    // ===================== LIVROS FISCAIS DO DRIVE =====================
+    // Usa a mesma busca da conferência (ação "livro_fiscal_drive" do robô), só que para ver e baixar o PDF.
+    (function () {
+      var EMPRESAS_LIVRO = ["ALPINE", "AVANT", "DMF", "DNA", "MEDFACTOR", "MEDIC", "NEOSURGICAL", "NEUROPHARMA", "ORTHOPRIME", "ORTHOPRIME FILIAL", "RENOVA", "SALVADOR", "SURGILOG"];
+      var MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+      var cacheLivros = {};      // empresa|ano|mês|tipo -> resposta
+      var urlAtual = "", nomeAtual = "", buscando = false;
+      function el(id) { return document.getElementById(id); }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+      function status(tipo, html) {
+        var s = el("lvStatus");
+        if (!tipo) { s.classList.add("hidden"); return; }
+        var cls = { info: "bg-blue-50 border border-blue-200 text-blue-800", ok: "bg-emerald-50 border border-emerald-200 text-emerald-800", aviso: "bg-amber-50 border border-amber-200 text-amber-800", erro: "bg-red-50 border border-red-200 text-red-800" };
+        s.className = "rounded-xl px-4 py-3 text-sm " + (cls[tipo] || cls.info);
+        s.innerHTML = html;
+      }
+      function montarFiltros() {
+        var se = el("lvEmpresa"), sa = el("lvAno");
+        if (!se || se.options.length) return;
+        se.innerHTML = EMPRESAS_LIVRO.map(function (e) { return '<option value="' + e + '">' + e + '</option>'; }).join("");
+        var anoAtual = new Date().getFullYear();
+        var anos = []; for (var a = anoAtual + 1; a >= anoAtual - 3; a--) anos.push(a);
+        sa.innerHTML = anos.map(function (a) { return '<option' + (a === anoAtual ? " selected" : "") + '>' + a + '</option>'; }).join("");
+        try { var ult = JSON.parse(localStorage.getItem("lv_ultima_busca_v1") || "{}"); if (ult.empresa) se.value = ult.empresa; if (ult.ano) sa.value = ult.ano; if (ult.tipo) el("lvTipo").value = ult.tipo; } catch (e) {}
+        if (!localStorage.getItem("lv_ultima_busca_v1") && typeof estado !== "undefined" && estado.tipoNotas === "saida") el("lvTipo").value = "saida";
+        var mesPadrao = new Date().getMonth(); // mês anterior (o livro do mês atual normalmente ainda não existe)
+        el("lvMeses").innerHTML = MESES.map(function (m, i) {
+          return '<button type="button" data-mes="' + String(i + 1).padStart(2, "0") + '" class="lv-mes px-2 py-2 rounded-lg border border-slate-300 text-sm font-bold text-slate-700 hover:border-[#2F6BFF] hover:text-[#2F6BFF] cursor-pointer' + (i === (mesPadrao + 11) % 12 ? " lv-sugerido" : "") + '">' + m + '</button>';
+        }).join("");
+        el("lvMeses").addEventListener("click", function (ev) {
+          var b = ev.target.closest(".lv-mes"); if (b) buscar(b.getAttribute("data-mes"));
+        });
+        ["lvEmpresa", "lvAno", "lvTipo"].forEach(function (id) { el(id).addEventListener("change", function () { marcarMes(""); }); });
+        el("lvBaixar").addEventListener("click", baixar);
+      }
+      function marcarMes(m) {
+        document.querySelectorAll("#lvMeses .lv-mes").forEach(function (b) {
+          var on = b.getAttribute("data-mes") === m;
+          b.style.background = on ? "#2F6BFF" : ""; b.style.color = on ? "#ffffff" : ""; b.style.borderColor = on ? "#2F6BFF" : "";
+          b.style.boxShadow = on ? "0 0 14px rgba(47,107,255,.45)" : "";
+        });
+      }
+      function bytesDe(base64) {
+        var bin = atob(base64), bytes = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        return bytes;
+      }
+      function mostrarArquivo(nome, base64, driveUrl, info) {
+        if (urlAtual) { try { URL.revokeObjectURL(urlAtual); } catch (e) {} }
+        urlAtual = URL.createObjectURL(new Blob([bytesDe(base64)], { type: "application/pdf" }));
+        nomeAtual = nome;
+        el("lvNome").textContent = nome;
+        el("lvInfo").textContent = info || "";
+        el("lvAbrirDrive").href = driveUrl || "#";
+        el("lvAbrirDrive").classList.toggle("hidden", !driveUrl);
+        el("lvVisor").src = urlAtual;
+        el("lvResultado").classList.remove("hidden");
+      }
+      function baixar() {
+        if (!urlAtual) return;
+        var a = document.createElement("a");
+        a.href = urlAtual; a.download = nomeAtual || "livro-fiscal.pdf";
+        document.body.appendChild(a); a.click(); a.remove();
+      }
+      function exibir(json, emp, mes, ano, tipo) {
+        var arquivos = [{ rot: emp, nome: json.nome, base64: json.base64, url: json.url, atualizado: json.atualizado }];
+        (json.extras || []).forEach(function (x) { if (x && x.base64) arquivos.push({ rot: "Filial F" + x.filial, nome: x.nome, base64: x.base64, url: x.url, atualizado: x.atualizado }); });
+        var infoDe = function (a) {
+          var d = a.atualizado ? new Date(a.atualizado) : null;
+          return "Livro de " + (tipo === "saida" ? "saída" : "entrada") + " • " + emp + " • " + mes + "/" + ano + (d ? " • atualizado no Drive em " + d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
+        };
+        var box = el("lvArquivos");
+        box.innerHTML = arquivos.length > 1 ? arquivos.map(function (a, i) {
+          return '<button type="button" data-i="' + i + '" class="lv-arq px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ' + (i === 0 ? "bg-[#0B1530] text-white border-[#0B1530]" : "border-slate-300 text-slate-700 hover:bg-slate-50") + '">' + esc(a.rot) + '</button>';
+        }).join("") : "";
+        box.onclick = function (ev) {
+          var b = ev.target.closest(".lv-arq"); if (!b) return;
+          var a = arquivos[+b.getAttribute("data-i")];
+          box.querySelectorAll(".lv-arq").forEach(function (x) { var on = x === b; x.className = "lv-arq px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer " + (on ? "bg-[#0B1530] text-white border-[#0B1530]" : "border-slate-300 text-slate-700 hover:bg-slate-50"); });
+          mostrarArquivo(a.nome, a.base64, a.url, infoDe(a));
+        };
+        mostrarArquivo(arquivos[0].nome, arquivos[0].base64, arquivos[0].url, infoDe(arquivos[0]));
+        var avisos = [];
+        if ((json.outros || []).length) avisos.push("Havia " + json.outros.length + " outro(s) PDF desse mês na pasta; mostrei o mais recente.");
+        if ((json.faltandoFiliais || []).length) avisos.push("Não achei: " + esc(json.faltandoFiliais.join(" • ")));
+        status(avisos.length ? "aviso" : "ok", avisos.length ? avisos.join("<br>") : "Livro encontrado: <b>" + esc(json.nome) + "</b>");
+      }
+      async function buscar(mes) {
+        if (buscando) return;
+        var emp = el("lvEmpresa").value, ano = el("lvAno").value, tipo = el("lvTipo").value;
+        marcarMes(mes);
+        try { localStorage.setItem("lv_ultima_busca_v1", JSON.stringify({ empresa: emp, ano: ano, tipo: tipo })); } catch (e) {}
+        var chave = [emp, ano, mes, tipo].join("|");
+        if (cacheLivros[chave]) { exibir(cacheLivros[chave], emp, mes, ano, tipo); return; }
+        buscando = true;
+        el("lvResultado").classList.add("hidden");
+        status("info", "Buscando no Drive o livro de " + (tipo === "saida" ? "saída" : "entrada") + " de <b>" + esc(emp) + " " + mes + "/" + ano + "</b>…");
+        var json;
+        try {
+          json = await _chamarAcessos({ action: "livro_fiscal_drive", empresa: emp, ano: ano, mes: mes, tipo: tipo }, true);
+        } catch (e) { json = { ok: false, error: e.message }; }
+        buscando = false;
+        if (json && json.authError) { status("erro", "Sua sessão expirou. Entre de novo com o código de 6 dígitos."); return; }
+        if (!json || !json.ok || !json.base64) {
+          var pasta = json && json.pastaUrl ? ' <a class="underline font-bold" target="_blank" rel="noopener" href="' + esc(json.pastaUrl) + '">Abrir a pasta Livros Fiscais ↗</a>' : "";
+          status(json && json.naoEncontrado ? "aviso" : "erro", esc((json && json.error) || "Não consegui buscar o livro.") + pasta);
+          return;
+        }
+        cacheLivros[chave] = json;
+        exibir(json, emp, mes, ano, tipo);
+      }
+
+      window.abrirAbaLivrosDrive = function () {
+        if (typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo !== "fiscal" && typeof selecionarSetor === "function") selecionarSetor("fiscal");
+        ["abaNotas", "abaConferencia", "abaVerificadas", "abaRelatorios"].forEach(function (id) { var x = el(id); if (x) x.classList.add("hidden"); });
+        el("abaLivrosDrive").classList.remove("hidden");
+        var ativoCls = "py-3 text-sm font-bold border-b-[3px] border-[#0DADF2] text-white transition cursor-pointer";
+        var inativoCls = "py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer";
+        ["tabBtnNotas", "tabBtnConferencia", "tabBtnVerificadas", "tabBtnRelatorios"].forEach(function (id) { var b = el(id); if (b) b.className = inativoCls; });
+        var bl = el("tabBtnLivrosDrive"); if (bl) bl.className = ativoCls;
+        montarFiltros();
+      };
+      function esconderLivros() { var s = el("abaLivrosDrive"); if (s) s.classList.add("hidden"); }
+      // qualquer outra aba do Fiscal ou troca de setor esconde a aba de livros
+      var trocarOriginal = window.trocarAba;
+      if (typeof trocarOriginal === "function") {
+        window.trocarAba = function () {
+          esconderLivros();
+          var bl = el("tabBtnLivrosDrive");
+          if (bl) bl.className = "py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer";
+          return trocarOriginal.apply(this, arguments);
+        };
+      }
+      var selOriginal = window.selecionarSetor;
+      if (typeof selOriginal === "function") {
+        window.selecionarSetor = function (s) { if (s !== "fiscal") esconderLivros(); return selOriginal.apply(this, arguments); };
+      }
+    })();
+  </script>
+  <style>
+    #lvMeses .lv-sugerido{ box-shadow: inset 0 0 0 2px rgba(47,107,255,.35); }
   </style>
 </body>
 </html>
