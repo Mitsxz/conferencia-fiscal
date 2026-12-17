@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Segurança: só carrega scripts/dados dos endereços conhecidos e não manda o endereço do site para terceiros -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://*.googleusercontent.com https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self' https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://*.googleusercontent.com https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self' https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <script>
     // Segurança: o site não pode ser aberto dentro de outro site (proteção contra "clickjacking")
@@ -766,7 +766,7 @@
     .tf-sb-abrir{ display:none; }
     /* as abas antigas (lá em cima) somem: a navegação agora é a barra lateral */
     html.tf-com-sidebar header nav button[onclick^="trocarAba"], html.tf-com-sidebar header nav button[onclick^="abrirGavetaArea"],
-    html.tf-com-sidebar header #tabBtnPainelControladoria{ display:none !important; }
+    html.tf-com-sidebar header #tabBtnPainelControladoria, html.tf-com-sidebar header #tabBtnPortalCtrl{ display:none !important; }
     html.tf-com-sidebar header nav{ min-height:0; }
     /* telas "Início" e "Registro de execuções" */
     html.tf-vista-inicio main > *:not(#tfInicioSetor):not(.fixed):not(script):not(style),
@@ -1255,7 +1255,8 @@
         viman: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg>',
         teste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>',
         descarte: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
-        exec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+        exec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+        portal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.2v4.3M12 11.5L6.4 16.2M12 11.5l5.6 4.7"/></svg>'
       };
       var DESC_ABA = {
         tabBtnNotas: ["notas", "Todas as notas de entrada e saída que o robô leu, com status, arquivo no Drive e filtros por empresa e mês."],
@@ -1264,7 +1265,8 @@
         tabBtnRelatorios: ["relatorios", "Totais do mês por empresa, entradas e saídas, prontos para apresentar ou salvar em PDF."],
         tabBtnVimanContabil: ["viman", "Confere os extratos bancários com o Viman, dia a dia e conta a conta, e marca OK, EXEC ou PENDENTE na planilha."],
         tabBtnLancTesteContabil: ["teste", "Monta lançamentos de teste e gera o arquivo CSV no formato que o Viman importa."],
-        tabBtnPainelControladoria: ["descarte", "Pedidos de descarte, cruzamento com os relatórios do Viman e gravação nas abas ROE, 971 e 813 da planilha oficial."]
+        tabBtnPainelControladoria: ["descarte", "Pedidos de descarte, cruzamento com os relatórios do Viman e gravação nas abas ROE, 971 e 813 da planilha oficial."],
+        tabBtnPortalCtrl: ["portal", "Mapa de tarefas, dashboard, prazos, cadastros, e-mails, histórico e acessos do Portal da Controladoria."]
       };
       var SOBRE_SETOR = {
         fiscal: { titulo: "FISCAL", frase: "O setor Fiscal cuida para que toda nota de compra e de venda das empresas do grupo esteja registrada, com o arquivo guardado no Drive e batendo com o livro fiscal. Aqui você acompanha as notas que chegam, confere com o livro e fecha o mês com relatórios prontos." },
@@ -1842,6 +1844,13 @@
           class="py-3 text-sm font-bold border-b-[3px] border-[#C2340A] text-white transition cursor-pointer"
         >
           Descarte
+        </button>
+        <button
+          id="tabBtnPortalCtrl"
+          type="button"
+          class="py-3 text-sm font-bold border-b-[3px] border-transparent text-white/70 hover:text-white transition cursor-pointer"
+        >
+          Portal de Atividades
         </button>
       </nav>
     </div>
@@ -3258,6 +3267,2044 @@
         </div>
       </div>
     </section>
+  <!-- ===================== PORTAL DE ATIVIDADES (CONTROLADORIA) ===================== -->
+  <section id="abaPortalCtrl" class="hidden" aria-label="Portal de Atividades da Controladoria">
+    <div id="pcConfig" class="hidden" style="max-width:640px;margin:40px auto;padding:26px 28px;border-radius:18px;background:rgba(5,32,30,.82);border:1px solid rgba(95,220,200,.2);color:#eafaf6">
+      <div style="font-size:11px;letter-spacing:.2em;color:#9fdcd1">PORTAL DE ATIVIDADES</div>
+      <h2 style="font-family:Sora,sans-serif;font-size:22px;font-weight:700;margin:6px 0 10px;color:#fff">Endereço da implantação do Portal</h2>
+      <p style="font-size:14px;line-height:1.6;color:#cdebe5">Cole aqui a URL da implantação nova do Apps Script do Portal (a que termina em <b>/exec</b>, com "Executar como: Eu" e "Qualquer pessoa"). Fica salvo neste navegador.</p>
+      <input id="pcUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;margin-top:12px;padding:11px 13px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid rgba(159,220,209,.3);color:#eafaf6;font-size:13px" />
+      <div id="pcUrlErro" style="display:none;margin-top:8px;font-size:12.5px;color:#ff8a7a">Esse endereço não parece uma implantação do Apps Script (precisa ser script.google.com/macros/s/.../exec).</div>
+      <button type="button" onclick="pcSalvarUrl()" style="margin-top:14px;padding:10px 18px;border-radius:10px;background:linear-gradient(135deg,#04736A,#0aa294);color:#fff;font-weight:700;border:1px solid #0aa294;cursor:pointer">Salvar e abrir o Portal</button>
+    </div>
+    <div id="pcMoldura" class="hidden" style="position:relative">
+      <button type="button" onclick="pcMostrarConfig()" title="Trocar o endereço do Portal" style="position:absolute;right:20px;top:12px;z-index:2;font-size:11px;padding:5px 10px;border-radius:999px;background:rgba(4,28,26,.85);color:#9fdcd1;border:1px solid rgba(159,220,209,.25);cursor:pointer">Endereço do Portal</button>
+      <iframe id="pcFrame" title="Portal de Atividades" style="display:block;width:100%;height:calc(100vh - 110px);min-height:600px;border:0;background:transparent;color-scheme:dark"></iframe>
+    </div>
+  </section>
+  <template id="tplPortalCtrl">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script>
+    // Ponte: o "google.script.run" do Portal passa a chamar o Apps Script pelo site,
+    // com o token do login do site. As funções da tela continuam as mesmas.
+    (function () {
+      var P = window.parent;
+      function token() { try { return P.localStorage.getItem("controle_fiscal_otp_token_v1") || ""; } catch (e) { return ""; } }
+      function erroTela(msg) {
+        var el = document.getElementById("pcErroToast");
+        if (!el) { alert(msg); return; }
+        el.querySelector("span").textContent = msg;
+        el.classList.add("on");
+        clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove("on"); }, 7000);
+      }
+      window.pcErroTela = erroTela;
+      function chamar(fn, args, ok, falha) {
+        var url = (P.pcUrlPortal && P.pcUrlPortal()) || "";
+        var trataErro = function (err) {
+          if (falha) { try { falha(err); } catch (e) { console.error(e); } }
+          else erroTela("Portal: " + (err && err.message ? err.message : err));
+        };
+        if (!url) { trataErro(new Error("Endereço do Portal não configurado.")); return; }
+        fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token: token(), fn: fn, args: args }), redirect: "follow" })
+          .then(function (r) { return r.text(); })
+          .then(function (txt) {
+            var j; try { j = JSON.parse(txt); } catch (e) { throw new Error("Resposta inválida do Portal. Confira o endereço da implantação."); }
+            if (!j.ok) {
+              if (j.authError && P.pcSessaoExpirada) P.pcSessaoExpirada();
+              throw new Error(j.error || "Erro no Portal.");
+            }
+            return j;
+          })
+          .then(function (j) { if (ok) { try { ok(j.result); } catch (e) { console.error("[Portal] erro na tela após " + fn, e); } } }, trataErro);
+      }
+      function novoRunner() {
+        var st = { ok: null, falha: null };
+        var px = new Proxy({}, {
+          get: function (_, p) {
+            if (p === "withSuccessHandler") return function (f) { st.ok = f; return px; };
+            if (p === "withFailureHandler") return function (f) { st.falha = f; return px; };
+            if (p === "withUserObject") return function () { return px; };
+            return function () { chamar(String(p), Array.prototype.slice.call(arguments), st.ok, st.falha); };
+          }
+        });
+        return px;
+      }
+      window.google = { script: {} };
+      Object.defineProperty(window.google.script, "run", { get: novoRunner });
+    })();
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+
+  <style>
+    /* ===== Visual "Controladoria Futuro" (mesmo do site) ===== */
+    [data-bs-theme=dark]{
+      --bs-body-bg:transparent; --bs-body-color:#eafaf6; --bs-secondary-color:#9fdcd1; --bs-emphasis-color:#fff;
+      --bs-border-color:rgba(159,220,209,.18); --bs-primary:#0aa294; --bs-primary-rgb:10,162,148;
+      --bs-link-color:#5fe0cf; --bs-link-color-rgb:95,224,207; --bs-link-hover-color:#ff8a4c; --bs-tertiary-bg:rgba(255,255,255,.04);
+      --bs-font-sans-serif:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+    }
+    html,body{ background:transparent !important; }
+    body{ font-family:"Sora",system-ui,sans-serif; color:#eafaf6; font-size:14px; padding:4px 6px 40px; }
+    ::selection{ background:rgba(255,138,76,.35); }
+    ::-webkit-scrollbar{ width:10px; height:10px; } ::-webkit-scrollbar-thumb{ background:rgba(95,224,207,.25); border-radius:10px; } ::-webkit-scrollbar-track{ background:transparent; }
+
+    .btn-gestor{ display:none !important; }
+    .so-gestor{ display:none !important; }
+    body.is-gestor .so-gestor{ display:block !important; }
+    body.is-gestor .pc-abas .so-gestor{ display:inline-flex !important; }
+    body.is-leitura .linha-sub td:last-child,
+    body.is-leitura button[onclick^="abrirModalNovaSub"],
+    body.is-leitura button[onclick^="abrirModalEditarAtividade"],
+    body.is-leitura .nav-link[onclick*="'cadastros'"],
+    body.is-leitura .nav-link[onclick*="'emails'"],
+    body.is-leitura #btn-editar-mapa{ display:none !important; }
+    body.is-gestor .btn-gestor{ display:inline-block !important; }
+
+    /* Cabeçalho e abas internas */
+    .pc-topo{ position:sticky; top:0; z-index:30; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+      padding:14px 18px; margin:0 0 18px; border-radius:18px; background:rgba(4,28,26,.82); border:1px solid rgba(95,220,200,.18);
+      backdrop-filter:blur(14px); box-shadow:0 10px 30px rgba(0,0,0,.25); }
+    .pc-titulo small{ display:block; font-size:10px; letter-spacing:.22em; color:#9fdcd1; }
+    .pc-titulo b{ font-size:19px; color:#fff; letter-spacing:.02em; margin-right:12px; }
+    .pc-user{ font-size:12px; color:#ffb48a; }
+    .pc-abas{ display:flex; flex-wrap:wrap; gap:6px; }
+    .pc-abas .nav-link{ cursor:pointer; padding:8px 14px; border-radius:999px; font-size:13px; font-weight:600; color:#cdebe5 !important;
+      border:1px solid rgba(159,220,209,.14); background:rgba(255,255,255,.03); transition:background .2s,border-color .2s,color .2s; }
+    .pc-abas .nav-link:hover{ border-color:rgba(255,138,76,.55); color:#fff !important; background:rgba(255,138,76,.08); }
+    .pc-abas .nav-link.active{ color:#fff !important; background:linear-gradient(135deg,#04736A,#0aa294); border-color:#0aa294; box-shadow:0 0 18px rgba(10,162,148,.35); }
+
+    /* Cartões */
+    .card-resumo,.ativ-header-card,.pc-tabela-sub,.kanban-col{
+      background:rgba(5,32,30,.78) !important; border:1px solid rgba(95,220,200,.16) !important; border-radius:16px;
+      box-shadow:0 8px 26px rgba(0,0,0,.22); color:#eafaf6; backdrop-filter:blur(10px); }
+    .modal-content{ background:rgba(5,30,28,.97) !important; border:1px solid rgba(95,220,200,.22) !important; border-radius:18px; color:#eafaf6; box-shadow:0 20px 60px rgba(0,0,0,.55); }
+    .modal-header,.modal-footer{ border-color:rgba(159,220,209,.14) !important; }
+    .modal-backdrop.show{ opacity:.65; }
+    .ativ-header-card{ cursor:pointer; transition:border-color .2s, box-shadow .2s; }
+    .ativ-header-card:hover{ border-color:rgba(255,138,76,.5) !important; box-shadow:0 0 22px rgba(255,138,76,.12); }
+    .card-resumo.bg-primary{ background:linear-gradient(135deg,#04736A,#0aa294) !important; }
+    .card-resumo.bg-secondary{ background:linear-gradient(135deg,#2b4247,#1a2a2e) !important; }
+    .card-resumo.bg-info{ background:linear-gradient(135deg,#0e6f86,#1597b3) !important; }
+    .card-resumo.bg-success{ background:linear-gradient(135deg,#167a43,#22a35c) !important; }
+    .card-resumo.bg-danger{ background:linear-gradient(135deg,#a3271c,#d8402f) !important; }
+    .card-resumo{ border:none !important; }
+    .card-resumo h2{ font-size:34px; font-weight:700; margin:0; }
+    .card-resumo h5{ font-size:12px !important; letter-spacing:.14em; text-transform:uppercase; opacity:.92; }
+    #view-cadastros .card-resumo, #view-emails .card-resumo, #view-config .card-resumo, #view-historico .card-resumo{
+      background:rgba(5,32,30,.78) !important; border:1px solid rgba(95,220,200,.16) !important; }
+
+    .bg-primary{ background:linear-gradient(135deg,#04736A,#0aa294) !important; color:#fff !important; border:none !important; }
+    .bg-secondary{ background:linear-gradient(135deg,#4a5d62,#33454a) !important; color:#fff !important; border:none !important; }
+    .bg-info{ background:linear-gradient(135deg,#0e7490,#0891b2) !important; color:#fff !important; border:none !important; }
+    .bg-success{ background:linear-gradient(135deg,#15803d,#22a35c) !important; color:#fff !important; border:none !important; }
+    .bg-danger{ background:linear-gradient(135deg,#b42318,#dc2626) !important; color:#fff !important; }
+
+    h3,h4,h5{ color:#fff; font-weight:700; letter-spacing:.01em; }
+    h3{ font-size:22px; } h4{ font-size:18px; }
+    .text-primary{ color:#5fe0cf !important; }
+    .text-muted{ color:#9fdcd1 !important; opacity:.9; }
+    .text-dark:not(.badge){ color:#eafaf6 !important; }
+    .text-danger{ color:#ff7b6b !important; }
+    .text-warning{ color:#ffcc66 !important; }
+    hr.border-primary{ border-color:#0aa294 !important; }
+    .border-primary{ border-color:rgba(10,162,148,.7) !important; }
+    .border-info{ border-color:rgba(21,151,179,.8) !important; }
+    a{ color:#5fe0cf; } a:hover{ color:#ff8a4c; }
+
+    /* Tabelas */
+    .table{ --bs-table-bg:transparent; --bs-table-color:#eafaf6; --bs-table-border-color:rgba(159,220,209,.12);
+      --bs-table-hover-bg:rgba(95,224,207,.06); --bs-table-hover-color:#fff; --bs-table-striped-color:#eafaf6; color:#eafaf6; }
+    .table-light,.table-dark{ --bs-table-bg:rgba(255,255,255,.05); --bs-table-color:#9fdcd1; }
+    .table-light th,.table-dark th{ background:rgba(255,255,255,.05) !important; color:#9fdcd1 !important; font-size:11px; letter-spacing:.12em; text-transform:uppercase; font-weight:600; border-bottom:1px solid rgba(159,220,209,.2); }
+    .table-secondary{ --bs-table-bg:rgba(255,255,255,.03); --bs-table-color:rgba(234,250,246,.55); }
+
+    /* Formulários */
+    .form-control,.form-select{ background-color:rgba(0,0,0,.28); border:1px solid rgba(159,220,209,.25); color:#eafaf6; border-radius:10px; }
+    .form-control::placeholder{ color:rgba(234,250,246,.42); }
+    .form-control:focus,.form-select:focus{ background-color:rgba(0,0,0,.35); border-color:#0aa294; box-shadow:0 0 0 .22rem rgba(10,162,148,.25); color:#fff; }
+    .form-select option{ background:#062a27; color:#eafaf6; }
+    .form-label{ color:#cdebe5; }
+    .form-check-input{ background-color:rgba(0,0,0,.3); border-color:rgba(159,220,209,.4); }
+    .form-check-input:checked{ background-color:#0aa294; border-color:#0aa294; }
+
+    /* Botões */
+    .btn{ border-radius:10px; font-weight:600; background-image:none !important; text-shadow:none !important; }
+    .btn-primary{ --bs-btn-color:#fff; --bs-btn-bg:#06857a; --bs-btn-border-color:#0aa294; --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#0aa294;
+      --bs-btn-hover-border-color:#2cc3b3; --bs-btn-active-bg:#04736A; --bs-btn-active-border-color:#0aa294; --bs-btn-disabled-bg:#06857a; --bs-btn-disabled-border-color:#0aa294; }
+    .btn-success{ --bs-btn-bg:#168a49; --bs-btn-border-color:#22a35c; --bs-btn-hover-bg:#22a35c; --bs-btn-hover-border-color:#3cc477; --bs-btn-active-bg:#15803d; }
+    .btn-outline-primary{ --bs-btn-color:#5fe0cf; --bs-btn-border-color:rgba(95,224,207,.55); --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#0aa294;
+      --bs-btn-hover-border-color:#0aa294; --bs-btn-active-bg:#04736A; --bs-btn-active-border-color:#0aa294; --bs-btn-active-color:#fff; }
+    .btn-outline-success{ --bs-btn-color:#5fd99a; --bs-btn-border-color:rgba(95,217,154,.55); --bs-btn-hover-bg:#22a35c; --bs-btn-hover-border-color:#22a35c; --bs-btn-hover-color:#fff; --bs-btn-active-bg:#15803d; --bs-btn-active-color:#fff; }
+    .btn-outline-secondary,.btn-outline-dark{ --bs-btn-color:#cdebe5; --bs-btn-border-color:rgba(205,235,229,.35); --bs-btn-hover-bg:rgba(255,255,255,.1);
+      --bs-btn-hover-border-color:rgba(205,235,229,.6); --bs-btn-hover-color:#fff; --bs-btn-active-bg:rgba(255,255,255,.16); --bs-btn-active-color:#fff; }
+    .btn-outline-danger{ --bs-btn-color:#ff8a7a; --bs-btn-border-color:rgba(255,138,122,.5); --bs-btn-hover-bg:#d8402f; --bs-btn-hover-border-color:#d8402f; --bs-btn-hover-color:#fff; }
+    .btn-secondary{ --bs-btn-bg:rgba(255,255,255,.1); --bs-btn-border-color:rgba(255,255,255,.18); --bs-btn-hover-bg:rgba(255,255,255,.18); }
+
+    /* Progresso, kanban, listas */
+    .progresso-container{ background:rgba(255,255,255,.08); border-radius:10px; height:8px; margin-top:10px; overflow:hidden; }
+    .progresso-bar{ background:linear-gradient(90deg,#04736A,#2cc3b3); transition:width .5s ease-in-out; height:100%; border-radius:10px; }
+    .progresso-bar.success{ background:linear-gradient(90deg,#15803d,#5fd99a); }
+    .task-card{ background:rgba(255,255,255,.04); border:1px solid rgba(159,220,209,.14); color:#eafaf6; border-left-width:4px; transition:transform .2s; will-change:transform; }
+    .task-card:hover{ transform:translateY(-2px); }
+    .pc-kb-item{ background:rgba(0,0,0,.22); border-color:rgba(159,220,209,.1) !important; }
+    .accordion-item{ color:#eafaf6; }
+
+    .view-section{ display:none; }
+    .view-section.active{ display:block; animation:pcEntra .3s ease-out; }
+    @keyframes pcEntra{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+
+    /* Mapa D3 */
+    #mapa-conteudo{ position:relative; height:74vh; min-height:560px; border-radius:18px;
+      background:radial-gradient(circle at 50% 38%, #0d3d38 0%, #041816 78%);
+      overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.3); border:1px solid rgba(95,220,200,.18); transition:border .3s; }
+    #mapa-conteudo.modo-edicao{ border:2px solid #ff8a4c; box-shadow:inset 0 0 24px rgba(255,138,76,.18); }
+    #d3-svg{ width:100%; height:100%; }
+    #detail-panel{ position:absolute; top:0; right:0; width:340px; max-width:86vw; height:100%;
+      background:rgba(4,24,22,.96); border-left:1px solid rgba(95,220,200,.16); box-shadow:-8px 0 30px rgba(0,0,0,.4); padding:25px 20px;
+      transform:translateX(100%); transition:transform .3s cubic-bezier(.4,0,.2,1); z-index:20; overflow-y:auto; color:#F2F2F0; }
+    #detail-panel.open{ transform:translateX(0); }
+    .detail-header{ display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid rgba(255,255,255,.1); padding-bottom:12px; margin-bottom:8px; }
+    #detail-title-d3{ font-size:16px; font-weight:700; margin:0; color:#fff; }
+    #detail-meta-d3{ color:#9fdcd1; font-size:12.5px; margin-bottom:16px; line-height:1.5; }
+    #detail-close-d3{ background:none; border:none; color:#9fdcd1; font-size:24px; cursor:pointer; padding:0; line-height:1; }
+    #detail-close-d3:hover{ color:#fff; }
+    #detail-list-d3{ list-style:none; margin:0; padding:0; }
+    #detail-list-d3 li{ color:#D1D5DB; font-size:13px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.06); line-height:1.4; }
+    #detail-list-d3 li.done{ color:#5fd99a; }
+    #detail-list-d3 li.empty{ font-style:italic; color:#9fdcd1; }
+    .legenda-d3{ position:absolute; bottom:15px; left:20px; background:rgba(4,24,22,.86); padding:12px 16px; border-radius:12px; border:1px solid rgba(95,220,200,.16); pointer-events:none; }
+    .lg-item{ display:flex; align-items:center; gap:8px; font-size:12px; color:#F2F2F0; margin-bottom:6px; }
+    .lg-item:last-child{ margin-bottom:0; }
+    .lg-dot{ width:12px; height:12px; box-shadow:0 0 6px rgba(255,255,255,.3); }
+    .drag-line{ stroke:#ff8a4c; stroke-width:2.5px; stroke-dasharray:6,6; pointer-events:none; }
+
+    /* Editor de e-mail (Quill) no tema escuro */
+    .ql-toolbar.ql-snow{ border:1px solid rgba(159,220,209,.25); border-top-left-radius:10px; border-top-right-radius:10px; background:rgba(255,255,255,.06); }
+    .ql-container.ql-snow{ border:1px solid rgba(159,220,209,.25); border-bottom-left-radius:10px; border-bottom-right-radius:10px; background:rgba(0,0,0,.25); color:#eafaf6; font-family:"Sora",system-ui,sans-serif; font-size:14px; }
+    .ql-snow .ql-stroke{ stroke:#cdebe5; } .ql-snow .ql-fill{ fill:#cdebe5; } .ql-snow .ql-picker{ color:#cdebe5; }
+    .ql-snow .ql-picker-options{ background:#062a27; border-color:rgba(159,220,209,.25) !important; }
+    .ql-snow button:hover .ql-stroke,.ql-snow .ql-active .ql-stroke{ stroke:#ff8a4c !important; }
+    .ql-snow button:hover .ql-fill,.ql-snow .ql-active .ql-fill{ fill:#ff8a4c !important; }
+    .ql-editor.ql-blank::before{ color:rgba(234,250,246,.4); }
+    .ql-snow .ql-tooltip{ background:#062a27; color:#eafaf6; border-color:rgba(159,220,209,.3); box-shadow:0 6px 20px rgba(0,0,0,.5); }
+    .ql-snow .ql-tooltip input[type=text]{ background:rgba(0,0,0,.3); color:#eafaf6; border-color:rgba(159,220,209,.3); }
+
+    .alert-light{ background:rgba(255,255,255,.05) !important; color:#cdebe5 !important; border-color:rgba(159,220,209,.18) !important; }
+    .spinner-border{ color:#5fe0cf; }
+    .toast.text-bg-success{ background:linear-gradient(135deg,#04736A,#0aa294) !important; border-radius:12px; }
+
+    /* Aviso de erro (chamada ao Apps Script) */
+    #pcErroToast{ position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); opacity:0; pointer-events:none; z-index:10000;
+      background:linear-gradient(135deg,#a3271c,#d8402f); color:#fff; padding:12px 18px; border-radius:12px; font-size:13px; font-weight:600;
+      box-shadow:0 10px 30px rgba(0,0,0,.4); transition:opacity .25s, transform .25s; max-width:80vw; }
+    #pcErroToast.on{ opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+
+    @media (prefers-reduced-motion: reduce){ .view-section.active{ animation:none; } .task-card:hover{ transform:none; } }
+  </style>
+  <div id="pcErroToast" role="alert"><span></span></div>
+
+
+  <!-- Cabeçalho do Portal (visual do site) -->
+  <header class="pc-topo">
+    <div class="pc-titulo"><small>SETOR CONTROLADORIA</small><b>Portal de Atividades</b><span id="usuario-logado" class="pc-user"></span></div>
+    <nav class="pc-abas" id="navbarNav">
+      <a class="nav-link active" onclick="switchView('mapa', this)">Mapa de Tarefas</a>
+      <a class="nav-link" onclick="switchView('dashboard', this)">Dashboard Operacional</a>
+      <a class="nav-link" onclick="switchView('prazos', this)">Controle de Prazos</a>
+      <a class="nav-link" onclick="switchView('cadastros', this)">Cadastros</a>
+      <a class="nav-link" onclick="switchView('emails', this)">E-mails</a>
+      <a class="nav-link" onclick="switchView('historico', this)">Histórico</a>
+      <a class="nav-link so-gestor" onclick="switchView('config', this)">⚙️ Configurações</a>
+    </nav>
+  </header>
+
+  <div class="container-fluid px-1">
+    
+    <!-- TELA 1: MAPA DE TAREFAS -->
+    <div id="view-mapa" class="view-section active">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h3 class="fw-bold mb-0">Rede de Processos</h3>
+          <span class="text-muted small" id="mapa-instrucoes"><strong>Arraste o fundo para mover a tela.</strong> Clique nos nós para expandir a árvore ou ver detalhes.</span>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-secondary fw-bold shadow-sm" onclick="abrirModalCores()">🎨 Cores</button>
+          <button class="btn btn-outline-primary fw-bold shadow-sm" id="btn-editar-mapa" onclick="alternarEdicaoMapa()">✏️ Editar Ligações</button>
+        </div>
+      </div>
+      <div id="mapa-conteudo">
+        <div class="text-center py-5" style="color: #9fdcd1;"><div class="spinner-border" role="status"></div><p class="mt-2">A carregar mapa hierárquico...</p></div>
+      </div>
+    </div>
+
+    <!-- TELA 2: DASHBOARD OPERACIONAL -->
+    <div id="view-dashboard" class="view-section">
+      <div class="row mb-4">
+        <div class="col"><div class="card card-resumo bg-primary p-3"><h5 style="color: #ffffff !important; font-weight: 700;">Total de Subtarefas</h5><h2 id="card-total" class="text-white">0</h2></div></div>
+        <div class="col"><div class="card card-resumo bg-secondary p-3"><h5 style="color: #ffffff !important; font-weight: 700;">Pendentes</h5><h2 id="card-pendentes" class="text-white">0</h2></div></div>
+        <div class="col"><div class="card card-resumo bg-info p-3"><h5 style="color: #ffffff !important; font-weight: 700;">Em Andamento</h5><h2 id="card-emandamento" class="text-white">0</h2></div></div>
+        <div class="col"><div class="card card-resumo bg-success p-3"><h5 style="color: #ffffff !important; font-weight: 700;">Concluídas</h5><h2 id="card-concluidas" class="text-white">0</h2></div></div>
+        <div class="col"><div class="card card-resumo bg-danger p-3"><h5 style="color: #ffffff !important; font-weight: 700;">Atrasadas</h5><h2 id="card-atrasadas" class="text-white">0</h2></div></div>
+      </div>
+      
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Acompanhamento de Atividades Principais</h4>
+        <div class="d-flex align-items-center gap-2" style="width: 40%;">
+          <button id="btn-minhas" class="btn btn-outline-primary fw-bold text-nowrap" onclick="alternarMinhasTarefas()" title="Mostrar só as minhas tarefas não concluídas">👤 Minhas tarefas</button>
+          <input type="text" id="input-busca-dash" class="form-control" placeholder="🔍 Buscar Atividade..." onkeyup="filtrarDashboard()">
+        </div>
+      </div>
+      <div id="container-atividades" class="accordion">
+        <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><p>A carregar base de dados...</p></div>
+      </div>
+    </div>
+
+    <!-- TELA 3: CONTROLE DE PRAZOS -->
+    <div id="view-prazos" class="view-section">
+      <h3 class="mb-4">Monitorização de SLAs</h3>
+      <div class="row g-3">
+        <div class="col-md-4"><div class="kanban-col p-3"><h5 class="text-danger fw-bold">🚨 Atrasadas</h5><div id="col-atrasadas"></div></div></div>
+        <div class="col-md-4"><div class="kanban-col p-3"><h5 class="text-warning fw-bold" style="color:#d39e00!important;">⚠️ Vencem Hoje</h5><div id="col-hoje"></div></div></div>
+        <div class="col-md-4"><div class="kanban-col p-3"><h5 class="text-primary fw-bold">🔵 Próximos 7 Dias</h5><div id="col-proximos"></div></div></div>
+      </div>
+    </div>
+
+    <!-- TELA 4: CADASTROS -->
+    <div id="view-cadastros" class="view-section">
+      <div class="row">
+        <div class="col-md-4 mb-4"><div class="card card-resumo p-4"><h4>Novo Colaborador</h4><hr class="border-primary opacity-25">
+          <form id="form-colaborador" onsubmit="event.preventDefault(); cadastrarColaborador();">
+            <div class="mb-3"><label class="form-label text-muted small">Registado por:</label><select class="form-select select-funcionarios" id="cad-colab-resp" required><option value="">Selecione...</option></select></div>
+            <div class="mb-3"><label class="form-label fw-bold">Nome Completo</label><input type="text" class="form-control" id="cad-nome" required></div>
+            <div class="mb-3"><label class="form-label fw-bold">Cargo</label><input type="text" class="form-control" id="cad-cargo" required></div>
+            <div class="mb-3"><label class="form-label fw-bold">E-mail Profissional</label><input type="email" class="form-control" id="cad-email" required placeholder="email@empresa.com"></div>
+            <button type="submit" class="btn btn-primary w-100" id="btn-salvar-colab">Guardar no Sistema</button>
+          </form>
+        </div></div>
+
+        <div class="col-md-8 mb-4">
+          <div class="card card-resumo p-4">
+            <h4>Nova Atividade Principal</h4>
+            <hr class="border-primary opacity-25">
+            <form id="form-atividade" onsubmit="event.preventDefault(); cadastrarAtividade();">
+              <div class="row mb-3">
+                <div class="col-md-6"><label class="form-label text-muted small">Registado por:</label><select class="form-select select-funcionarios" id="cad-ativ-resp" required><option value="">Selecione...</option></select></div>
+                <div class="col-md-6"><label class="form-label text-primary fw-bold">Prazo Final (Opcional)</label><input type="text" class="form-control border-primary" id="cad-ativ-prazo-princ" placeholder="Dia Fixo, 'Semanal', '1ª Segunda'"></div>
+              </div>
+              <div class="row mb-3">
+                <div class="col-md-6"><label class="form-label fw-bold">Título da Atividade</label><input type="text" class="form-control" id="cad-ativ-nome" required></div>
+                <div class="col-md-6"><label class="form-label fw-bold">Setor Origem</label><input type="text" class="form-control" id="cad-ativ-area" required></div>
+              </div>
+              <div class="row mb-3">
+                <div class="col-md-6"><label class="form-label fw-bold">Objetivo</label><input type="text" class="form-control" id="cad-ativ-obj"></div>
+                <div class="col-md-3"><label class="form-label fw-bold">Impactos / Destino (use >)</label><input type="text" class="form-control" id="cad-ativ-imp" placeholder="Gerência > Diretoria"></div>
+                <div class="col-md-3"><label class="form-label fw-bold">Periodicidade</label><select class="form-select" id="cad-ativ-per"><option>Mensal</option><option>Sob Demanda</option></select></div>
+              </div>
+              <h5 class="mt-4 border-bottom pb-2 text-primary">Subatividades (Opcionais)</h5>
+              <div id="container-subatividades">
+                <div class="row g-2 mb-2 sub-row align-items-center">
+                  <div class="col-md-3"><input type="text" class="form-control sub-desc" placeholder="Tarefa (Se vazio, ignorado)"></div>
+                  <div class="col-md-3"><input type="text" class="form-control sub-inst" placeholder="Instruções"></div>
+                  <div class="col-md-2"><input type="text" class="form-control sub-prazo" placeholder="'Semanal', '1ª Segunda' ou Data"></div>
+                  <div class="col-md-3"><input type="text" class="form-control sub-link" placeholder="Links"></div>
+                  <div class="col-md-1"></div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary mb-4" onclick="adicionarLinhaSub()">+ Adicionar Linha</button>
+              <div><button type="submit" class="btn btn-primary" id="btn-salvar-ativ">Gravar Atividade na Base</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA 5: E-MAILS -->
+    <div id="view-emails" class="view-section">
+      <div class="row">
+        <!-- Criar / Editar Modelo -->
+        <div class="col-md-5 mb-4">
+          <div class="card card-resumo p-4">
+            <h4>Gestão de Modelos de E-mail</h4><hr class="border-primary opacity-25">
+            <div class="mb-3">
+               <label class="form-label fw-bold">Ação:</label>
+               <select class="form-select border-primary" id="select-edit-template" onchange="carregarParaEdicao()">
+                 <option value="">➕ Criar Novo Modelo</option>
+               </select>
+            </div>
+            <form id="form-template" onsubmit="event.preventDefault(); salvarModeloEmail();">
+              <input type="hidden" id="tpl-id">
+              <div class="mb-3"><label class="form-label text-muted small">Registado por:</label><select class="form-select select-funcionarios" id="tpl-resp" required><option value="">Selecione...</option></select></div>
+              <div class="mb-3"><label class="form-label fw-bold">Nome do Modelo</label><input type="text" class="form-control" id="tpl-nome" required></div>
+              
+              <div class="mb-3"><label class="form-label fw-bold">Destinatários Padrão</label><input type="text" class="form-control" id="tpl-dest" placeholder="exemplo1@email.com, exemplo2@email.com"></div>
+              <div class="mb-3"><label class="form-label fw-bold">Cópia (CC)</label><input type="text" class="form-control" id="tpl-cc" placeholder="copia@email.com"></div>
+              
+              <div class="mb-3"><label class="form-label fw-bold">Assunto Padrão</label><input type="text" class="form-control" id="tpl-assunto" required></div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Corpo do E-mail</label>
+                <!-- Editor Quill -->
+                <div id="tpl-corpo-editor" style="height: 150px;"></div>
+              </div>
+              <button type="submit" class="btn btn-primary w-100" id="btn-salvar-modelo">Guardar Novo Modelo</button>
+              <button type="button" class="btn btn-outline-danger w-100 mt-2" id="btn-excluir-modelo" style="display:none;" onclick="excluirModeloEmail()">🗑️ Excluir Modelo</button>
+            </form>
+          </div>
+        </div>
+        
+        <!-- Enviar Comunicação -->
+        <div class="col-md-7 mb-4">
+          <div class="card card-resumo p-4">
+            <h4 class="text-primary">Enviar E-mail</h4><hr class="border-primary opacity-25">
+            <div class="mb-3"><label class="form-label fw-bold">Carregar Modelo Guardado:</label><select class="form-select border-primary" id="select-templates" onchange="carregarTemplateNoForm()"><option value="">Selecione...</option></select></div>
+            <form id="form-enviar" onsubmit="event.preventDefault(); dispararEmailAgora();">
+              <div class="mb-3"><label class="form-label text-muted small">Enviado por:</label><select class="form-select select-funcionarios" id="env-resp" required><option value="">Selecione...</option></select></div>
+              <div class="mb-3"><label class="form-label fw-bold">Destinatários</label><input type="text" class="form-control" id="env-dest" required></div>
+              <div class="mb-3"><label class="form-label fw-bold">Cópia (CC)</label><input type="text" class="form-control" id="env-cc" placeholder="Separar vários com vírgula"></div>
+              <div class="mb-3"><label class="form-label fw-bold">Assunto</label><input type="text" class="form-control" id="env-assunto" required></div>
+              <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label fw-bold mb-0">Mensagem</label>
+                    <button type="button" class="btn btn-sm btn-outline-secondary fw-bold" onclick="abrirModalAssinatura()">✒️ Minha Assinatura</button>
+                </div>
+                <!-- Editor Quill -->
+                <div id="env-corpo-editor" style="height: 200px;"></div>
+                <div class="text-muted small mt-1">💡 A sua assinatura configurada será anexada automaticamente no final do envio. O seu próprio e-mail será omitido da cópia para evitar duplicados.</div>
+              </div>
+              <button type="submit" class="btn btn-primary w-100 fw-bold" id="btn-enviar-email">✉️ Enviar E-mail</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA 7: CONFIGURAÇÕES (somente gestores) -->
+    <div id="view-config" class="view-section">
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="card card-resumo p-4">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <h4 class="mb-0">🔐 Quem pode acessar o Portal</h4>
+              <button class="btn btn-primary fw-bold" onclick="salvarAcessosTela()">Salvar acessos</button>
+            </div>
+            <p class="text-muted small mb-3"><b>Gestor:</b> tudo, inclusive esta tela e arquivar tarefas · <b>Editor:</b> muda status, cadastra e edita · <b>Somente leitura:</b> só visualiza · Desmarcar <b>Acesso liberado</b> bloqueia a entrada no Portal.</p>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle">
+                <thead class="table-light"><tr><th>Nome</th><th>E-mail</th><th style="width:170px">Perfil</th><th class="text-center">Acesso liberado</th><th class="text-center">Recebe resumo</th><th class="text-center">Excluir</th></tr></thead>
+                <tbody id="tabela-acessos"><tr><td colspan="6" class="text-muted text-center">Carregando...</td></tr></tbody>
+              </table>
+            </div>
+            <h5 class="mt-4 mb-2">➕ Liberar acesso para uma nova pessoa</h5>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3"><input id="novo-acesso-nome" class="form-control" placeholder="Nome completo"></div>
+              <div class="col-md-3"><input id="novo-acesso-email" class="form-control" placeholder="email@medic.com.br"></div>
+              <div class="col-md-2"><input id="novo-acesso-cargo" class="form-control" placeholder="Cargo"></div>
+              <div class="col-md-2"><select id="novo-acesso-perfil" class="form-select"><option>Editor</option><option>Somente leitura</option><option>Gestor</option></select></div>
+              <div class="col-md-2"><button class="btn btn-success w-100 fw-bold" onclick="adicionarAcessoTela()">Liberar</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="card card-resumo p-4">
+            <h4 class="mb-3">⚙️ Configurações gerais</h4>
+            <label class="form-label fw-bold">Quem não está na lista ao lado</label>
+            <select id="cfg-acesso" class="form-select mb-3"><option>Bloqueado</option><option>Somente leitura</option></select>
+            <label class="form-label fw-bold">Resumo de pendências por e-mail</label>
+            <select id="cfg-resumo-ativo" class="form-select mb-3"><option value="Sim">Ativo</option><option value="Não">Desativado</option></select>
+            <label class="form-label fw-bold">Horário de envio</label>
+            <select id="cfg-resumo-hora" class="form-select mb-3"></select>
+            <label class="form-label fw-bold">Dias de envio</label>
+            <select id="cfg-resumo-dias" class="form-select mb-3"><option>Dias úteis</option><option>Todos os dias</option><option>Só segunda</option></select>
+            <p class="small text-muted">Quem recebe o resumo é marcado na coluna "Recebe resumo" da lista de acessos.</p>
+            <button class="btn btn-primary w-100 fw-bold" onclick="salvarConfigTela()">Salvar configurações</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA 6: HISTÓRICO -->
+    <div id="view-historico" class="view-section"><div class="card card-resumo p-4"><h4 class="mb-3">Log do Sistema</h4><div class="table-responsive"><table class="table table-sm table-hover align-middle"><thead class="table-light"><tr><th>Data/Hora</th><th>Utilizador</th><th>Ação</th><th>Detalhe</th></tr></thead><tbody id="tabela-historico"></tbody></table></div></div></div>
+  </div> 
+
+  <!-- TOAST DE NOTIFICAÇÃO -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-4" style="z-index: 9999;">
+    <div id="notificacaoToast" class="toast align-items-center text-bg-success border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body fw-bold" id="toast-mensagem">
+          Sucesso!
+        </div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAIS DE AÇÃO E EDIÇÃO -->
+
+  <!-- Modal Assinatura -->
+  <div class="modal fade" id="modalAssinatura" tabindex="-1">
+      <div class="modal-dialog">
+          <div class="modal-content">
+              <div class="modal-header border-bottom">
+                  <h5 class="modal-title text-primary">✒️ Configurar Assinatura</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                  <div class="alert alert-light border text-muted small mb-3">
+                      Cole ou crie aqui a sua assinatura com links, imagens ou cores. Ela ficará guardada no seu navegador e será sempre adicionada aos seus envios de e-mail de forma automática.
+                  </div>
+                  <div id="assinatura-editor" style="height: 150px;"></div>
+              </div>
+              <div class="modal-footer border-top">
+                  <button type="button" class="btn btn-primary" onclick="salvarAssinatura()">Guardar Assinatura</button>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <div class="modal fade" id="modalEditarCores" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title text-primary">🎨 Personalizar Cores Globais</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Topos de Hierarquia</label>
+                    <input type="color" class="form-control form-control-color w-100" id="cor-root">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Setores Base</label>
+                    <input type="color" class="form-control form-control-color w-100" id="cor-setor">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Atividade Pendente</label>
+                    <input type="color" class="form-control form-control-color w-100" id="cor-ativ-pendente">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Atividade Concluída</label>
+                    <input type="color" class="form-control form-control-color w-100" id="cor-ativ-concluida">
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-primary w-100" onclick="salvarCores()">Aplicar Cores Globais</button>
+            </div>
+        </div>
+    </div>
+  </div>
+  
+  <div class="modal fade" id="modalEditarAtividade" tabindex="-1">
+      <div class="modal-dialog">
+          <div class="modal-content">
+              <div class="modal-header border-bottom">
+                  <h5 class="modal-title text-primary">⚙️ Editar Atividade Principal</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                  <input type="hidden" id="edit-ativ-id">
+                  <div class="mb-3">
+                      <label class="form-label text-muted small">Quem edita?</label>
+                      <select class="form-select select-funcionarios" id="edit-ativ-resp" required></select>
+                  </div>
+                  <div class="mb-3">
+                      <label class="form-label fw-bold">Título da Atividade</label>
+                      <input type="text" class="form-control" id="edit-ativ-nome" required>
+                  </div>
+                  <div class="mb-3">
+                      <label class="form-label fw-bold">Setor Origem</label>
+                      <input type="text" class="form-control" id="edit-ativ-area" required>
+                  </div>
+                  <div class="mb-3">
+                      <label class="form-label fw-bold">Prazo Final</label>
+                      <input type="text" class="form-control" id="edit-ativ-prazo" placeholder="Ex: Dia 5, Semanal...">
+                  </div>
+                  <div class="alert alert-light border text-muted small mb-3">
+                      Defina o que esta atividade afeta (ligações no mapa).<br>
+                      <em>Dica: Use " > " para múltiplas ligações. Ex: Atividade B > Gerência</em>
+                  </div>
+                  <div class="mb-3">
+                      <label class="form-label fw-bold">Impactos / Destino</label>
+                      <input type="text" class="form-control border-info" id="edit-ativ-imp" placeholder="Ex: Repport > Diretoria">
+                  </div>
+              </div>
+              <div class="modal-footer border-top">
+                  <button type="button" class="btn btn-primary" onclick="salvarEdicaoAtividade()">Guardar Alterações</button>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <div class="modal fade" id="modalAtualizacao" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header border-bottom"><h5 class="modal-title text-primary">Atualizar Status da Tarefa</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+          <input type="hidden" id="modal-idSub">
+          <div class="mb-3"><label class="form-label fw-bold">Responsável pela Ação</label><select class="form-select select-funcionarios" id="modal-responsavel" required></select></div>
+          <div class="mb-3"><label class="form-label fw-bold">Novo Status</label><select class="form-select" id="modal-status"><option value="Pendente">Pendente</option><option value="Em andamento">Em andamento</option><option value="Concluída">Concluída</option></select></div>
+          <div class="mb-3" id="div-data" style="display:none;"><label class="form-label fw-bold">Data de Conclusão</label><input type="date" class="form-control" id="modal-data"></div>
+          <div class="mb-3"><label class="form-label fw-bold text-muted">Observações / Pendências (Opcional)</label><textarea class="form-control" id="modal-justificativa" rows="2" placeholder="Anote eventuais problemas, motivos de atraso ou detalhes da conclusão..."></textarea></div>
+      </div>
+      <div class="modal-footer border-top"><button type="button" class="btn btn-primary" onclick="salvarAtualizacao()">Gravar Alteração</button></div>
+  </div></div></div>
+  
+  <div class="modal fade" id="modalEditarCadastro" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header border-bottom"><h5 class="modal-title text-primary">✏️ Editar Tarefa</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+          <input type="hidden" id="edit-idSub">
+          <div class="mb-3"><label class="form-label text-muted small">Quem edita?</label><select class="form-select select-funcionarios" id="edit-resp" required></select></div>
+          <div class="mb-3"><label class="form-label fw-bold">Nome da Tarefa</label><input type="text" class="form-control" id="edit-desc" required></div>
+          <div class="mb-3"><label class="form-label fw-bold">Instruções</label><input type="text" class="form-control" id="edit-inst"></div>
+          <div class="mb-3"><label class="form-label fw-bold">Prazo</label><input type="text" class="form-control" id="edit-prazo"></div>
+          <div class="mb-3"><label class="form-label fw-bold">Links</label><input type="text" class="form-control" id="edit-link"></div>
+      </div>
+      <div class="modal-footer border-top"><button type="button" class="btn btn-primary" onclick="salvarEdicaoSubatividade()">Guardar Modificação</button></div>
+  </div></div></div>
+
+  <div class="modal fade" id="modalNovaSubtarefa" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header border-bottom"><h5 class="modal-title text-success">➕ Adicionar Nova Tarefa</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+          <input type="hidden" id="add-sub-idAtiv">
+          <div class="mb-3"><label class="form-label text-muted small">Responsável pela tarefa:</label><select class="form-select select-funcionarios" id="add-sub-resp" required></select></div>
+          <div class="mb-3"><label class="form-label fw-bold">Descrição da Tarefa</label><input type="text" class="form-control" id="add-sub-desc" required placeholder="O que deve ser feito?"></div>
+          <div class="mb-3"><label class="form-label fw-bold">Instruções</label><input type="text" class="form-control" id="add-sub-inst"></div>
+          <div class="mb-3"><label class="form-label fw-bold">Prazo</label><input type="text" class="form-control" id="add-sub-prazo" placeholder="'Semanal', '1ª Segunda' ou Data"></div>
+          <div class="mb-3"><label class="form-label fw-bold">Links ou Roteiros</label><input type="text" class="form-control" id="add-sub-link"></div>
+      </div>
+      <div class="modal-footer border-top"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="button" class="btn btn-success" onclick="salvarNovaSub()">Adicionar Tarefa</button></div>
+  </div></div></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+  
+  <script>
+    // ==========================================
+    // 1. VARIÁVEIS GLOBAIS E UTILITÁRIOS
+    // ==========================================
+    let templatesGlobais = [];
+    let dadosGlobaisDashboard = null;
+    let mapaEmEdicao = false;
+    let expandedNodes = new Set();
+    let allNodes = [];
+    let allLinks = [];
+    let childrenMap = new Map();
+    let quillTpl, quillEnv, quillAssinatura;
+
+    let corRoot = localStorage.getItem('corRoot') || '#FFFFFF';
+    let corSetor = localStorage.getItem('corSetor') || '#30A46C';
+    let corAtivPendente = localStorage.getItem('corAtivPendente') || '#E53935';
+    let corAtivConcluida = localStorage.getItem('corAtivConcluida') || '#81C784';
+    let coresIndividuais = JSON.parse(localStorage.getItem('coresIndividuais')) || {};
+
+    // ===== Usuário logado (conta Google) =====
+    let usuarioAtual = null;
+    function carregarUsuarioAtual() {
+      google.script.run.withSuccessHandler(function(u) {
+        usuarioAtual = u;
+        const el = document.getElementById('usuario-logado');
+        if (!el) return;
+        document.body.classList.toggle('is-gestor', !!(u && u.gestor));
+        document.body.classList.toggle('is-leitura', !!(u && u.nivel === 'leitura'));
+        const campoColab = document.getElementById('cad-colab-resp');
+        const cardColab = campoColab ? campoColab.closest('.card') : null;
+        if (cardColab && cardColab.parentElement) cardColab.parentElement.style.display = (u && u.gestor) ? '' : 'none';
+        atualizarNotasAutor();
+        if (u && u.cadastrado) el.textContent = '👤 Olá, ' + u.nome + (u.gestor ? ' (gestor)' : '');
+        else el.textContent = '👤 ' + ((u && u.email) || 'Usuário não identificado') + ' (somente leitura)';
+        if (u && u.nivel === 'leitura' && u.email) el.textContent = '👤 ' + u.email + ' (somente leitura)';
+      }).getUsuarioAtual();
+    }
+
+    // ===== Botões rápidos de status =====
+    function mudarStatusRapido(idSub, novoStatus, btn) {
+      if (usuarioAtual && !usuarioAtual.cadastrado) {
+        return alert('Seu e-mail não está cadastrado em Colaboradores. Peça para incluírem você para poder alterar status.');
+      }
+      const grupo = btn ? btn.closest('.btn-group') : null;
+      if (grupo) grupo.querySelectorAll('button').forEach(b => b.disabled = true);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          carregarDadosDashboard();
+          mostrarNotificacao('Status alterado para "' + novoStatus + '"' + (res && res.nome ? ' por ' + res.nome : '') + '.');
+        })
+        .withFailureHandler(function(err) {
+          if (grupo) grupo.querySelectorAll('button').forEach(b => b.disabled = false);
+          alert('Não foi possível alterar o status: ' + (err && err.message ? err.message : err));
+        })
+        .atualizarStatusRapido(idSub, novoStatus);
+    }
+
+    // Reabre as listas que estavam abertas e volta para a mesma posição da tela
+    function restaurarEstadoDashboard(ids, scrollY) {
+      (ids || []).forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el && el.classList.contains('collapse')) el.classList.add('show');
+      });
+      if (typeof scrollY === 'number') window.scrollTo(0, scrollY);
+      if (filtroMinhas) aplicarFiltroMinhas();
+    }
+
+    // ===== Filtro "Minhas tarefas" =====
+    let filtroMinhas = false;
+    function alternarMinhasTarefas() {
+      if (!usuarioAtual || !usuarioAtual.cadastrado) return alert('Não foi possível identificar seu usuário em Colaboradores.');
+      filtroMinhas = !filtroMinhas;
+      const b = document.getElementById('btn-minhas');
+      b.classList.toggle('btn-primary', filtroMinhas);
+      b.classList.toggle('btn-outline-primary', !filtroMinhas);
+      aplicarFiltroMinhas();
+      if (filtroMinhas && !document.querySelector('.ativ-item-wrap[data-minhas="1"]')) mostrarNotificacao('Você não tem tarefas pendentes. 🎉');
+    }
+
+    function aplicarFiltroMinhas() {
+      const nome = (usuarioAtual && usuarioAtual.nome ? usuarioAtual.nome : '').trim().toLowerCase();
+      document.querySelectorAll('.ativ-item-wrap').forEach(function(card) {
+        let visiveis = 0;
+        card.querySelectorAll('tr.linha-sub').forEach(function(tr) {
+          const minha = (tr.dataset.resp || '').trim().toLowerCase() === nome && tr.dataset.status !== 'Concluída';
+          tr.style.display = (!filtroMinhas || minha) ? '' : 'none';
+          if (minha) visiveis++;
+        });
+        if (filtroMinhas) {
+          card.dataset.minhas = visiveis > 0 ? '1' : '0';
+          card.style.display = visiveis > 0 ? '' : 'none';
+          const col = card.querySelector('.accordion-collapse');
+          if (col && visiveis > 0) col.classList.add('show');
+        } else {
+          delete card.dataset.minhas;
+          card.style.display = '';
+        }
+      });
+      if (!filtroMinhas) filtrarDashboard();
+    }
+
+    // ===== Preenchimento automático com o usuário logado =====
+    const CAMPOS_AUTOR = ['cad-colab-resp', 'cad-ativ-resp', 'tpl-resp', 'env-resp', 'edit-ativ-resp', 'edit-resp'];
+
+    function nomeLogado(silencioso) {
+      if (usuarioAtual && usuarioAtual.cadastrado) return usuarioAtual.nome;
+      if (!silencioso) alert('Não foi possível identificar seu usuário: seu e-mail não está cadastrado em Colaboradores.');
+      return '';
+    }
+
+    // Esconde os campos "Registado por / Enviado por / Quem edita" e mostra quem está logado no lugar
+    function ocultarCamposAutor() {
+      CAMPOS_AUTOR.forEach(function(id) {
+        const s = document.getElementById(id);
+        if (!s || s.dataset.autorOculto) return;
+        s.dataset.autorOculto = '1';
+        const w = s.parentElement;
+        const nota = document.createElement('div');
+        nota.className = 'nota-autor small text-muted mb-2';
+        nota.textContent = '👤 Registrado como: ' + (nomeLogado(true) || '...');
+        if (w && w.querySelectorAll('input, select, textarea').length === 1) {
+          w.style.display = 'none';
+          w.parentElement.insertBefore(nota, w);
+        } else {
+          s.style.display = 'none';
+          const lbl = s.previousElementSibling;
+          if (lbl && lbl.tagName === 'LABEL') lbl.style.display = 'none';
+          s.parentElement.insertBefore(nota, s);
+        }
+      });
+    }
+
+    function atualizarNotasAutor() {
+      document.querySelectorAll('.nota-autor').forEach(function(n) {
+        n.textContent = '👤 Registrado como: ' + (nomeLogado(true) || 'usuário não identificado');
+      });
+    }
+
+    // ===== Tela Configurações (somente gestores) =====
+    let dadosConfig = null;
+
+    function alertaErro(err) {
+      alert('Não foi possível concluir: ' + (err && err.message ? err.message : err));
+    }
+
+    function carregarConfiguracoes() {
+      const selHora = document.getElementById('cfg-resumo-hora');
+      if (selHora && !selHora.options.length) {
+        for (let hh = 5; hh <= 20; hh++) selHora.add(new Option(hh + 'h', String(hh)));
+      }
+      google.script.run
+        .withSuccessHandler(function(json) {
+          dadosConfig = JSON.parse(json);
+          renderAcessos();
+          const c = dadosConfig.config;
+          document.getElementById('cfg-acesso').value = c.ACESSO_NAO_CADASTRADOS;
+          document.getElementById('cfg-resumo-ativo').value = c.RESUMO_EMAIL_ATIVO;
+          document.getElementById('cfg-resumo-hora').value = String(c.RESUMO_HORA);
+          document.getElementById('cfg-resumo-dias').value = c.RESUMO_DIAS;
+        })
+        .withFailureHandler(function(err) {
+          document.getElementById('tabela-acessos').innerHTML = '<tr><td colspan="6" class="text-danger">' + escapeHTML(err && err.message ? err.message : String(err)) + '</td></tr>';
+        })
+        .getConfiguracoesPortal();
+    }
+
+    function renderAcessos() {
+      const meuEmail = dadosConfig.eu.email;
+      const perfis = ['Gestor', 'Editor', 'Somente leitura'];
+      document.getElementById('tabela-acessos').innerHTML = dadosConfig.colaboradores.map(function(c) {
+        const perfil = c.nivel === 'gestor' ? 'Gestor' : (c.nivel === 'leitura' ? 'Somente leitura' : 'Editor');
+        const souEu = c.email === meuEmail;
+        const trava = souEu ? ' disabled title="Você não pode alterar o seu próprio acesso"' : '';
+        return '<tr data-id="' + escapeHTML(c.id) + '"' + (c.ativo ? '' : ' class="table-secondary"') + '>' +
+          '<td><strong>' + escapeHTML(c.nome) + '</strong>' + (souEu ? ' <span class="badge bg-primary">você</span>' : '') +
+          '<br><small class="text-muted">' + escapeHTML(c.cargo || '') + '</small></td>' +
+          '<td class="small">' + escapeHTML(c.email || '-') + '</td>' +
+          '<td><select class="form-select form-select-sm acc-perfil"' + trava + '>' +
+            perfis.map(function(p) { return '<option' + (p === perfil ? ' selected' : '') + '>' + p + '</option>'; }).join('') +
+          '</select></td>' +
+          '<td class="text-center"><input type="checkbox" class="form-check-input acc-ativo"' + (c.ativo ? ' checked' : '') + trava + '></td>' +
+          '<td class="text-center"><input type="checkbox" class="form-check-input acc-resumo"' + (c.recebeResumo ? ' checked' : '') + '></td>' +
+          '<td class="text-center"><button class="btn btn-sm btn-outline-danger" title="' + (souEu ? 'Você não pode excluir o seu próprio acesso' : 'Excluir o acesso desta pessoa') + '"' + (souEu ? ' disabled' : '') + ' onclick="excluirAcessoTela(\'' + escapeJS(c.id) + '\', \'' + escapeJS(c.nome) + '\', \'' + escapeJS(c.email || '') + '\')">🗑️</button></td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    function salvarAcessosTela() {
+      const lista = Array.from(document.querySelectorAll('#tabela-acessos tr[data-id]')).map(function(tr) {
+        return {
+          id: tr.dataset.id,
+          perfil: tr.querySelector('.acc-perfil').value,
+          ativo: tr.querySelector('.acc-ativo').checked,
+          recebeResumo: tr.querySelector('.acc-resumo').checked
+        };
+      });
+      google.script.run
+        .withSuccessHandler(function(res) {
+          const n = res && typeof res === 'object' ? res.mudancas : res;
+          mostrarNotificacao(n ? 'Acessos atualizados (' + n + ' alteração(ões)). Planilha compartilhada conforme a lista.' : 'Nenhuma alteração; compartilhamento da planilha conferido.');
+          if (res && res.avisos && res.avisos.length) alert('Atenção: não foi possível ajustar o compartilhamento da planilha para:\n\n' + res.avisos.join('\n'));
+          carregarConfiguracoes();
+          carregarColaboradores();
+        })
+        .withFailureHandler(alertaErro)
+        .salvarAcessos(lista);
+    }
+
+    function adicionarAcessoTela() {
+      const dados = {
+        nome: document.getElementById('novo-acesso-nome').value,
+        email: document.getElementById('novo-acesso-email').value,
+        cargo: document.getElementById('novo-acesso-cargo').value,
+        perfil: document.getElementById('novo-acesso-perfil').value,
+        recebeResumo: false
+      };
+      if (!dados.nome.trim() || !dados.email.trim()) return alert('Preencha nome e e-mail.');
+      google.script.run
+        .withSuccessHandler(function() {
+          ['novo-acesso-nome', 'novo-acesso-email', 'novo-acesso-cargo'].forEach(function(id) { document.getElementById(id).value = ''; });
+          mostrarNotificacao('Acesso liberado para ' + dados.nome + ' e planilha compartilhada.');
+          if (arguments[0] && arguments[0].avisos && arguments[0].avisos.length) alert('Atenção: não foi possível compartilhar a planilha:\n\n' + arguments[0].avisos.join('\n'));
+          carregarConfiguracoes();
+          carregarColaboradores();
+        })
+        .withFailureHandler(alertaErro)
+        .adicionarAcesso(dados);
+    }
+
+    function excluirAcessoTela(id, nome, email) {
+      if (!confirm('Excluir o acesso de ' + nome + (email ? ' (' + email + ')' : '') + '?\n\nA pessoa sai da lista, não entra mais no Portal e perde o compartilhamento individual da planilha.')) return;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          mostrarNotificacao('Acesso de ' + nome + ' excluído.');
+          if (res && res.avisos && res.avisos.length) alert('Atenção: não foi possível tirar o compartilhamento da planilha:\n\n' + res.avisos.join('\n'));
+          carregarConfiguracoes();
+          carregarColaboradores();
+        })
+        .withFailureHandler(alertaErro)
+        .excluirAcesso(id);
+    }
+
+    function salvarConfigTela() {
+      const cfg = {
+        ACESSO_NAO_CADASTRADOS: document.getElementById('cfg-acesso').value,
+        RESUMO_EMAIL_ATIVO: document.getElementById('cfg-resumo-ativo').value,
+        RESUMO_HORA: document.getElementById('cfg-resumo-hora').value,
+        RESUMO_DIAS: document.getElementById('cfg-resumo-dias').value
+      };
+      google.script.run
+        .withSuccessHandler(function() { mostrarNotificacao('Configurações salvas.'); })
+        .withFailureHandler(alertaErro)
+        .salvarConfiguracoes(cfg);
+    }
+
+    // ===== Excluir atividade principal (somente gestores) =====
+    function excluirAtividade(idAtiv, nome) {
+      if (!confirm('EXCLUIR a atividade "' + nome + '" e TODAS as subtarefas dela?\n\nEla será apagada da planilha e sairá do Portal. Isso não pode ser desfeito pelo Portal.')) return;
+      google.script.run
+        .withSuccessHandler(function(qtd) {
+          carregarDadosDashboard();
+          mostrarNotificacao('Atividade "' + nome + '" excluída (' + qtd + ' subtarefa(s) junto).');
+        })
+        .withFailureHandler(alertaErro)
+        .excluirAtividadePrincipal(idAtiv);
+    }
+
+    function mostrarNotificacao(mensagem) {
+        document.getElementById('toast-mensagem').innerText = mensagem;
+        const toast = new bootstrap.Toast(document.getElementById('notificacaoToast'));
+        toast.show();
+    }
+
+    function abrirModalAssinatura() {
+        const ass = localStorage.getItem('minhaAssinatura') || '';
+        quillAssinatura.root.innerHTML = ass;
+        new bootstrap.Modal(document.getElementById('modalAssinatura')).show();
+    }
+
+    function salvarAssinatura() {
+        const ass = quillAssinatura.root.innerHTML;
+        localStorage.setItem('minhaAssinatura', ass);
+        bootstrap.Modal.getInstance(document.getElementById('modalAssinatura')).hide();
+        mostrarNotificacao("Assinatura guardada e ativa!");
+    }
+
+    function abrirModalCores() {
+        document.getElementById('cor-root').value = corRoot;
+        document.getElementById('cor-setor').value = corSetor;
+        document.getElementById('cor-ativ-pendente').value = corAtivPendente;
+        document.getElementById('cor-ativ-concluida').value = corAtivConcluida;
+        new bootstrap.Modal(document.getElementById('modalEditarCores')).show();
+    }
+
+    function salvarCores() {
+        corRoot = document.getElementById('cor-root').value;
+        corSetor = document.getElementById('cor-setor').value;
+        corAtivPendente = document.getElementById('cor-ativ-pendente').value;
+        corAtivConcluida = document.getElementById('cor-ativ-concluida').value;
+
+        localStorage.setItem('corRoot', corRoot);
+        localStorage.setItem('corSetor', corSetor);
+        localStorage.setItem('corAtivPendente', corAtivPendente);
+        localStorage.setItem('corAtivConcluida', corAtivConcluida);
+
+        bootstrap.Modal.getInstance(document.getElementById('modalEditarCores')).hide();
+        if (dadosGlobaisDashboard) { renderizarMapaVisual(dadosGlobaisDashboard); }
+    }
+
+    function escapeHTML(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function escapeJS(str) {
+        if (!str) return '';
+        return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;").replace(/\n/g, " ").replace(/\r/g, "");
+    }
+
+    // ==========================================
+    // 2. FUNÇÕES DE COMUNICAÇÃO COM O GOOGLE SHEETS
+    // ==========================================
+    function carregarColaboradores() { 
+        google.script.run.withSuccessHandler(function(nomes) { 
+            document.querySelectorAll('.select-funcionarios').forEach(s => { 
+                let html = '<option value="">Selecione...</option>'; 
+                nomes.forEach(n => html += `<option value="${n}">${n}</option>`);
+                s.innerHTML = html; 
+            }); 
+        }).getColaboradores(); 
+    } 
+
+    function carregarHistorico() { 
+        google.script.run.withSuccessHandler(function(json) { 
+            const hist = JSON.parse(json); 
+            const tbody = document.getElementById('tabela-historico'); 
+            let html = ''; 
+            hist.forEach(r => html += `<tr><td>${r[0]}</td><td><span class="text-primary fw-bold">${r[1]}</span></td><td><span class="badge border border-primary text-primary bg-transparent">${r[2]}</span></td><td class="text-dark">${r[3]}</td></tr>`); 
+            tbody.innerHTML = html; 
+        }).getHistoricoData(); 
+    }
+
+    // CARREGA A LISTA DE TEMPLATES PARA OS DOIS MENUS
+    function carregarListaTemplates() { 
+        google.script.run.withSuccessHandler(function(json) { 
+            templatesGlobais = JSON.parse(json); 
+            const selEnv = document.getElementById('select-templates'); 
+            const selEdit = document.getElementById('select-edit-template');
+            
+            let htmlEnv = '<option value="">Selecione...</option>'; 
+            let htmlEdit = '<option value="">➕ Criar Novo Modelo</option>';
+            
+            templatesGlobais.forEach((t, i) => {
+                htmlEnv += `<option value="${i}">${t[1]} (Assunto: ${t[2]})</option>`;
+                htmlEdit += `<option value="${i}">✏️ Editar: ${t[1]}</option>`;
+            }); 
+            
+            selEnv.innerHTML = htmlEnv; 
+            selEdit.innerHTML = htmlEdit;
+        }).getTemplatesEmail(); 
+    } 
+
+    function carregarDadosDashboard() {
+       // Guarda quais listas estavam abertas e a posição da tela, para restaurar depois de recarregar
+       const abertosAntes = Array.from(document.querySelectorAll('.collapse.show')).map(function(e) { return e.id; }).filter(Boolean);
+       const scrollAntes = window.scrollY;
+       google.script.run.withSuccessHandler(function(jsonStr) {
+         const data = JSON.parse(jsonStr);
+         setTimeout(function() { restaurarEstadoDashboard(abertosAntes, scrollAntes); }, 0); 
+         dadosGlobaisDashboard = data; 
+         
+         document.getElementById('card-total').innerText = data.resumo.total; 
+         document.getElementById('card-pendentes').innerText = data.resumo.pendentes; 
+         document.getElementById('card-emandamento').innerText = data.resumo.emAndamento; 
+         document.getElementById('card-concluidas').innerText = data.resumo.concluidas; 
+         const cardAtr = document.getElementById('card-atrasadas'); if (cardAtr) cardAtr.innerText = data.resumo.atrasadas; 
+         
+         const hojeObj = new Date(); hojeObj.setHours(0,0,0,0); 
+         const setDia = new Date(hojeObj); setDia.setDate(setDia.getDate() + 7); 
+         
+         // 1º passo: status de cada atividade só pelas próprias subtarefas (antes de somar pré-requisitos).
+         // Assim o pré-requisito não depende da ordem das atividades na planilha.
+         data.atividades.forEach(a => {
+           const proprias = a.subatividades;
+           const concl = proprias.filter(s => s.status === 'Concluída').length;
+           a.statusProprio = (proprias.length > 0 && concl === proprias.length) ? 'Concluída'
+             : (proprias.some(s => s.status === 'Em andamento' || s.status === 'Concluída') ? 'Em andamento' : 'Pendente');
+         });
+
+         data.atividades.forEach(ativ => { 
+           let linkedSources = data.atividades.filter(a => { 
+              if(!a.impactos || a.impactos === '-') return false; 
+              let imps = a.impactos.split(/[\>\-]/).map(s => s.trim().toLowerCase()); 
+              return imps.includes(ativ.nome.toLowerCase()); 
+           }); 
+           linkedSources.forEach(src => { 
+             ativ.subatividades.push({ 
+                isDep: true, idSub: 'DEP', 
+                descricao: `🔗 [Pré-requisito] ${src.nome}`, instrucoes: `Aguardando setor de origem.`,
+                prazo: src.prazoExibicao || '-', prazoTimestamp: src.prazoTimestamp || 0, 
+                status: src.statusProprio, responsavel: 'Setor: ' + src.area, roteiro: '-', diasAtraso: src.diasAtraso || 0,
+                justificativa: ''
+             });
+          });
+
+          ativ.totalSubs = ativ.subatividades.length;
+          ativ.concluidas = ativ.subatividades.filter(s => s.status === 'Concluída').length;
+          ativ.progresso = ativ.totalSubs === 0 ? 0 : Math.round((ativ.concluidas / ativ.totalSubs) * 100);
+          
+          let temEmAndamento = ativ.subatividades.some(s => s.status === 'Em andamento' || s.status === 'Concluída');
+          if (ativ.progresso === 100 && ativ.totalSubs > 0) { ativ.statusGeral = 'Concluída'; } 
+          else if (temEmAndamento) { ativ.statusGeral = 'Em andamento'; } 
+          else { ativ.statusGeral = 'Pendente'; }
+          
+          if (ativ.progresso === 100) { ativ.gargalo = "Operação Limpa"; } 
+          else { let pnd = ativ.subatividades.find(s => s.status !== 'Concluída'); if(pnd) ativ.gargalo = pnd.descricao; }
+        });
+
+        data.atividades.sort((a, b) => {
+            if (a.prazoTimestamp === 0 && b.prazoTimestamp === 0) return 0;
+            if (a.prazoTimestamp === 0) return 1;  
+            if (b.prazoTimestamp === 0) return -1; 
+            return a.prazoTimestamp - b.prazoTimestamp; 
+        });
+
+        let htmlContainerAtiv = '';
+        let htmlColAtrasadas = '';
+        let htmlColHoje = '';
+        let htmlColProximos = '';
+
+        data.atividades.forEach(ativ => {
+          let stBadgeColor = ativ.statusGeral === 'Concluída' ? 'success' : ativ.statusGeral === 'Em andamento' ? 'primary' : 'secondary';
+          let pBarClass = ativ.progresso === 100 ? 'success' : '';
+          let gargaloHtml = ativ.progresso === 100 ? `<span class="badge bg-success">Operação Limpa</span>` : `<span class="badge bg-warning text-dark">Bloqueio: ${ativ.gargalo}</span>`;
+          
+          let tableRows = '';
+          let pendingSubs = ativ.subatividades.filter(s => s.status !== 'Concluída');
+          
+          let temSubAtrasada = pendingSubs.some(s => s.prazoTimestamp > 0 && s.prazoTimestamp < hojeObj.getTime());
+          let ativAtrasada = (ativ.statusGeral !== 'Concluída' && ativ.prazoTimestamp > 0 && ativ.prazoTimestamp < hojeObj.getTime());
+          let showInAtrasadas = temSubAtrasada || ativAtrasada;
+
+          let temSubHoje = pendingSubs.some(s => s.prazoTimestamp > 0 && s.prazoTimestamp === hojeObj.getTime());
+          let ativHoje = (ativ.statusGeral !== 'Concluída' && ativ.prazoTimestamp > 0 && ativ.prazoTimestamp === hojeObj.getTime());
+          let showInHoje = temSubHoje || ativHoje;
+
+          let temSubProx = pendingSubs.some(s => s.prazoTimestamp > hojeObj.getTime() && s.prazoTimestamp <= setDia.getTime());
+          let ativProx = (ativ.statusGeral !== 'Concluída' && ativ.prazoTimestamp > hojeObj.getTime() && ativ.prazoTimestamp <= setDia.getTime());
+          let showInProximos = temSubProx || ativProx;
+
+          ativ.subatividades.forEach(sub => {
+            let bC = sub.status === 'Concluída' ? 'bg-success' : sub.status === 'Em andamento' ? 'bg-primary' : 'bg-secondary';
+            let bR = sub.roteiro && sub.roteiro !== '-' ? `<a href="${sub.roteiro}" target="_blank" class="btn btn-sm btn-outline-primary">Link</a>` : '-';
+            
+            let actBtn = '';
+            if (sub.isDep) {
+                actBtn = `<span class="badge bg-secondary">Automático</span>`;
+            } else {
+                let jText = escapeJS(sub.justificativa || '');
+                actBtn = `
+                <div class="btn-group btn-group-sm me-1" role="group" aria-label="Status rápido">
+                  <button class="btn btn-sm ${sub.status === 'Concluída' ? 'btn-success' : 'btn-outline-success'}" onclick="mudarStatusRapido('${sub.idSub}', 'Concluída', this)" title="Marcar como Concluída">✔</button>
+                  <button class="btn btn-sm ${sub.status === 'Em andamento' ? 'btn-primary' : 'btn-outline-primary'}" onclick="mudarStatusRapido('${sub.idSub}', 'Em andamento', this)" title="Marcar como Em andamento">▶</button>
+                  <button class="btn btn-sm ${sub.status === 'Pendente' ? 'btn-secondary' : 'btn-outline-secondary'}" onclick="mudarStatusRapido('${sub.idSub}', 'Pendente', this)" title="Marcar como Pendente">⏸</button>
+                </div>
+                <button class="btn btn-sm btn-outline-dark" onclick="abrirModal('${sub.idSub}', '${sub.status}', '${jText}')" title="Atualizar com observação">💬</button>
+                <button class="btn btn-sm btn-outline-primary" onclick="abrirModalEdicao('${sub.idSub}', '${escapeJS(sub.descricao)}', '${escapeJS(sub.instrucoes)}', '${escapeJS(sub.prazoCru)}', '${escapeJS(sub.roteiro)}')" title="Editar Tarefa">✏️</button>
+                <button class="btn btn-sm btn-outline-danger btn-gestor" onclick="excluirSub('${sub.idSub}')" title="Arquivar Tarefa (somente gestores)">🗑️</button>`;
+            }
+
+            tableRows += `<tr class="linha-sub" data-resp="${escapeHTML(sub.responsavel || '')}" data-status="${sub.status}">
+              <td><strong>${sub.descricao}</strong><br><small class="text-muted">${sub.instrucoes}</small></td>
+              <td>${sub.prazo}</td>
+              <td><span class="badge ${bC} status-badge">${sub.status}</span></td>
+              <td>${sub.responsavel || '-'}</td>
+              <td>${bR}</td>
+              <td style="white-space:nowrap;">${actBtn}</td>
+            </tr>`;
+          });
+
+          function renderKanbanGroup(tipo, showGroup, colorHex, textClass) {
+            if (!showGroup) return '';
+            let uId = 'kb-' + tipo + '-' + ativ.idAtiv;
+            let sHtml = '';
+            
+            if (pendingSubs.length > 0) {
+              pendingSubs.forEach(s => {
+                let isThisSubDelayed = (s.prazoTimestamp > 0 && s.prazoTimestamp < hojeObj.getTime());
+                let sDanger = isThisSubDelayed ? 'text-danger fw-bold' : 'text-dark';
+                let badgeAtraso = isThisSubDelayed ? '<span class="badge bg-danger ms-1" style="font-size:9px;">Atrasada</span>' : '';
+                sHtml += `<div class="p-2 border-bottom pc-kb-item">
+                            <strong class="small ${sDanger}">↳ ${s.descricao}${badgeAtraso}</strong><br>
+                            <small class="text-muted">Prazo: ${s.prazo} <br> Resp:${s.responsavel || '-'}</small>
+                          </div>`;
+              });
+            } else {
+              sHtml = `<div class="p-2 pc-kb-item"><small class="text-muted">Sem itens operacionais pendentes.</small></div>`;
+            }
+
+            let qtdBadge = pendingSubs.length > 0 ? `<span class="badge bg-secondary rounded-pill">${pendingSubs.length}</span>` : ``;
+
+            return `<div class="task-card border-top border-4 p-2 rounded mb-2 shadow-sm" style="border-top-color: ${colorHex} !important;">
+                       <div class="d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#${uId}">
+                         <div>
+                           <strong class="small ${textClass}">📦 ${ativ.nome}</strong><br>
+                           <small class="text-muted" style="font-size: 11px;">Prazo Final: ${ativ.prazoExibicao} ▼</small>
+                         </div>
+                         ${qtdBadge}
+                       </div>
+                       <div id="${uId}" class="collapse mt-2 border rounded overflow-hidden">
+                          ${sHtml}
+                       </div>
+                     </div>`;
+          }
+
+          htmlColAtrasadas += renderKanbanGroup('atraso', showInAtrasadas, '#dc3545', 'text-danger');
+          htmlColHoje += renderKanbanGroup('hoje', showInHoje, '#d39e00', 'text-warning');
+          htmlColProximos += renderKanbanGroup('prox', showInProximos, '#0d6efd', 'text-primary');
+
+          htmlContainerAtiv += `
+            <div class="accordion-item ativ-item-wrap border-0 mb-3 bg-transparent">
+              <div class="ativ-header-card p-3" data-bs-toggle="collapse" data-bs-target="#col-${ativ.idAtiv}">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div class="w-50">
+                    <h5 class="mb-1 fw-bold text-primary">${ativ.nome} <span class="badge bg-${stBadgeColor} ms-2 fs-6">${ativ.statusGeral}</span></h5>
+                    <small class="text-muted">Área: <strong>${ativ.area}</strong> | Prazo Final: <strong class="text-dark">${ativ.prazoExibicao}</strong></small>
+                  </div>
+                  <div class="text-end">
+                    ${gargaloHtml}
+                    <div class="fw-bold mt-1 text-primary">${ativ.progresso}% Sincronizado</div>
+                  </div>
+                </div>
+                <div class="progresso-container"><div class="progresso-bar ${pBarClass}" style="width: ${ativ.progresso}%"></div></div>
+              </div>
+              <div id="col-${ativ.idAtiv}" class="accordion-collapse collapse">
+                <div class="card card-body border-0 shadow-sm mb-3 pc-tabela-sub">
+                  <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Tarefa</th><th>Prazo</th><th>Status</th><th>Resp.</th><th>Link</th><th>Ação</th></tr></thead>
+                    <tbody>${tableRows.length > 0 ? tableRows : '<tr><td colspan="6" class="text-center text-muted">Nenhuma subtarefa indexada.</td></tr>'}</tbody>
+                  </table>
+                  <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <button class="btn btn-sm btn-outline-success fw-bold shadow-sm" onclick="abrirModalNovaSub('${ativ.idAtiv}')">+ Adicionar Subtarefa</button>
+                    <div class="d-flex"><button class="btn btn-sm btn-outline-secondary shadow-sm px-3" title="Editar Atividade Principal" onclick="abrirModalEditarAtividade('${ativ.idAtiv}', '${escapeJS(ativ.nome)}', '${escapeJS(ativ.area)}', '${escapeJS(ativ.prazoPrincipal)}', '${escapeJS(ativ.impactos || '-')}')">⚙️ Editar Configurações</button>
+                    <button class="btn btn-sm btn-outline-danger shadow-sm px-3 ms-2 btn-gestor" title="Excluir Atividade Principal (somente gestores)" onclick="excluirAtividade('${ativ.idAtiv}', '${escapeJS(ativ.nome)}')">🗑️ Excluir atividade</button></div>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        });
+
+        document.getElementById('col-atrasadas').innerHTML = htmlColAtrasadas;
+        document.getElementById('col-hoje').innerHTML = htmlColHoje;
+        document.getElementById('col-proximos').innerHTML = htmlColProximos;
+        document.getElementById('container-atividades').innerHTML = htmlContainerAtiv;
+
+        if(document.getElementById('view-mapa').classList.contains('active')) {
+            agendarRenderMapa();
+        }
+      }).getDashboardData();
+    }
+
+    // ==========================================
+    // 3. ARRANQUE DA PÁGINA
+    // ==========================================
+    document.addEventListener("DOMContentLoaded", () => {
+      carregarUsuarioAtual();
+      ocultarCamposAutor();
+      carregarColaboradores();
+      carregarDadosDashboard();
+      carregarListaTemplates();
+      
+      const toolbarOpcoes = [
+        ['bold', 'italic', 'underline', 'strike'], 
+        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+        [{ 'color': [] }, { 'background': [] }],
+        ['link'],
+        ['clean']
+      ];
+      
+      quillTpl = new Quill('#tpl-corpo-editor', { theme: 'snow', modules: { toolbar: toolbarOpcoes } });
+      quillEnv = new Quill('#env-corpo-editor', { theme: 'snow', modules: { toolbar: toolbarOpcoes } });
+      quillAssinatura = new Quill('#assinatura-editor', { theme: 'snow', modules: { toolbar: toolbarOpcoes } });
+
+      document.getElementById('modal-status').addEventListener('change', function() {
+        if(this.value === 'Concluída') {
+          document.getElementById('div-data').style.display = 'block'; 
+          document.getElementById('modal-data').valueAsDate = new Date();
+        } else {
+          document.getElementById('div-data').style.display = 'none'; 
+        }
+      });
+    });
+
+    function switchView(viewId, linkElement) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + viewId).classList.add('active');
+      linkElement.classList.add('active');
+      
+      if(viewId === 'historico') carregarHistorico();
+      if(viewId === 'config') carregarConfiguracoes();
+      if(viewId === 'emails') carregarListaTemplates();
+      if(viewId === 'mapa' && dadosGlobaisDashboard) { agendarRenderMapa(); }
+    }
+
+    function filtrarDashboard() {
+      const filtro = document.getElementById('input-busca-dash').value.toLowerCase();
+      document.querySelectorAll('.ativ-item-wrap').forEach(c => { 
+          c.style.display = c.innerText.toLowerCase().includes(filtro) ? '' : 'none'; 
+      });
+    }
+
+    function agendarRenderMapa() {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          if (document.getElementById('view-mapa')?.classList.contains('active') && dadosGlobaisDashboard) {
+            renderizarMapaVisual(dadosGlobaisDashboard);
+          }
+        }, 100);
+      });
+    }
+
+    // ==========================================
+    // 4. MOTOR D3.JS: GRELHA ESTÁTICA COM PAN/ZOOM CORRIGIDO
+    // ==========================================
+    function alternarEdicaoMapa() {
+        mapaEmEdicao = !mapaEmEdicao;
+        const btn = document.getElementById('btn-editar-mapa');
+        const mapa = document.getElementById('mapa-conteudo');
+        const instrucoes = document.getElementById('mapa-instrucoes');
+        
+        if (mapaEmEdicao) {
+            btn.classList.replace('btn-outline-primary', 'btn-primary');
+            btn.innerHTML = '✅ Concluir Edição';
+            mapa.classList.add('modo-edicao');
+            instrucoes.innerHTML = '<span class="text-primary"><strong>MODO DE EDIÇÃO ATIVO:</strong> Clique no fundo vazio para criar Círculos. Clique num nó e arraste para criar setas. Clique num nó para o apagar. A Rede Guarda-se Automaticamente.</span>';
+        } else {
+            btn.classList.replace('btn-primary', 'btn-outline-primary');
+            btn.innerHTML = '✏️ Editar Ligações';
+            mapa.classList.remove('modo-edicao');
+            instrucoes.innerHTML = '<strong>Arraste o fundo para mover a tela.</strong> Clique nos nós para expandir a árvore ou ver detalhes.';
+            
+            salvarEdicoesMapa();
+        }
+    }
+
+    function fecharDetalhesD3() { document.getElementById('detail-panel').classList.remove('open'); }
+
+    function abrirDetalhesD3(ativ, dNode) {
+      const colorPicker = document.getElementById('node-color-picker');
+      const btnReset = document.getElementById('btn-reset-color');
+      
+      let corBase;
+      if (dNode.group === 'atividade') {
+        corBase = (ativ && ativ.statusGeral === 'Concluída') ? corAtivConcluida : corAtivPendente;
+      } else if (dNode.group === 'root') { corBase = corRoot; } 
+      else { corBase = corSetor; }
+
+      colorPicker.value = coresIndividuais[dNode.id] || corBase;
+
+      colorPicker.oninput = function(e) {
+         coresIndividuais[dNode.id] = e.target.value;
+         localStorage.setItem('coresIndividuais', JSON.stringify(coresIndividuais));
+         if (typeof updateAnim === 'function') updateAnim();
+      };
+
+      btnReset.onclick = function() {
+         delete coresIndividuais[dNode.id];
+         localStorage.setItem('coresIndividuais', JSON.stringify(coresIndividuais));
+         colorPicker.value = corBase;
+         if (typeof updateAnim === 'function') updateAnim();
+      };
+
+      if (!ativ || dNode.group === 'root' || dNode.group === 'setor') {
+          let tipoNome = dNode.group === 'root' ? 'Topo de Hierarquia' : dNode.group === 'setor' ? 'Setor/Área' : 'Aviso de Sistema';
+          document.getElementById('detail-title-d3').textContent = dNode ? dNode.label : 'Atividade Vinculada';
+          document.getElementById('detail-meta-d3').innerHTML = `<strong>Tipo:</strong> ${tipoNome} <br> ${!ativ && dNode.group === 'atividade' ? '<br><strong style="color: #ff9800;">Atividade não cadastrada:</strong> Gerada automaticamente porque outra tarefa depende dela.' : ''}`;
+          document.getElementById('detail-list-d3').innerHTML = '<li class="empty" style="color:#A7A9AE;">Use o seletor de cor no topo do painel para personalizar esta bolinha.</li>';
+          document.getElementById('detail-panel').classList.add('open');
+          return;
+      }
+      
+      document.getElementById('detail-title-d3').textContent = ativ.nome || 'Atividade';
+      document.getElementById('detail-meta-d3').innerHTML = `<strong>Setor:</strong> ${ativ.area || '-'} <br> <strong>Status:</strong> ${ativ.statusGeral || 'Pendente'} <br> <strong>Sincronia:</strong> ${ativ.progresso || 0}%`;
+      
+      const ul = document.getElementById('detail-list-d3');
+      ul.innerHTML = '';
+      if (!ativ.subatividades || ativ.subatividades.length === 0) {
+        ul.innerHTML = '<li class="empty">Nenhuma subtarefa indexada.</li>';
+      } else {
+        ativ.subatividades.forEach(s => {
+          let li = document.createElement('li');
+          let isDone = s.status === 'Concluída';
+          li.className = isDone ? 'done' : '';
+          li.innerHTML = `${isDone ? '✓ ' : '○ '} ${escapeHTML(s.descricao || '-')} <br><span style="font-size:11px; opacity:0.7;">Responsável: ${escapeHTML(s.responsavel || '-')} | Prazo: ${escapeHTML(s.prazo || '-')}</span>`;
+          ul.appendChild(li);
+        });
+      }
+      document.getElementById('detail-panel').classList.add('open');
+    }
+
+    function renderizarMapaVisual(dados) {
+      if (typeof d3 === 'undefined') {
+        document.getElementById('mapa-conteudo').innerHTML = '<div class="text-center py-5 text-danger">Falha ao carregar motor D3.js. Atualize a página.</div>';
+        return;
+      }
+
+      try {
+        const mapElem = document.getElementById('mapa-conteudo');
+        mapElem.innerHTML = `
+          <svg id="d3-svg"></svg>
+          <div class="legenda-d3">
+            <div class="lg-item"><span class="lg-dot" style="background:${corRoot}; border-radius:50%;"></span>Topos de Hierarquia</div>
+            <div class="lg-item"><span class="lg-dot" style="background:${corSetor}; border-radius:50%;"></span>Setores Base</div>
+            <div class="lg-item"><span class="lg-dot" style="background:${corAtivPendente}; border-radius:50%;"></span>Atividade Pendente</div>
+            <div class="lg-item"><span class="lg-dot" style="background:${corAtivConcluida}; border-radius:50%;"></span>Atividade Concluída</div>
+          </div>
+          <div id="detail-panel">
+            <div class="detail-header">
+              <h3 id="detail-title-d3"></h3>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input type="color" id="node-color-picker" title="Mudar cor DESTA bolinha" style="width:24px; height:24px; padding:0; border:none; cursor:pointer; background:transparent;">
+                <button id="btn-reset-color" title="Restaurar cor padrão" style="background:none; border:none; color:#A7A9AE; cursor:pointer; font-size:16px;">↺</button>
+                <button id="detail-close-d3" aria-label="Fechar" onclick="fecharDetalhesD3()" style="margin-left:5px;">&times;</button>
+              </div>
+            </div>
+            <p id="detail-meta-d3"></p>
+            <ul id="detail-list-d3"></ul>
+          </div>
+        `;
+
+        const width = mapElem.clientWidth || 1000;
+        const height = mapElem.clientHeight || 600;
+        const cx = width / 2;
+        const SPREAD = 300; 
+        const DROP = 140;   
+
+        const svg = d3.select('#d3-svg');
+
+        svg.append('rect')
+          .attr('width', '100%').attr('height', '100%')
+          .attr('fill', 'transparent')
+          .style('pointer-events', 'all').style('cursor', 'grab')
+          .on('mousedown', function () { d3.select(this).style('cursor', 'grabbing'); })
+          .on('mouseup', function () { d3.select(this).style('cursor', 'grab'); })
+          .on('click', (e) => {
+            if (mapaEmEdicao) {
+              const nome = prompt('Nome da nova Bolinha (Setor/Área):');
+              if (nome && nome.trim() !== '') {
+                const [px, py] = d3.pointer(e, g.node());
+                const novoId = 'livre_' + Date.now();
+                const novoNo = { id: novoId, label: nome.trim(), group: 'setor', data: null, x: px, y: py, fx: px, fy: py, isNew: true, isFixed: true };
+                allNodes.push(novoNo);
+                nodeMap.set(novoId, novoNo);
+                updateAnim();
+              }
+            } else {
+              fecharDetalhesD3();
+            }
+          });
+
+        const g = svg.append('g');
+
+        const zoom = d3.zoom()
+          .scaleExtent([0.1, 4])
+          .clickDistance(5) 
+          .on('zoom', (e) => g.attr('transform', e.transform));
+        svg.call(zoom).on('dblclick.zoom', null);
+
+        const normalize = (str) => String(str).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+        allNodes = [];
+        allLinks = [];
+        const nodeMap = new Map();
+        const linkSet = new Set();
+        const treeChildren = new Map(); 
+
+        function ensureNode(label, defaultGroup, data = null) {
+          if (!label || label === '-') return null;
+          const id = normalize(label);
+          if (id === 'geral' || id === '') return null;
+
+          if (!nodeMap.has(id)) {
+            const n = { id, label, group: defaultGroup, data, isFixed: false };
+            allNodes.push(n);
+            nodeMap.set(id, n);
+          } else {
+            const n = nodeMap.get(id);
+            if (n.group === 'root' || n.group === 'setor') {
+              if (data && !n.data) n.data = data;
+            } else if (defaultGroup === 'setor') {
+              n.group = 'setor';
+            } else if (defaultGroup === 'atividade') {
+              n.group = 'atividade';
+              if (data && !n.data) n.data = data;
+            }
+          }
+          return nodeMap.get(id);
+        }
+
+        function addLink(srcId, tgtId, kind = 'hier') {
+          if (srcId === tgtId) return;
+          const key = srcId + '->' + tgtId;
+          if (linkSet.has(key)) return;
+          linkSet.add(key);
+          allLinks.push({ source: srcId, target: tgtId, kind });
+        }
+
+        function addTree(parent, child) {
+          if (!parent || !child || parent.id === child.id) return;
+          if (!treeChildren.has(parent.id)) treeChildren.set(parent.id, []);
+          const arr = treeChildren.get(parent.id);
+          if (!arr.includes(child)) arr.push(child);
+        }
+
+        const nDir = ensureNode('Diretoria', 'root');
+        const nRep = ensureNode('Repport', 'atividade');
+        const nGer = ensureNode('Gerência', 'root');
+        const setoresBase = [
+          ensureNode('Controladoria', 'setor'),
+          ensureNode('Contábil', 'setor'),
+          ensureNode('Fiscal', 'setor'),
+          ensureNode('Auditoria Interna', 'setor')
+        ];
+
+        const fixar = (n, x, y) => { n.fx = x; n.fy = y; n.isFixed = true; };
+        fixar(nDir, cx, 60);
+        fixar(nRep, cx, 140);
+        fixar(nGer, cx, 220);
+        fixar(setoresBase[0], cx - 450, 320);
+        fixar(setoresBase[1], cx - 150, 320);
+        fixar(setoresBase[2], cx + 150, 320);
+        fixar(setoresBase[3], cx + 450, 320);
+
+        addLink(nGer.id, nRep.id);
+        addLink(nRep.id, nDir.id);
+        addTree(nDir, nRep);
+        addTree(nRep, nGer);
+        setoresBase.forEach(s => { addLink(nGer.id, s.id); addTree(nGer, s); });
+
+        dados.atividades.forEach(a => ensureNode(a.nome, 'atividade', a));
+
+        dados.atividades.forEach(a => {
+          const ativNode = ensureNode(a.nome, 'atividade', a);
+          if (!ativNode) return;
+
+          if (a.area && a.area !== '-') {
+            const areaNode = ensureNode(a.area, 'setor');
+            if (areaNode && areaNode.id !== ativNode.id) {
+              addLink(areaNode.id, ativNode.id, ativNode.isFixed ? 'dep' : 'hier');
+              if (!ativNode.isFixed) addTree(areaNode, ativNode);
+              if (!areaNode.isFixed) { addLink(nGer.id, areaNode.id); addTree(nGer, areaNode); }
+            }
+          } else if (!ativNode.isFixed && ativNode.group !== 'root') {
+            addLink(nGer.id, ativNode.id);
+            addTree(nGer, ativNode);
+          }
+
+          if (a.impactos && a.impactos !== '-') {
+            const imps = String(a.impactos).split(/[>\-]/).map(s => s.trim()).filter(Boolean);
+            let curr = ativNode;
+            imps.forEach(imp => {
+              const impNode = ensureNode(imp, 'atividade');
+              if (impNode && impNode.id !== curr.id) {
+                const placeholder = impNode.group === 'atividade' && !impNode.data && !impNode.isFixed;
+                addLink(curr.id, impNode.id, placeholder ? 'hier' : 'dep');
+                if (placeholder) addTree(curr, impNode);
+                curr = impNode;
+              }
+            });
+          }
+        });
+
+        expandedNodes = new Set([nDir.id, nRep.id, nGer.id]);
+
+        const linkGroup = g.append('g').attr('class', 'links');
+        const nodeGroup = g.append('g').attr('class', 'nodes');
+        const dragLine = g.append('line').attr('class', 'drag-line').style('display', 'none');
+        let sourceNode = null;
+        let visibleNodes = [];
+
+        function removerNo(id) {
+          allNodes = allNodes.filter(n => n.id !== id);
+          allLinks = allLinks.filter(l => l.source !== id && l.target !== id);
+          nodeMap.delete(id);
+          treeChildren.delete(id);
+          treeChildren.forEach((arr, k) => treeChildren.set(k, arr.filter(n => n.id !== id)));
+          expandedNodes.delete(id);
+        }
+
+        const dragBehavior = d3.drag()
+          .filter((e) => mapaEmEdicao && !e.ctrlKey && !e.button)
+          .subject((e) => ({ x: e.x, y: e.y }))
+          .on('start', (e, d) => {
+            sourceNode = d;
+            dragLine.style('display', 'block').attr('x1', d.x).attr('y1', d.y).attr('x2', d.x).attr('y2', d.y);
+          })
+          .on('drag', (e) => { dragLine.attr('x2', e.x).attr('y2', e.y); })
+          .on('end', (e) => {
+            dragLine.style('display', 'none');
+            if (!sourceNode) return;
+            let alvo = null;
+            visibleNodes.forEach(n => {
+              if (n.id !== sourceNode.id && Math.hypot(n.x - e.x, n.y - e.y) < 30) alvo = n;
+            });
+            if (alvo) {
+              addLink(sourceNode.id, alvo.id, sourceNode.group === 'atividade' ? 'dep' : 'hier');
+              updateAnim();
+            }
+            sourceNode = null;
+          });
+
+        function onNodeClick(e, d) {
+          e.stopPropagation();
+
+          if (mapaEmEdicao) {
+            if (d.isFixed && !d.isNew) return alert('Não pode apagar os nós da espinha dorsal do sistema.');
+            if (confirm(`Deseja apagar o nó "${d.label}" e as suas ligações?`)) {
+              removerNo(d.id);
+              updateAnim();
+            }
+            return;
+          }
+
+          abrirDetalhesD3(d.data, d);
+
+          const temFilhos = (treeChildren.get(d.id) || []).length > 0;
+          if (temFilhos && d.id !== 'repport') {
+            if (expandedNodes.has(d.id)) expandedNodes.delete(d.id); else expandedNodes.add(d.id);
+            updateAnim();
+          }
+        }
+
+        function desenharNo(d) {
+          const el = d3.select(this);
+          
+          let corBase;
+          if (d.group === 'atividade') {
+            const concluida = d.data && d.data.statusGeral === 'Concluída';
+            corBase = concluida ? corAtivConcluida : corAtivPendente;
+          } else if (d.group === 'root') { corBase = corRoot; } 
+          else { corBase = corSetor; }
+
+          const corFinal = coresIndividuais[d.id] || corBase;
+          const raio = d.group === 'root' ? 16 : d.group === 'setor' ? 14 : 12;
+
+          el.append('circle').attr('r', raio).attr('fill', corFinal).style('cursor', 'pointer')
+            .style('filter', `drop-shadow(0 0 8px ${corFinal}99)`); 
+
+          el.append('text').text(d.label)
+            .attr('dy', d.group === 'atividade' ? 4 : 28)
+            .attr('dx', d.group === 'atividade' ? 18 : 0)
+            .attr('text-anchor', d.group === 'atividade' ? 'start' : 'middle')
+            .style('fill', '#F2F2F0')
+            .style('font-size', d.group === 'atividade' ? '12.5px' : '11.5px')
+            .style('font-weight', d.group === 'atividade' ? '600' : '700')
+            .style('pointer-events', 'none').style('text-shadow', '0 2px 4px rgba(0,0,0,1)');
+        }
+
+        function updateAnim() {
+          const visibleSet = new Set([nDir.id]);
+          const fila = [nDir];
+          while (fila.length) {
+            const cur = fila.shift();
+            if (!expandedNodes.has(cur.id)) continue;
+            (treeChildren.get(cur.id) || []).forEach(c => {
+              if (!visibleSet.has(c.id)) { visibleSet.add(c.id); fila.push(c); }
+            });
+          }
+          allNodes.forEach(n => { if (n.isNew) visibleSet.add(n.id); });
+
+          const posicionados = new Set([nDir, nRep, nGer, ...setoresBase].map(n => n.id));
+          const calc = [...setoresBase, nGer, nRep];
+          while (calc.length) {
+            const p = calc.shift();
+            if (!expandedNodes.has(p.id)) continue;
+            const filhos = (treeChildren.get(p.id) || []).filter(c => !posicionados.has(c.id) && visibleSet.has(c.id));
+            if (!filhos.length) continue;
+            filhos.sort((a, b) => a.label.localeCompare(b.label));
+            const inicioX = p.fx - ((filhos.length - 1) * SPREAD) / 2;
+            filhos.forEach((c, i) => {
+              c.fx = inicioX + i * SPREAD;
+              c.fy = p.fy + DROP;
+              posicionados.add(c.id);
+              calc.push(c);
+            });
+          }
+
+          visibleNodes = allNodes.filter(n => visibleSet.has(n.id));
+          visibleNodes.forEach(n => { n.x = n.fx ?? cx; n.y = n.fy ?? 320; });
+          const visibleLinks = allLinks.filter(l => visibleSet.has(l.source) && visibleSet.has(l.target));
+
+          let linkSel = linkGroup.selectAll('line.link-vis').data(visibleLinks, d => d.source + '->' + d.target);
+          linkSel.exit().remove();
+          const linkEnter = linkSel.enter().append('line')
+            .attr('class', 'link-vis')
+            .attr('stroke', 'rgba(255,255,255,0.25)')
+            .attr('stroke-width', 1.5)
+            .attr('opacity', 0);
+          linkEnter.transition().duration(250).attr('opacity', 1);
+          linkSel = linkEnter.merge(linkSel)
+            .attr('x1', d => nodeMap.get(d.source).x).attr('y1', d => nodeMap.get(d.source).y)
+            .attr('x2', d => nodeMap.get(d.target).x).attr('y2', d => nodeMap.get(d.target).y);
+
+          const nodeSel = nodeGroup.selectAll('g.node').data(visibleNodes, d => d.id);
+          nodeSel.exit().remove();
+          const nodeEnter = nodeSel.enter().append('g')
+            .attr('class', 'node')
+            .attr('opacity', 0)
+            .call(dragBehavior)
+            .on('click', onNodeClick);
+          nodeEnter.each(desenharNo);
+          nodeEnter.transition().duration(250).attr('opacity', 1);
+          nodeEnter.merge(nodeSel).attr('transform', d => `translate(${d.x},${d.y})`);
+        }
+
+        updateAnim();
+
+        const xs = visibleNodes.map(n => n.x);
+        const ys = visibleNodes.map(n => n.y);
+        if (xs.length) {
+          const minX = Math.min(...xs) - 80, maxX = Math.max(...xs) + 80;
+          const minY = Math.min(...ys) - 80, maxY = Math.max(...ys) + 80;
+          const bw = maxX - minX, bh = maxY - minY;
+          const scale = Math.max(0.4, Math.min(1.5, 0.85 / Math.max(bw / width, bh / height)));
+          const tx = width / 2 - scale * (minX + bw / 2);
+          const ty = height / 2 - scale * (minY + bh / 2);
+          svg.call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+        }
+
+      } catch (err) {
+        document.getElementById('mapa-conteudo').innerHTML = '<div class="text-center py-5 text-danger">Falha ao montar árvore D3: ' + err.message + '</div>';
+      }
+    }
+
+    function salvarEdicoesMapa() {
+      if (!allNodes || allNodes.length === 0) return; 
+
+      const idDe = (v) => (typeof v === 'object' ? v.id : v);
+      let updates = [];
+
+      allNodes.filter(n => n.group === 'atividade' && n.data).forEach(node => {
+        const parentLinks = allLinks.filter(l => l.kind !== 'dep' && idDe(l.target) === node.id);
+        let areaNome = '-';
+        if (parentLinks.length > 0) {
+          const parentNode = allNodes.find(n => n.id === idDe(parentLinks[0].source));
+          if (parentNode && parentNode.group !== 'root') areaNome = parentNode.label;
+        }
+
+        const childLinks = allLinks.filter(l => idDe(l.source) === node.id);
+        const impactosArr = childLinks.map(l => {
+          const tgtNode = allNodes.find(n => n.id === idDe(l.target));
+          return tgtNode ? tgtNode.label : null;
+        }).filter(Boolean);
+
+        updates.push({
+          idAtiv: node.data.idAtiv,
+          area: areaNome,
+          impactos: impactosArr.length > 0 ? impactosArr.join(' > ') : '-'
+        });
+      });
+
+      google.script.run
+        .withSuccessHandler(function() {
+          carregarDadosDashboard();
+          mostrarNotificacao("Rede Topológica Atualizada!");
+        })
+        .salvarMapaVisNetwork(updates);
+    }
+    
+    function abrirModal(id, statusAtual, justificativaAtual) { 
+        document.getElementById('modal-idSub').value = id; 
+        document.getElementById('modal-status').value = statusAtual; 
+        document.getElementById('modal-responsavel').value = nomeLogado(true); 
+        document.getElementById('modal-justificativa').value = (justificativaAtual && justificativaAtual !== 'undefined' && justificativaAtual !== 'null') ? justificativaAtual : ""; 
+        document.getElementById('modal-status').dispatchEvent(new Event('change')); 
+        new bootstrap.Modal(document.getElementById('modalAtualizacao')).show(); 
+    }
+    
+    function salvarAtualizacao() { 
+        const id = document.getElementById('modal-idSub').value;
+        const st = document.getElementById('modal-status').value;
+        const r = document.getElementById('modal-responsavel').value;
+        const d = document.getElementById('modal-data').value;
+        const j = document.getElementById('modal-justificativa').value; 
+        if(!r) return alert("Selecione Responsável."); 
+        
+        bootstrap.Modal.getInstance(document.getElementById('modalAtualizacao')).hide(); 
+
+        google.script.run.withSuccessHandler(function() { 
+            carregarDadosDashboard(); 
+            mostrarNotificacao("Estado atualizado com sucesso!");
+        }).atualizarSubatividade(id, st, r, d, j); 
+    }
+    
+    function abrirModalEditarAtividade(id, nome, area, prazo, impactos) {
+        document.getElementById('edit-ativ-id').value = id;
+        document.getElementById('edit-ativ-nome').value = nome;
+        document.getElementById('edit-ativ-area').value = area;
+        document.getElementById('edit-ativ-prazo').value = (prazo === '-' || prazo === 'undefined' || prazo === 'null') ? '' : prazo;
+        document.getElementById('edit-ativ-imp').value = (impactos === '-' || impactos === 'undefined' || impactos === 'null') ? '' : impactos;
+        
+        new bootstrap.Modal(document.getElementById('modalEditarAtividade')).show();
+    }
+
+    function salvarEdicaoAtividade() {
+        const id = document.getElementById('edit-ativ-id').value;
+        const resp = nomeLogado();
+        const nome = document.getElementById('edit-ativ-nome').value;
+        const area = document.getElementById('edit-ativ-area').value;
+        const prazo = document.getElementById('edit-ativ-prazo').value;
+        const impactos = document.getElementById('edit-ativ-imp').value;
+
+        if(!resp || !nome) return alert("Preencha o nome da atividade e o responsável pela edição.");
+
+        bootstrap.Modal.getInstance(document.getElementById('modalEditarAtividade')).hide();
+
+        google.script.run.withSuccessHandler(function() {
+            carregarDadosDashboard();
+            mostrarNotificacao("Configurações da Atividade atualizadas!");
+        }).editarAtividadePrincipal(id, nome, area, impactos, prazo, resp);
+    }
+
+    function abrirModalEdicao(idSub, desc, inst, prazo, link) { 
+        document.getElementById('edit-idSub').value = idSub; 
+        document.getElementById('edit-desc').value = desc; 
+        document.getElementById('edit-inst').value = inst; 
+        document.getElementById('edit-prazo').value = (prazo === '-' || prazo === 'undefined' || prazo === 'null') ? '' : prazo; 
+        document.getElementById('edit-link').value = (link === '-' || link === 'undefined' || link === 'null') ? '' : link; 
+         
+        new bootstrap.Modal(document.getElementById('modalEditarCadastro')).show(); 
+    }
+    
+    function salvarEdicaoSubatividade() { 
+        const id = document.getElementById('edit-idSub').value;
+        const r = nomeLogado();
+        const desc = document.getElementById('edit-desc').value;
+        const inst = document.getElementById('edit-inst').value;
+        const prazo = document.getElementById('edit-prazo').value;
+        const link = document.getElementById('edit-link').value; 
+        if(!r || !desc) return alert("Dados insuficientes."); 
+
+        bootstrap.Modal.getInstance(document.getElementById('modalEditarCadastro')).hide();
+
+        google.script.run.withSuccessHandler(function() { 
+            carregarDadosDashboard(); 
+            mostrarNotificacao("Tarefa alterada com sucesso!");
+        }).editarCadastroSubatividade(id, desc, inst, prazo, link, r); 
+    }
+
+    function excluirSub(idSub) {
+      if (!confirm("Arquivar esta subtarefa?\n\nEla sai do Portal, mas continua guardada na planilha (status 'Arquivada').")) return;
+      google.script.run
+        .withSuccessHandler(function() {
+            carregarDadosDashboard();
+            mostrarNotificacao("Subtarefa arquivada!");
+        })
+        .withFailureHandler(function(err) {
+            alert('Não foi possível arquivar: ' + (err && err.message ? err.message : err));
+        })
+        .excluirSubatividade(idSub, usuarioAtual ? usuarioAtual.nome : '');
+    }
+
+    function abrirModalNovaSub(idAtiv) {
+        document.getElementById('add-sub-idAtiv').value = idAtiv;
+        document.getElementById('add-sub-resp').value = nomeLogado(true);
+        document.getElementById('add-sub-desc').value = "";
+        document.getElementById('add-sub-inst').value = "";
+        document.getElementById('add-sub-prazo').value = "";
+        document.getElementById('add-sub-link').value = "";
+        new bootstrap.Modal(document.getElementById('modalNovaSubtarefa')).show();
+    }
+
+    function salvarNovaSub() {
+        const idAtiv = document.getElementById('add-sub-idAtiv').value;
+        const resp = document.getElementById('add-sub-resp').value;
+        const subData = { descricao: document.getElementById('add-sub-desc').value, instrucoes: document.getElementById('add-sub-inst').value, prazo: document.getElementById('add-sub-prazo').value, link: document.getElementById('add-sub-link').value };
+        if(!resp || !subData.descricao) return alert("Preencha o responsável e a descrição da tarefa.");
+        
+        bootstrap.Modal.getInstance(document.getElementById('modalNovaSubtarefa')).hide();
+        
+        google.script.run.withSuccessHandler(function() { 
+            carregarDadosDashboard(); 
+            mostrarNotificacao("Nova Tarefa Adicionada!"); 
+        }).adicionarSubatividadeExistente(idAtiv, subData, resp);
+    }
+
+    function carregarParaEdicao() {
+        const idx = document.getElementById('select-edit-template').value;
+        if (idx !== "") {
+            document.getElementById('tpl-id').value = templatesGlobais[idx][0];
+            document.getElementById('tpl-nome').value = templatesGlobais[idx][1];
+            document.getElementById('tpl-assunto').value = templatesGlobais[idx][2];
+            quillTpl.root.innerHTML = templatesGlobais[idx][3];
+            
+            document.getElementById('tpl-dest').value = templatesGlobais[idx][4] || "";
+            document.getElementById('tpl-cc').value = templatesGlobais[idx][5] || "";
+            
+            document.getElementById('btn-salvar-modelo').innerText = "Atualizar Modelo";
+            document.getElementById('btn-excluir-modelo').style.display = "block";
+        } else {
+            document.getElementById('tpl-id').value = "";
+            document.getElementById('tpl-nome').value = "";
+            document.getElementById('tpl-assunto').value = "";
+            document.getElementById('tpl-dest').value = "";
+            document.getElementById('tpl-cc').value = "";
+            
+            quillTpl.setContents([]);
+            document.getElementById('btn-salvar-modelo').innerText = "Guardar Novo Modelo";
+            document.getElementById('btn-excluir-modelo').style.display = "none";
+        }
+    }
+    
+    function salvarModeloEmail() { 
+        const id = document.getElementById('tpl-id').value;
+        const r = nomeLogado(), 
+              n = document.getElementById('tpl-nome').value, 
+              a = document.getElementById('tpl-assunto').value,
+              dest = document.getElementById('tpl-dest').value,
+              cc = document.getElementById('tpl-cc').value,
+              c = quillTpl.root.innerHTML; 
+              
+        if(!r || !n || quillTpl.getText().trim() === '') return alert("Preencha todos os campos obrigatórios."); 
+        
+        document.getElementById('btn-salvar-modelo').innerText = "A Sincronizar...";
+        document.getElementById('btn-salvar-modelo').disabled = true;
+
+        if (id) {
+            google.script.run.withSuccessHandler(function() { 
+                document.getElementById('form-template').reset(); 
+                quillTpl.setContents([]); 
+                document.getElementById('select-edit-template').value = "";
+                carregarParaEdicao();
+                document.getElementById('btn-salvar-modelo').disabled = false;
+                carregarListaTemplates(); 
+                mostrarNotificacao("Modelo Atualizado com Sucesso!"); 
+            }).editarTemplateEmail(id, n, a, c, dest, cc, r);
+        } else {
+            google.script.run.withSuccessHandler(function() { 
+                document.getElementById('form-template').reset(); 
+                quillTpl.setContents([]); 
+                document.getElementById('btn-salvar-modelo').innerText = "Guardar Novo Modelo";
+                document.getElementById('btn-salvar-modelo').disabled = false;
+                carregarListaTemplates(); 
+                mostrarNotificacao("Modelo Criado com Sucesso!"); 
+            }).salvarTemplateEmail(n, a, c, dest, cc, r); 
+        }
+    }
+
+    function excluirModeloEmail() {
+        const id = document.getElementById('tpl-id').value;
+        const r = nomeLogado();
+        
+        if(!id) return;
+        if(!r) return alert("Selecione quem está a registar esta ação ('Registado por').");
+
+        if(confirm("Tem certeza que deseja excluir este modelo de e-mail?")) {
+            document.getElementById('btn-excluir-modelo').innerText = "A Excluir...";
+            google.script.run.withSuccessHandler(function() {
+                document.getElementById('form-template').reset(); 
+                quillTpl.setContents([]); 
+                document.getElementById('select-edit-template').value = "";
+                carregarParaEdicao();
+                carregarListaTemplates(); 
+                mostrarNotificacao("Modelo Excluído!"); 
+            }).excluirTemplateEmail(id, r);
+        }
+    }
+
+    function carregarTemplateNoForm() { 
+        const idx = document.getElementById('select-templates').value; 
+        if(idx !== "") { 
+            document.getElementById('env-assunto').value = templatesGlobais[idx][2]; 
+            quillEnv.root.innerHTML = templatesGlobais[idx][3]; 
+            
+            document.getElementById('env-dest').value = templatesGlobais[idx][4] || "";
+            document.getElementById('env-cc').value = templatesGlobais[idx][5] || "";
+        } else {
+            document.getElementById('env-assunto').value = "";
+            document.getElementById('env-dest').value = "";
+            document.getElementById('env-cc').value = "";
+            quillEnv.setContents([]);
+        }
+    }
+
+    function dispararEmailAgora() { 
+        const r = nomeLogado(), 
+              d = document.getElementById('env-dest').value, 
+              cc = document.getElementById('env-cc').value,
+              a = document.getElementById('env-assunto').value;
+              
+        const assinatura = localStorage.getItem('minhaAssinatura') || '';
+        let c = quillEnv.root.innerHTML;
+        
+        if (assinatura !== '' && assinatura !== '<p><br></p>') {
+            c += '<br><br>' + assinatura;
+        }
+              
+        if(!r || !d || quillEnv.getText().trim() === '') return alert("Preencha todos os campos obrigatórios."); 
+        
+        document.getElementById('btn-enviar-email').disabled = true; 
+        google.script.run.withSuccessHandler(function() { 
+            document.getElementById('form-enviar').reset(); 
+            quillEnv.setContents([]); 
+            document.getElementById('btn-enviar-email').disabled = false; 
+            mostrarNotificacao("E-mail Enviado!"); 
+        }).dispararEmail(d, cc, a, c, r); 
+    }
+    
+    function cadastrarColaborador() { 
+        const r = nomeLogado(), 
+              n = document.getElementById('cad-nome').value, 
+              c = document.getElementById('cad-cargo').value,
+              e = document.getElementById('cad-email').value; 
+              
+        if(!r) return; 
+        document.getElementById('btn-salvar-colab').innerText = "A Sincronizar...";
+        
+        google.script.run.withSuccessHandler(function() { 
+            document.getElementById('form-colaborador').reset(); 
+            document.getElementById('btn-salvar-colab').innerText = "Guardar no Sistema";
+            carregarColaboradores(); 
+            mostrarNotificacao("Colaborador Registado!"); 
+        }).salvarColaborador(n, c, e, r); 
+    }
+    
+    function adicionarLinhaSub() { 
+        const d = document.createElement('div'); 
+        d.className = "row g-2 mb-2 sub-row align-items-center"; 
+        d.innerHTML = `<div class="col-md-3"><input type="text" class="form-control sub-desc" placeholder="Tarefa"></div><div class="col-md-3"><input type="text" class="form-control sub-inst" placeholder="Instruções"></div><div class="col-md-2"><input type="text" class="form-control sub-prazo" placeholder="'Semanal', '1ª Segunda' ou Data"></div><div class="col-md-3"><input type="text" class="form-control sub-link" placeholder="Links"></div><div class="col-md-1"><button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="this.closest('.sub-row').remove()">X</button></div>`; 
+        document.getElementById('container-subatividades').appendChild(d); 
+    }
+    
+    function cadastrarAtividade() {
+      const r = nomeLogado(); if(!r) return;
+      const a = { nome: document.getElementById('cad-ativ-nome').value, area: document.getElementById('cad-ativ-area').value, objetivo: document.getElementById('cad-ativ-obj').value, impactos: document.getElementById('cad-ativ-imp').value, periodicidade: document.getElementById('cad-ativ-per').value, prazoPrinc: document.getElementById('cad-ativ-prazo-princ').value };
+      const s = []; 
+      document.querySelectorAll('.sub-row').forEach(row => { 
+          let desc = row.querySelector('.sub-desc').value;
+          if(desc.trim() !== '') { s.push({ descricao: desc, instrucoes: row.querySelector('.sub-inst').value, prazo: row.querySelector('.sub-prazo').value, link: row.querySelector('.sub-link').value }); }
+      });
+      document.getElementById('btn-salvar-ativ').innerText = "A Sincronizar..."; 
+      document.getElementById('btn-salvar-ativ').disabled = true; 
+
+      google.script.run.withSuccessHandler(function() { 
+          document.getElementById('form-atividade').reset(); 
+          document.getElementById('btn-salvar-ativ').innerText = "Gravar Atividade na Base"; 
+          document.getElementById('btn-salvar-ativ').disabled = false;
+          carregarDadosDashboard(); 
+          mostrarNotificacao("Atividade Salva com Sucesso!"); 
+      }).salvarNovaAtividade(a, s, r);
+    }
+  </script>
+
+  </template>
+  <script>
+    // Aba "Portal de Atividades" do setor Controladoria: o Portal (Apps Script) dentro do site,
+    // com as mesmas funções, chamando a implantação nova pelo token do login do site.
+    (function () {
+      var PORTAL_CTRL_URL_PADRAO = "";   // pode deixar vazio: a URL é colada na própria aba e fica salva
+      var CHAVE_URL = "portal_ctrl_url_v1";
+      var ativo = false;
+      function urlOk(u) { return /^https:\/\/script\.google\.com\/(a\/macros\/[a-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]{20,}\/exec\/?$/i.test(String(u || "").trim()); }
+      window.pcUrlPortal = function () {
+        var u = ""; try { u = localStorage.getItem(CHAVE_URL) || ""; } catch (e) {}
+        if (urlOk(u)) return u.trim();
+        return urlOk(PORTAL_CTRL_URL_PADRAO) ? PORTAL_CTRL_URL_PADRAO : "";
+      };
+      window.pcSessaoExpirada = function () {
+        if (typeof mostrarAlerta === "function") mostrarAlerta("Sua sessão expirou. Entre de novo com o código de 6 dígitos.", "warn");
+      };
+      function el(id) { return document.getElementById(id); }
+      function montarFrame(forcar) {
+        var f = el("pcFrame"), tpl = el("tplPortalCtrl");
+        if (!f || !tpl) return;
+        if (f.dataset.montado && !forcar) return;
+        f.dataset.montado = "1";
+        f.srcdoc = '<!DOCTYPE html><html lang="pt-BR" data-bs-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portal de Atividades</title></head><body>' + tpl.innerHTML + '</body></html>';
+      }
+      function mostrar() {
+        var temUrl = !!window.pcUrlPortal();
+        el("pcConfig").classList.toggle("hidden", temUrl);
+        el("pcMoldura").classList.toggle("hidden", !temUrl);
+        if (temUrl) montarFrame(false);
+      }
+      window.pcMostrarConfig = function () {
+        el("pcUrlInput").value = window.pcUrlPortal();
+        el("pcConfig").classList.remove("hidden");
+        el("pcMoldura").classList.add("hidden");
+      };
+      window.pcSalvarUrl = function () {
+        var u = String(el("pcUrlInput").value || "").trim();
+        if (!urlOk(u)) { el("pcUrlErro").style.display = "block"; return; }
+        el("pcUrlErro").style.display = "none";
+        var mudou = u !== window.pcUrlPortal();
+        try { localStorage.setItem(CHAVE_URL, u); } catch (e) {}
+        mostrar();
+        if (mudou) montarFrame(true);
+      };
+      // A seção só aparece com a aba ativa e o setor Controladoria aberto (mesma regra da aba Descarte)
+      function sincronizar() {
+        var ctrl = el("abaControladoria"), sec = el("abaPortalCtrl");
+        if (!ctrl || !sec) return;
+        var setorCtrl = !ctrl.classList.contains("hidden");
+        document.documentElement.classList.toggle("pc-portal-ativo", ativo && setorCtrl);
+        sec.classList.toggle("hidden", !(ativo && setorCtrl));
+        var bP = el("tabBtnPortalCtrl"), bD = el("tabBtnPainelControladoria");
+        if (bP) { bP.classList.toggle("border-[#C2340A]", ativo); bP.classList.toggle("border-transparent", !ativo); bP.classList.toggle("text-white", ativo); bP.classList.toggle("text-white/70", !ativo); }
+        if (bD) { bD.classList.toggle("border-[#C2340A]", !ativo); bD.classList.toggle("border-transparent", ativo); bD.classList.toggle("text-white", !ativo); bD.classList.toggle("text-white/70", ativo); }
+        if (ativo && setorCtrl) mostrar();
+      }
+      function iniciar() {
+        var bP = el("tabBtnPortalCtrl"), bD = el("tabBtnPainelControladoria"), ctrl = el("abaControladoria");
+        if (bP) bP.addEventListener("click", function () { ativo = true; sincronizar(); });
+        if (bD) bD.addEventListener("click", function () { ativo = false; sincronizar(); });
+        if (ctrl && window.MutationObserver) new MutationObserver(sincronizar).observe(ctrl, { attributes: true, attributeFilter: ["class"] });
+        sincronizar();
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+    })();
+  </script>
+  <style>
+    html.pc-portal-ativo #abaControladoria{ display:none !important; }
+  </style>
   </main>
 
   <!-- Modal Fonte de Dados / Apps Script -->
