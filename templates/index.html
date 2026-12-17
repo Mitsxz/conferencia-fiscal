@@ -3278,8 +3278,8 @@
       <button type="button" onclick="pcSalvarUrl()" style="margin-top:14px;padding:10px 18px;border-radius:10px;background:linear-gradient(135deg,#04736A,#0aa294);color:#fff;font-weight:700;border:1px solid #0aa294;cursor:pointer">Salvar e abrir o Portal</button>
     </div>
     <div id="pcMoldura" class="hidden" style="position:relative">
-      <button type="button" onclick="pcMostrarConfig()" title="Trocar o endereço do Portal" style="position:absolute;right:20px;top:12px;z-index:2;font-size:11px;padding:5px 10px;border-radius:999px;background:rgba(4,28,26,.85);color:#9fdcd1;border:1px solid rgba(159,220,209,.25);cursor:pointer">Endereço do Portal</button>
-      <iframe id="pcFrame" title="Portal de Atividades" style="display:block;width:100%;height:calc(100vh - 110px);min-height:600px;border:0;background:transparent;color-scheme:dark"></iframe>
+      <button type="button" onclick="pcMostrarConfig()" title="Trocar o endereço do Portal" style="position:relative;display:block;margin:0 0 6px auto;font-size:11px;padding:5px 10px;border-radius:999px;background:rgba(4,28,26,.85);color:#9fdcd1;border:1px solid rgba(159,220,209,.25);cursor:pointer">Endereço do Portal</button>
+      <iframe id="pcFrame" title="Portal de Atividades" style="display:block;width:100%;height:calc(100vh - 140px);min-height:600px;border:0;background:transparent;color-scheme:dark"></iframe>
     </div>
   </section>
   <template id="tplPortalCtrl">
@@ -3300,6 +3300,13 @@
         clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove("on"); }, 7000);
       }
       window.pcErroTela = erroTela;
+      // Quando o Portal não responde dados, troca os "carregando" por um aviso fixo
+      function pcFalhaGeral(msg) {
+        var html = '<div style="max-width:620px;margin:30px auto;padding:20px 22px;border-radius:14px;background:rgba(163,39,28,.18);border:1px solid rgba(255,138,122,.45);color:#ffd9d3;font-size:14px;line-height:1.6;text-align:left">' +
+          '<b style="color:#fff">Não consegui abrir o Portal.</b><br>' + String(msg).replace(/[<>&]/g, "") + '</div>';
+        ["mapa-conteudo", "container-atividades"].forEach(function (id) { var el = document.getElementById(id); if (el) el.innerHTML = html; });
+      }
+      window.pcFalhaGeral = pcFalhaGeral;
       function chamar(fn, args, ok, falha) {
         var url = (P.pcUrlPortal && P.pcUrlPortal()) || "";
         var trataErro = function (err) {
@@ -3309,9 +3316,18 @@
         if (!url) { trataErro(new Error("Endereço do Portal não configurado.")); return; }
         fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ token: token(), fn: fn, args: args }), redirect: "follow" })
-          .then(function (r) { return r.text(); })
+          .then(function (r) { return r.text(); }, function () {
+            var msg = "Não consegui falar com o Portal. Isso costuma ser falta de autorização no Apps Script (execute a função doPost uma vez e permita) ou endereço errado.";
+            pcFalhaGeral(msg); throw new Error(msg);
+          })
           .then(function (txt) {
-            var j; try { j = JSON.parse(txt); } catch (e) { throw new Error("Resposta inválida do Portal. Confira o endereço da implantação."); }
+            var j; try { j = JSON.parse(txt); } catch (e) {
+              var msg = /accounts\.google|authoriz|autoriza|Sign in|Fazer login/i.test(txt)
+                ? "O Portal ainda precisa ser autorizado. Abra o Apps Script do Portal, escolha a função doPost, clique em Executar e permita o acesso. Depois recarregue esta aba."
+                : "O Portal respondeu algo que não é o esperado. Confira se o endereço é o da implantação nova (Executar como: Eu, Qualquer pessoa).";
+              pcFalhaGeral(msg);
+              throw new Error(msg);
+            }
             if (!j.ok) {
               if (j.authError && P.pcSessaoExpirada) P.pcSessaoExpirada();
               throw new Error(j.error || "Erro no Portal.");
