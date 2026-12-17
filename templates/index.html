@@ -875,9 +875,9 @@
       top: 0;
       left: 0;
       bottom: 0;
-      width: 20vw;
-      min-width: 270px;
-      max-width: 360px;
+      width: 30vw;
+      min-width: 320px;
+      max-width: 470px;
       z-index: 70;
       background: #ffffff;
       border-right: 1px solid #cbd5e1;
@@ -909,6 +909,13 @@
     </div>
 
     <div class="p-3.5 overflow-y-auto flex-1 space-y-4">
+      <div class="space-y-2.5 pb-3 border-b border-slate-200">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">👥 Time da Área</span>
+          <span id="badgeCargoAtualGaveta" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800"></span>
+        </div>
+        <div id="listaTimeAreaGaveta" class="space-y-1.5"></div>
+      </div>
       <div class="space-y-2">
         <button
           type="button"
@@ -927,13 +934,6 @@
         </div>
       </div>
 
-      <div class="border-t border-slate-200 pt-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">👥 Time da Área</span>
-          <span id="badgeCargoAtualGaveta" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800"></span>
-        </div>
-        <div id="listaTimeAreaGaveta" class="space-y-1.5"></div>
-      </div>
     </div>
   </aside>
 
@@ -7387,6 +7387,7 @@ async function carregarDadosPlanilha(forcarAtualizacao) {
     }
     var payload = json.notas ? json : (json.data || {});
     if (json.perfisUsuarios && typeof json.perfisUsuarios === "object") {
+      try { if (typeof carregarFotosPerfil === "function") carregarFotosPerfil(); } catch (e) {}
       Object.keys(json.perfisUsuarios).forEach(function (emKey) {
         var pObj = json.perfisUsuarios[emKey];
         if (!pObj) return;
@@ -10402,7 +10403,8 @@ function renderizarBadgeStatusConferencia(r) {
         var nomePessoa = obterNomeExibicaoUsuario(email);
         var infoCargo = identificarAreaECargoUsuario(email);
         if (badge) {
-          badge.textContent = nomePessoa + " • " + infoCargo.cargoLabel;
+          badge.innerHTML = (typeof avatarPerfilHtml === "function" ? avatarPerfilHtml(email, nomePessoa, 22, false) : "") + '<span>' + escapeHtml(nomePessoa + " • " + infoCargo.cargoLabel) + '</span>';
+          badge.classList.add("inline-flex", "items-center", "gap-1.5");
           badge.classList.remove("hidden");
         }
         if (btnSair) btnSair.classList.remove("hidden");
@@ -10589,6 +10591,12 @@ function renderizarBadgeStatusConferencia(r) {
     function identificarAreaECargoUsuario(email) {
       var e = String(email || "").trim().toLowerCase();
       if (!e) return { areaBase: "fiscal", cargoLabel: "SEM ACESSO", podeFiscal: false, podeContabil: false };
+      // quem o SERVIDOR reconhece como Controladoria (lista de Acessos) vê todos os setores,
+      // mesmo que no login tenha escolhido outra área
+      try {
+        var euLogado = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+        if (e === euLogado && typeof estado !== "undefined" && estado.ehControladoria === true) return _montarObjetoPermissoes("CONTROLADORIA");
+      } catch (errCtrl) {}
       var salva = obterAreaSalvaEmail(e);
       if (salva) return _montarObjetoPermissoes(salva);
       if (e.indexOf("controladoria") !== -1) {
@@ -10721,7 +10729,8 @@ function renderizarBadgeStatusConferencia(r) {
 
         lista.push({
           nome: nomeResolvido,
-          cargo: info.cargoLabel
+          cargo: info.cargoLabel,
+          email: limpo
         });
       });
       return lista;
@@ -10801,15 +10810,21 @@ function renderizarBadgeStatusConferencia(r) {
 
       if (timeBox) {
         var membros = montarTimeParaSetor(area);
+        var euEmail = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+        timeBox.className = "grid grid-cols-2 gap-2.5";
         timeBox.innerHTML = membros.map(function (m) {
           var badgeCls = obterClasseCorCargo(m.cargo);
+          var souEu = m.email && m.email === euEmail;
           return (
-            '<div class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 flex items-center justify-between gap-2">' +
-              '<span class="text-xs font-bold text-slate-800 truncate">' + escapeHtml(m.nome) + '</span>' +
-              '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border shrink-0 ' + badgeCls + '">' + escapeHtml(m.cargo) + '</span>' +
+            '<div class="time-cartao rounded-xl border ' + (souEu ? 'border-teal-400 ring-1 ring-teal-300' : 'border-slate-200') + ' bg-white px-2.5 pt-3 pb-2.5 flex flex-col items-center text-center gap-1.5">' +
+              avatarPerfilHtml(m.email, m.nome, 64, souEu) +
+              '<span class="text-xs font-bold text-slate-800 leading-tight w-full truncate" title="' + escapeHtml(m.nome) + '">' + escapeHtml(m.nome) + '</span>' +
+              '<span class="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full border ' + badgeCls + '">' + escapeHtml(m.cargo) + '</span>' +
+              (souEu ? '<button type="button" onclick="escolherFotoPerfil()" class="mt-0.5 text-[10.5px] font-bold text-[#04736A] hover:underline cursor-pointer">📷 ' + (fotoPerfilDe(m.email) ? 'Trocar foto' : 'Adicionar foto') + '</button>' : '') +
             '</div>'
           );
         }).join("");
+        if (!membros.length) timeBox.innerHTML = '<div class="col-span-2 text-[11px] text-slate-400 text-center py-3">Ninguém encontrado nesta área.</div>';
       }
     }
     
@@ -17638,5 +17653,128 @@ async function descGravar() {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else setTimeout(iniciar, 0);
 })();
 </script>
+
+  <script id="fotos-perfil">
+    // ======================= FOTOS DE PERFIL =======================
+    // Cada pessoa escolhe a própria foto; o navegador reduz para 160x160 antes de enviar.
+    var STORAGE_KEY_FOTOS_PERFIL = "surgilog_fotos_perfil_v1";
+    var fotosPerfil = (function () { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_FOTOS_PERFIL) || "{}") || {}; } catch (e) { return {}; } })();
+    var _fotosCarregadasEm = 0;
+
+    function fotoPerfilDe(email) {
+      var em = String(email || "").trim().toLowerCase();
+      var f = fotosPerfil[em] || "";
+      return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f) ? f : "";
+    }
+
+    function _iniciaisPerfil(nome) {
+      var p = String(nome || "?").trim().split(/\s+/);
+      return ((p[0] || "?")[0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+    }
+
+    // círculo com a foto (ou as iniciais). "editavel" mostra a camerazinha ao passar o mouse
+    function avatarPerfilHtml(email, nome, px, editavel) {
+      var f = fotoPerfilDe(email);
+      var tam = Number(px) || 32;
+      var base = 'width:' + tam + 'px;height:' + tam + 'px;';
+      var miolo = f
+        ? '<img src="' + f + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">'
+        : '<span style="font-size:' + Math.round(tam * 0.36) + 'px">' + escapeHtml(_iniciaisPerfil(nome)) + '</span>';
+      return '<span class="avatar-perfil' + (editavel ? ' avatar-editavel' : '') + '" style="' + base + '"' +
+        (editavel ? ' onclick="event.stopPropagation();escolherFotoPerfil()" title="Trocar minha foto"' : '') + '>' + miolo +
+        (editavel ? '<span class="avatar-camera">📷</span>' : '') + '</span>';
+    }
+
+    function _aplicarFotosNaTela() {
+      try { atualizarCabecalhoUsuario(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || ""); } catch (e) {}
+      try {
+        var g = document.getElementById("gavetaAreaLateral");
+        if (g && g.classList.contains("aberto") && typeof renderizarConteudoGavetaArea === "function") {
+          renderizarConteudoGavetaArea((typeof estadoContabil !== "undefined" && estadoContabil.setorAtivo) || "fiscal");
+        }
+      } catch (e) {}
+      try { window.dispatchEvent(new Event("fotos-perfil-atualizadas")); } catch (e) {}
+    }
+
+    async function carregarFotosPerfil(forcar) {
+      if (!forcar && Date.now() - _fotosCarregadasEm < 5 * 60 * 1000) return;
+      if (!obterTokenSessaoValido()) return;
+      _fotosCarregadasEm = Date.now();
+      try {
+        var json = await _chamarAcessos({ action: "listar_fotos_perfil" }, false, 60);
+        if (json && json.ok && json.fotos && typeof json.fotos === "object") {
+          fotosPerfil = json.fotos;
+          try { localStorage.setItem(STORAGE_KEY_FOTOS_PERFIL, JSON.stringify(fotosPerfil)); } catch (e) {}
+          _aplicarFotosNaTela();
+        }
+      } catch (e) { _fotosCarregadasEm = 0; }
+    }
+
+    // recorta no centro, reduz para 160x160 e devolve JPEG em base64
+    function _reduzirFoto(arquivo) {
+      return new Promise(function (ok, falha) {
+        var url = URL.createObjectURL(arquivo);
+        var img = new Image();
+        img.onload = function () {
+          var lado = Math.min(img.naturalWidth, img.naturalHeight);
+          var sx = (img.naturalWidth - lado) / 2, sy = (img.naturalHeight - lado) / 2;
+          var cv = document.createElement("canvas");
+          cv.width = 160; cv.height = 160;
+          var c = cv.getContext("2d");
+          c.fillStyle = "#ffffff"; c.fillRect(0, 0, 160, 160);
+          c.imageSmoothingQuality = "high";
+          c.drawImage(img, sx, sy, lado, lado, 0, 0, 160, 160);
+          URL.revokeObjectURL(url);
+          var q = 0.85, dado = cv.toDataURL("image/jpeg", q);
+          while (dado.length > 55000 && q > 0.4) { q -= 0.1; dado = cv.toDataURL("image/jpeg", q); }
+          ok(dado);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); falha(new Error("Não consegui abrir essa imagem.")); };
+        img.src = url;
+      });
+    }
+
+    function escolherFotoPerfil() {
+      if (!obterTokenSessaoValido()) { mostrarAlerta("Entre no site para trocar sua foto.", "warn"); return; }
+      var inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "image/png,image/jpeg,image/webp";
+      inp.onchange = async function () {
+        var arq = inp.files && inp.files[0];
+        if (!arq) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(arq.type)) { mostrarAlerta("Use uma imagem JPG, PNG ou WEBP.", "warn"); return; }
+        if (arq.size > 15 * 1024 * 1024) { mostrarAlerta("Imagem muito grande (máx. 15 MB).", "warn"); return; }
+        try {
+          var dado = await _reduzirFoto(arq);
+          var em = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
+          var anterior = fotosPerfil[em];
+          fotosPerfil[em] = dado;          // já mostra na tela
+          _aplicarFotosNaTela();
+          var json = await _chamarAcessos({ action: "salvar_foto_perfil", foto: dado }, true, 60);
+          if (!json || !json.ok) {
+            if (anterior) fotosPerfil[em] = anterior; else delete fotosPerfil[em];
+            _aplicarFotosNaTela();
+            throw new Error((json && json.error) || "o servidor não confirmou.");
+          }
+          try { localStorage.setItem(STORAGE_KEY_FOTOS_PERFIL, JSON.stringify(fotosPerfil)); } catch (e) {}
+          mostrarAlerta("Foto atualizada! A equipe vai ver na próxima atualização.", "success");
+        } catch (e) {
+          mostrarAlerta("Não consegui salvar a foto: " + (e && e.message || e), "error");
+        }
+      };
+      inp.click();
+    }
+  </script>
+  <style id="estilo-fotos-perfil">
+    .avatar-perfil{ position:relative; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border-radius:50%;
+      background:#04736A; color:#fff; font-weight:700; font-family:"Sora","Public Sans",sans-serif; overflow:visible;
+      box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(4,115,106,.35); }
+    .avatar-perfil > img{ box-shadow:none; }
+    .avatar-editavel{ cursor:pointer; }
+    .avatar-camera{ position:absolute; right:-3px; bottom:-3px; width:22px; height:22px; border-radius:50%; background:#fff; color:#04736A;
+      display:flex; align-items:center; justify-content:center; font-size:11px; box-shadow:0 2px 6px rgba(0,0,0,.25); opacity:0; transform:scale(.7); transition:all .18s; }
+    .avatar-editavel:hover .avatar-camera, .time-cartao:hover .avatar-camera{ opacity:1; transform:scale(1); }
+    #badgeUsuarioLogado .avatar-perfil{ box-shadow:0 0 0 1.5px rgba(255,255,255,.8); }
+  </style>
 </body>
 </html>
