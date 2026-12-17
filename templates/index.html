@@ -1397,11 +1397,21 @@
       (window.GST_EMAILS_SETORES || []).forEach(function (e) { if (GESTORES_EMAILS.indexOf(e) === -1) GESTORES_EMAILS.push(e); });
       var GESTORA_CTRL_EMAIL = "controladoria@medic.com.br";
       function papelGestao() {
-        try { if (typeof estado !== "undefined" && estado.papelGestao !== undefined && estado.papelGestao !== null) return estado.papelGestao; } catch (e) {}
+        var p = "";
         var em = String(emailAtual() || "").trim().toLowerCase();
-        if (em === GESTORA_CTRL_EMAIL) return "GESTOR_CONTROLADORIA";
-        if (GESTORES_EMAILS.indexOf(em) !== -1) return "GESTOR";
-        return "";
+        try { if (typeof estado !== "undefined" && estado.papelGestao !== undefined && estado.papelGestao !== null) p = estado.papelGestao; } catch (e) {}
+        if (!p) {
+          if (em === GESTORA_CTRL_EMAIL) p = "GESTOR_CONTROLADORIA";
+          else if (GESTORES_EMAILS.indexOf(em) !== -1) p = "GESTOR";
+        }
+        // quem é CONTROLADORIA tem acesso a tudo do site, inclusive Diretoria e Gestão
+        if (!p) {
+          var ctrl = false;
+          try { ctrl = (typeof estado !== "undefined" && estado.ehControladoria === true); } catch (e) {}
+          if (!ctrl) { try { var cc = JSON.parse(localStorage.getItem("tf_eh_controladoria_v1") || "{}") || {}; ctrl = cc[em] === true; } catch (e) {} }
+          if (ctrl) p = "GESTOR_CONTROLADORIA";
+        }
+        return p;
       }
       window.tfPapelGestao = function () { return papelGestao(); };
       var SETORES = [
@@ -16471,7 +16481,8 @@ function renderizarBadgeStatusConferencia(r) {
         var emSet = String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase();
         (window.GST_SETORES_DIRETORIA || []).forEach(function (s) {
           var b = document.getElementById("tabBtnSetor_" + s.id); if (!b) return;
-          var pode = emSet === "controladoria@medic.com.br" || s.emails.indexOf(emSet) !== -1;
+          var pode = emSet === "controladoria@medic.com.br" || s.emails.indexOf(emSet) !== -1 ||
+            ((typeof window.tfPapelGestao === "function") && window.tfPapelGestao() === "GESTOR_CONTROLADORIA");
           b.classList.toggle("hidden", !pode);
           if (pode) delete b.dataset.oculto; else b.dataset.oculto = "1";
         });
@@ -22666,7 +22677,8 @@ async function descGravar() {
       function emailEu() { try { return String(localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || "").trim().toLowerCase(); } catch (e) { return ""; } }
       function meusSetores() {
         var em = emailEu();
-        return SETORES_DIR.filter(function (s) { return em === "controladoria@medic.com.br" || s.emails.indexOf(em) !== -1; });
+        var tudo = em === "controladoria@medic.com.br" || papel() === "GESTOR_CONTROLADORIA";
+        return SETORES_DIR.filter(function (s) { return tudo || s.emails.indexOf(em) !== -1; });
       }
       window.gestMeusSetoresDiretoria = meusSetores;
       function renderSetor() {
