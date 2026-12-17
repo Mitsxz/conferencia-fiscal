@@ -748,7 +748,10 @@
     .tf-sb-setor .ic svg{ width:16px; height:16px; }
     .tf-sb-setor small{ display:block; font-size:9.5px; letter-spacing:.2em; color:#9fdcd1; }
     .tf-sb-setor b{ display:block; font-size:13.5px; letter-spacing:.06em; }
-    .tf-sb-setor .troca{ margin-left:auto; font-size:10px; color:#ffb48a; letter-spacing:.08em; }
+    .tf-sb-setor .troca{ margin-left:auto; font-size:9.5px; color:#ffb48a; letter-spacing:.12em; }
+    .tf-sb-setor-txt{ flex:1; min-width:0; text-align:left; }
+    .tf-sb-setor-txt small{ display:flex !important; align-items:center; gap:6px; }
+    .tf-sb-setor-txt b{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .tf-sb-rotulo{ padding:6px 20px 6px; font-size:9.5px; letter-spacing:.28em; color:#6fa79e; }
     .tf-sb-nav{ flex:1; overflow-y:auto; padding:0 10px 14px; }
     .tf-sb-item{ width:100%; display:flex; align-items:center; gap:11px; padding:10px 12px; margin-bottom:3px; border-radius:11px; cursor:pointer; text-align:left;
@@ -1337,7 +1340,7 @@
           '<div class="tf-sb-eu">' + (typeof avatarPerfilHtml === "function" ? avatarPerfilHtml(em, nomeEu(), 38, true) : "") +
             '<div style="min-width:0"><div class="nome">' + esc(nomeEu()) + '</div><div class="cargo">' + esc(cg ? cg.charAt(0).toUpperCase() + cg.slice(1) : "") + '</div></div></div>' +
           '<button type="button" class="tf-sb-setor" onclick="abrirHubSetores()"><span class="ic">' + (ICONES[setor] || ICONES.fiscal) + '</span>' +
-            '<span><small>SETOR</small><b>' + (nomes[setor] || "FISCAL") + '</b></span><span class="troca">TROCAR</span></button>' +
+            '<span class="tf-sb-setor-txt"><small><span>SETOR</span><span class="troca">TROCAR</span></small><b>' + (nomes[setor] || "FISCAL") + '</b></span></button>' +
           '<div class="tf-sb-rotulo">NAVEGAÇÃO</div>' +
           '<div class="tf-sb-nav">' +
             '<button type="button" class="tf-sb-item" data-k="inicio" onclick="tfIrInicio()"><span class="ic">' + IC.inicio + '</span>Início</button>' +
@@ -1351,31 +1354,40 @@
         marcarAtivo();
       }
 
+      // Saudação pelo horário: antes das 12h bom dia, das 12h às 18h boa tarde, depois boa noite
+      function tfSaudacao() {
+        var h = new Date().getHours();
+        return h < 12 ? "BOM DIA" : (h < 18 ? "BOA TARDE" : "BOA NOITE");
+      }
+      setInterval(function () {   // atualiza sozinha se a tela ficar aberta na virada do horário
+        var s = tfSaudacao();
+        document.querySelectorAll("#tfInicioSetor .tf-saud").forEach(function (el) { if (el.textContent !== s) el.textContent = s; });
+      }, 60000);
+
       function montarInicio() {
         var box = document.getElementById("tfInicioSetor");
         if (!box) return;
         var setor = setorAtual();
         var sobre = SOBRE_SETOR[setor] || SOBRE_SETOR.fiscal;
         var abas = abasDoSetor(setor);
-        var h = new Date().getHours();
-        var saud = h < 12 ? "BOM DIA" : (h < 18 ? "BOA TARDE" : "BOA NOITE");
+        var saud = tfSaudacao();
         var membros = [];
         try { membros = montarTimeParaSetor(setor) || []; } catch (e) {}
         var eu = String(emailAtual() || "").trim().toLowerCase();
         box.innerHTML =
           '<div class="tf-ini-hero">' +
-            '<div class="ola">' + saud + ', ' + esc(nomeEu().split(" ")[0].toUpperCase()) + '</div>' +
+            '<div class="ola"><span class="tf-saud">' + saud + '</span>, ' + esc(nomeEu().split(" ")[0].toUpperCase()) + '</div>' +
             '<h1>SETOR <span>' + sobre.titulo + '</span></h1>' +
-            '<p>' + esc(sobre.frase) + '</p>' +
+            /* descrição do setor desligada por enquanto: '<p>' + esc(sobre.frase) + '</p>' + */
             '<div class="ic-grande">' + (ICONES[setor] || ICONES.fiscal) + '</div>' +
           '</div>' +
           '<div class="tf-ini-titulo">O QUE VOCÊ FAZ AQUI</div>' +
           '<div class="tf-ini-modulos">' +
             abas.map(function (a) {
               var d = DESC_ABA[a.id] || ["notas", ""];
-              return '<button type="button" class="tf-ini-mod" onclick="tfAbrirAba(\'' + esc(a.id) + '\')"><span class="ic">' + (IC[d[0]] || IC.notas) + '</span><b>' + esc(a.nome) + '</b><span>' + esc(d[1]) + '</span><em>ABRIR ›</em></button>';
+              return '<button type="button" class="tf-ini-mod" onclick="tfAbrirAba(\'' + esc(a.id) + '\')"><span class="ic">' + (IC[d[0]] || IC.notas) + '</span><b>' + esc(a.nome) + '</b><em>ABRIR ›</em></button>';   // descrição (d[1]) desligada por enquanto
             }).join("") +
-            '<button type="button" class="tf-ini-mod" onclick="tfAbrirExecucoes()"><span class="ic">' + IC.exec + '</span><b>Registro de execuções</b><span>Quem fez o quê no setor, em ordem de data e hora.</span><em>ABRIR ›</em></button>' +
+            '<button type="button" class="tf-ini-mod" onclick="tfAbrirExecucoes()"><span class="ic">' + IC.exec + '</span><b>Registro de execuções</b><em>ABRIR ›</em></button>' +
           '</div>' +
           '<div class="tf-ini-titulo">PESSOAS NO SETOR · ' + membros.length + '</div>' +
           '<div class="tf-ini-time">' +
