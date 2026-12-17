@@ -1548,6 +1548,21 @@
     html.tema-futuro #telaLoginOtp input{ background:rgba(4,10,24,.7) !important; color:#fff !important; border-color:rgba(90,150,255,.55) !important; }
     html.tema-futuro #telaLoginOtp input::placeholder{ color:rgba(185,201,238,.55) !important; }
     html.tema-futuro #telaLoginOtp button{ box-shadow:0 0 18px rgba(47,107,255,.5); }
+    /* caixas internas do login: fundo escuro para o texto claro aparecer */
+    html.tema-futuro #telaLoginOtp > div [class*="bg-"]:not(button):not(input):not(select):not(img){
+      background:rgba(10,20,46,.78) !important; border-color:rgba(90,150,255,.38) !important; }
+    html.tema-futuro #telaLoginOtp > div :is([class*="bg-emerald"],[class*="bg-green"]):not(button){
+      background:rgba(34,163,92,.16) !important; border-color:rgba(95,217,154,.5) !important; }
+    html.tema-futuro #telaLoginOtp > div :is([class*="bg-emerald"],[class*="bg-green"]) :is(p,span,div,b,strong),
+    html.tema-futuro #telaLoginOtp > div :is(p,div)[class*="bg-emerald"], html.tema-futuro #telaLoginOtp > div :is(p,div)[class*="bg-green"]{ color:#bff3d6 !important; }
+    html.tema-futuro #telaLoginOtp > div :is([class*="bg-red"],[class*="bg-rose"]):not(button){
+      background:rgba(216,64,47,.16) !important; border-color:rgba(255,138,122,.5) !important; color:#ffd2cc !important; }
+    html.tema-futuro #telaLoginOtp :is(label,p,span,small,div){ text-shadow:none; }
+    html.tema-futuro #telaLoginOtp :is(select,textarea){ background:rgba(4,10,24,.75) !important; color:#fff !important; border-color:rgba(90,150,255,.55) !important; }
+    html.tema-futuro #telaLoginOtp option{ background:#0b1530; color:#e3ecff; }
+    html.tema-futuro #telaLoginOtp button:not([class*="bg-"]), html.tema-futuro #telaLoginOtp button:not([class*="bg-"]) *{ color:#8fd3ff !important; box-shadow:none !important; background:transparent !important; text-shadow:none !important; }
+    html.tema-futuro #telaLoginOtp button:not([type="submit"]):is([class*="bg-white"],[class*="bg-slate"],[class*="bg-gray"]){
+      background:rgba(61,123,255,.16) !important; color:#8fd3ff !important; border:1px solid rgba(90,150,255,.5) !important; box-shadow:none; }
     /* cartões de dados continuam claros (leitura de tabela), com contorno neon */
     html.tema-futuro main .bg-white.rounded-2xl, html.tema-futuro main .bg-white.rounded-xl{
       box-shadow:0 0 0 1px rgba(90,150,255,.45), 0 0 22px rgba(47,107,255,.22), 0 22px 50px -24px rgba(0,0,0,.85) !important;
