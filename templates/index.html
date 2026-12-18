@@ -6672,7 +6672,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
         <div class="flex flex-wrap items-start gap-4">
           <div class="flex-1 min-w-[260px]">
             <h2 class="text-lg font-extrabold text-slate-800">Conferência Qive x Viman</h2>
-            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e os relatórios do VS Analytics: o de <b>notas de entrada</b> (mostra o que já está no Viman) e o de <b>custo gerencial</b> (dá o setor pelo centro de custo). Centros de custo fora dos setores vão para <b>Outros</b>. Caminho: Fiscal → setor (Site dos Setores) → Gestão → Fiscal. Backoffice pula o setor e vai direto para a Gestão.</p>
+            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e o relatório do VS Analytics com o centro de custo (VA0093, contas a pagar). O site escolhe o setor de cada nota pelo centro de custo; centros de custo fora dos setores vão para <b>Outros</b>. Se também soltar o relatório de notas de entrada do VS, as notas que já estão no Viman saem da lista. Caminho: Fiscal → setor (Site dos Setores) → Gestão → Fiscal. Backoffice pula o setor e vai direto para a Gestão.</p>
           </div>
           <a id="qvLinkSetores" target="_blank" rel="noopener" class="shrink-0 self-center px-4 py-2 rounded-lg border border-[#2F6BFF] text-[#2F6BFF] text-xs font-extrabold hover:bg-blue-50">Abrir o Site dos Setores ↗</a>
         </div>
@@ -6683,8 +6683,8 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
             <input id="qvInputQive" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
           </div>
           <div id="qvDropVs" class="qv-drop" tabindex="0" role="button">
-            <div class="qv-drop-tit">VS Analytics (Viman) <span>notas de entrada + custo gerencial</span></div>
-            <div class="qv-drop-arq" id="qvArqVs">Clique ou arraste os relatórios aqui (pode ser os dois juntos)</div>
+            <div class="qv-drop-tit">VS Analytics (Viman) <span>VA0093 .csv</span></div>
+            <div class="qv-drop-arq" id="qvArqVs">Clique ou arraste o arquivo aqui</div>
             <input id="qvInputVs" type="file" accept=".xlsx,.xls,.csv,.txt" multiple class="hidden" />
           </div>
         </div>
@@ -6694,12 +6694,13 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
       <div id="qvResultado" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
           <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200" role="group" aria-label="O que mostrar">
-            <button type="button" data-ver="faltando" class="qv-ver gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Faltando no Viman</button>
+            <button type="button" data-ver="faltando" class="qv-ver gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer" id="qvVerFaltando">Faltando no Viman</button>
             <button type="button" data-ver="enviadas" class="qv-ver gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Já enviadas</button>
             <button type="button" data-ver="todas" class="qv-ver gst-modo px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Todas do Qive</button>
           </div>
           <select id="qvFiltroEmpresa" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
           <input id="qvBusca" type="search" placeholder="Buscar fornecedor, CNPJ, nº…" class="w-60 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <label class="qv-grupo-tg" title="Notas emitidas por empresas do grupo que não têm título a pagar (ex.: remessas da Surgilog), por isso não têm centro de custo."><input type="checkbox" id="qvVerGrupo" /> Mostrar remessas entre empresas do grupo</label>
           <div class="flex-1"></div>
           <span class="text-xs font-bold text-slate-600">Setor das marcadas:</span>
           <select id="qvSetorLote" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
@@ -25010,6 +25011,9 @@ async function descGravar() {
     /* ===== Conferência Qive x Viman / abas de setor da Diretoria ===== */
     .gst-leg-qive{ background:#dcfce7; color:#166534; }
     .qv-cc{ font-size:12px; color:#334155; max-width:200px; }
+    .qv-grupo-tg{ display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#475569; cursor:pointer; white-space:nowrap; }
+    .qv-grupo-tg input{ accent-color:#2F6BFF; }
+    html.tf-escuro :is(main) .qv-grupo-tg{ color:#c9d5f2; }
     .qv-rateio{ font-size:10.5px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px; }
     .qv-semcc{ font-size:11.5px; color:#b45309; }
     html.tf-escuro :is(main) .qv-cc{ color:#c9d5f2; }
@@ -25556,11 +25560,12 @@ async function descGravar() {
         var hi = -1, col = {};
         for (var i = 0; i < Math.min(rows.length, 40); i++) {
           var hs = (rows[i] || []).map(function (h) { return semAcento(h); });
-          var cc = hs.findIndex(function (h) { return /centro de custo/.test(h) && h.length < 60; });
-          var dc = hs.findIndex(function (h) { return /^documento|numero/.test(h); });
+          // custo gerencial ("Código/descrição do centro de custo") ou VA0093 do contas a pagar ("Centro")
+          var cc = hs.findIndex(function (h) { return (/centro de custo/.test(h) && h.length < 60) || h === "centro"; });
+          var dc = hs.findIndex(function (h) { return /^documento|numero|^nr\.? ?titulo|^titulo/.test(h); });
           if (cc !== -1 && dc !== -1) {
             hi = i; col.cc = cc;
-            col.doc = hs.findIndex(function (h) { return /^documento|numero/.test(h); });
+            col.doc = dc;
             col.forn = hs.findIndex(function (h) { return /descricao da origem|fornecedor|favorecido|origem$/.test(h) && !/lancamento/.test(h); });
             col.emp = hs.findIndex(function (h) { return /^empresa/.test(h); });
             col.orig = hs.findIndex(function (h) { return /origem do lancamento/.test(h); });
@@ -25768,7 +25773,7 @@ async function descGravar() {
         alvo.textContent = "Lendo " + f.name + "…";
         try {
           var t = await lerTabela(f, quem);
-          if (t.custo) { qv.custo = t.custo; qv.rotVs = qv.rotVs || {}; qv.rotVs.custo = "📄 " + f.name + " · custo gerencial, " + t.custo.linhas + " lançamentos com centro de custo"; alvo.innerHTML = [qv.rotVs.notas, qv.rotVs.custo].filter(Boolean).map(esc).join("<br>"); }
+          if (t.custo) { qv.custo = t.custo; qv.rotVs = qv.rotVs || {}; qv.rotVs.custo = "📄 " + f.name + " · " + t.custo.linhas + " títulos com centro de custo"; alvo.innerHTML = [qv.rotVs.notas, qv.rotVs.custo].filter(Boolean).map(esc).join("<br>"); }
           else if (quem === "vs") { qv.vs = t; qv.arqVs = f.name; qv.rotVs = qv.rotVs || {}; qv.rotVs.notas = "📄 " + f.name + " · notas de entrada, " + t.dados.length + " linhas"; alvo.innerHTML = [qv.rotVs.notas, qv.rotVs.custo].filter(Boolean).map(esc).join("<br>"); }
           else { qv[quem] = t; qv[quem === "qive" ? "arqQive" : "arqVs"] = f.name; alvo.textContent = "📄 " + f.name + " · " + t.dados.length + " linhas" + (t.aba && t.aba !== "CSV" ? " (aba " + t.aba + ")" : ""); }
           el(DROP_DE[quem]).classList.add("ok");
@@ -25797,7 +25802,7 @@ async function descGravar() {
             if (n.numero) noVs.numValor[n.numero + "|" + n.valor.toFixed(2)] = 1;
           });
         } else if (!qv.custo) av.push("Sem os relatórios do VS Analytics, todas as notas do Qive aparecem como faltando no Viman e o setor não é escolhido sozinho.");
-        if (!qv.vs && qv.custo) av.push("Falta o relatório de notas de entrada do VS Analytics: sem ele, notas que estão no Viman mas não no contas a pagar aparecem como faltando.");
+        if (!qv.vs && qv.custo) av.push("O relatório de centro de custo (VA0093) não diz o que já foi lançado no Viman: a lista mostra todas as notas de fornecedores do Qive que ainda não foram enviadas.");
         if (qv.vs && !qv.custo) av.push("Falta o relatório de custo gerencial do VS Analytics: sem ele, escolha o setor na coluna Setor.");
         await atualizarEnviadas();
         var ignoradas = { saida: 0, cancel: 0 };
@@ -25806,16 +25811,17 @@ async function descGravar() {
           if (/cancel|denegad|inutiliz/i.test(n.situacao)) { ignoradas.cancel++; return; }
           if (!n.empresa && empresaDoCnpj(n.cnpj) && !n.dest) { ignoradas.saida++; return; }   // emitida por nós: saída
           n.k = chaveDe(n);
+          n.grupo = !!empresaDoCnpj(n.cnpj);   // emitida por empresa do grupo (remessa, transferência…)
           n.cc = ccDaNota(n);
           // "já no Viman" vem do relatório de notas de entrada; sem ele, do custo gerencial
-          n.noViman = !qv.vs ? !!(qv.custo && n.cc) : (!!(n.chave && noVs.chave[n.chave]) || !!noVs.cnpjNum[n.cnpj + "|" + n.numero] ||
+          n.noViman = !qv.vs ? false : (!!(n.chave && noVs.chave[n.chave]) || !!noVs.cnpjNum[n.cnpj + "|" + n.numero] ||
             (!vsTemCnpj && !!noVs.numValor[n.numero + "|" + n.valor.toFixed(2)]));
           if (n.k && n.cc && n.cc.setor && !qv.setorManual[n.k]) qv.setor[n.k] = n.cc.setor;
           qv.linhas.push(n);
         });
         if (ignoradas.cancel) av.push(ignoradas.cancel + " nota(s) cancelada(s)/denegada(s) no Qive foram deixadas de fora.");
         if (ignoradas.saida) av.push(ignoradas.saida + " nota(s) emitidas pelas nossas empresas (saídas) foram deixadas de fora.");
-        if (qv.custo) { var semCC = qv.linhas.filter(function (n) { return !n.noViman && !n.cc && !(n.k && qv.enviadas[n.k]); }).length; if (semCC) av.push(semCC + " nota(s) faltando no Viman ainda não têm centro de custo: escolha o setor delas na mão."); }
+        if (qv.custo) { var semCC = qv.linhas.filter(function (n) { return !n.noViman && !n.cc && !n.grupo && !(n.k && qv.enviadas[n.k]); }).length; if (semCC) av.push(semCC + " nota(s) de fornecedores não têm título no relatório de centro de custo: escolha o setor delas na mão."); }
         el("qvAvisos").innerHTML = av.map(function (a) { return '<div class="qv-aviso">' + esc(a) + '</div>'; }).join("");
         var emps = []; qv.linhas.forEach(function (n) { if (n.empresa && emps.indexOf(n.empresa) === -1) emps.push(n.empresa); });
         emps.sort();
@@ -25833,8 +25839,10 @@ async function descGravar() {
       }
       function filtradas() {
         var fe = el("qvFiltroEmpresa").value, q = semAcento(el("qvBusca").value);
+        var verGrupo = el("qvVerGrupo") && el("qvVerGrupo").checked;
         return qv.linhas.filter(function (n) {
           var env = !!(n.k && qv.enviadas[n.k]);
+          if (!verGrupo && n.grupo && !n.cc && !env) return false;
           if (qv.ver === "faltando" && (n.noViman || env)) return false;
           if (qv.ver === "enviadas" && !env) return false;
           var emp = qv.empresa[n.k] || n.empresa;
@@ -25845,14 +25853,17 @@ async function descGravar() {
       }
       function renderQive() {
         var tot = qv.linhas.length, noV = 0, env = 0, falta = 0;
-        qv.linhas.forEach(function (n) { var e = !!(n.k && qv.enviadas[n.k]); if (e) env++; else if (n.noViman) noV++; else falta++; });
+        var grupoF = 0;
+        qv.linhas.forEach(function (n) { var e = !!(n.k && qv.enviadas[n.k]); if (e) env++; else if (n.noViman) noV++; else { falta++; if (n.grupo && !n.cc) grupoF++; } });
         el("qvResumo").innerHTML =
           '<span class="qv-pill">' + tot + ' no Qive</span>' +
-          (qv.vs || qv.custo ? '<span class="qv-pill ok">' + noV + ' já no Viman</span>' : "") +
-          '<span class="qv-pill falta">' + falta + ' faltando no Viman</span>' +
+          (qv.vs ? '<span class="qv-pill ok">' + noV + ' já no Viman</span>' : "") +
+          '<span class="qv-pill falta">' + (falta - grupoF) + (qv.vs ? ' faltando no Viman' : ' para enviar') + '</span>' +
+          (grupoF ? '<span class="qv-pill" title="Remessas entre empresas do grupo (ex.: Surgilog) sem título a pagar">' + grupoF + ' entre empresas do grupo sem centro de custo (ocultas)</span>' : "") +
           '<span class="qv-pill env">' + env + ' já enviadas aos gestores</span>' +
           (qv.custo ? '<span class="qv-pill">' + qv.linhas.filter(function (n) { return n.cc && n.cc.setor; }).length + ' com setor pelo centro de custo</span>' : "");
         document.querySelectorAll(".qv-ver").forEach(function (b) { b.classList.toggle("ativo", b.dataset.ver === qv.ver); });
+        if (el("qvVerFaltando")) el("qvVerFaltando").textContent = qv.vs ? "Faltando no Viman" : "Para enviar";
         var lista = filtradas();
         var corpo = el("qvCorpo");
         if (!lista.length) { corpo.innerHTML = '<tr><td colspan="12">' + vazio(qv.ver === "faltando" ? "Nenhuma nota faltando no Viman. 🎉" : "Nada para mostrar.") + '</td></tr>'; atualizarBotaoEnviar(); return; }
@@ -25943,6 +25954,7 @@ async function descGravar() {
         el("qvEnviar").addEventListener("click", enviarQive);
         el("qvFiltroEmpresa").addEventListener("change", renderQive);
         el("qvBusca").addEventListener("input", renderQive);
+        el("qvVerGrupo").addEventListener("change", renderQive);
         document.querySelectorAll(".qv-ver").forEach(function (b) { b.addEventListener("click", function () { qv.ver = b.dataset.ver; renderQive(); }); });
         el("qvTodas").addEventListener("change", function () {
           var on = el("qvTodas").checked;
