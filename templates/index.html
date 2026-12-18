@@ -4534,7 +4534,7 @@
         var logo = (document.getElementById("tfHubLogo") || {}).src || "";
         sb.innerHTML =
           '<div class="tf-sb-topo">' + (logo ? '<img alt="SurgiLog" src="' + logo + '">' : "") + '</div>' +
-          '<div class="tf-sb-eu">' + (typeof avatarPerfilHtml === "function" ? avatarPerfilHtml(em, nomeEu(), 38, true) : "") +
+          '<div class="tf-sb-eu" role="button" tabindex="0" title="Clique para editar seu nome de exibição" onclick="if (typeof editarMeuNomeExibicao === \'function\') editarMeuNomeExibicao()">' + (typeof avatarPerfilHtml === "function" ? avatarPerfilHtml(em, nomeEu(), 38, true) : "") +
             '<div style="min-width:0"><div class="nome">' + esc(nomeEu()) + '</div><div class="cargo">' + esc(cg ? cg.charAt(0).toUpperCase() + cg.slice(1) : "") + '</div></div></div>' +
           '<button type="button" class="tf-sb-setor" onclick="abrirHubSetores()"><span class="ic">' + (ICONES[setor] || ICONES.fiscal) + '</span>' +
             '<span class="tf-sb-setor-txt"><small><span>SETOR</span><span class="troca">TROCAR</span></small><b>' + (nomes[setor] || "FISCAL") + '</b></span></button>' +
@@ -4777,6 +4777,14 @@
     body.sl-modal-aberto > main > *:not(.fixed):not(script):not(style){ filter:none !important; }
     /* cartões e painéis um pouco mais opacos para compensar a falta do desfoque */
     .tf-cartao, .tf-neon, .tf-status, .tf-ini-mod{ background:linear-gradient(160deg, rgba(16,27,56,.95), rgba(8,14,32,.97)) !important; }
+  </style>
+  <style id="sem-repeticao-css">
+    /* com a barra lateral na tela, a logo e o nome do usuário já aparecem nela: saem do cabeçalho */
+    @media (min-width:901px){
+      html.tf-com-sidebar body > header .sl-logo-tag, html.tf-com-sidebar #badgeUsuarioLogado{ display:none !important; }
+    }
+    .tf-sb-eu[role="button"]{ cursor:pointer; transition:background .15s, border-color .15s; }
+    .tf-sb-eu[role="button"]:hover{ border-color:rgba(63,208,255,.6) !important; }
   </style>
   <style id="logo-tema-css">
     /* logo do tema: sem plaquinha branca, com brilho azul */
