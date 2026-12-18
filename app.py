@@ -585,6 +585,11 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/setores")
+def site_setores():
+    return render_template("setores.html")
+
+
 @app.route("/api/extrair", methods=["POST"])
 @exige_login
 def api_extrair():
