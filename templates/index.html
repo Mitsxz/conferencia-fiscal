@@ -6849,7 +6849,7 @@
       <button type="button" onclick="pcSalvarUrl()" style="margin-top:14px;padding:10px 18px;border-radius:10px;background:linear-gradient(135deg,#0438A7,#0c51e6);color:#fff;font-weight:700;border:1px solid #0c51e6;cursor:pointer">Salvar e abrir o Portal</button>
     </div>
     <div id="pcMoldura" class="hidden" style="position:relative">
-      <button type="button" onclick="pcMostrarConfig()" title="Trocar o endereço do Portal" style="position:relative;display:block;margin:0 0 6px auto;font-size:11px;padding:5px 10px;border-radius:999px;background:rgba(11,21,43,.85);color:#adbee2;border:1px solid rgba(173,190,226,.25);cursor:pointer">Endereço do Portal</button>
+      <button type="button" id="pcBtnEndereco" onclick="pcMostrarConfig()" title="Trocar o endereço do Portal (só administradores)" style="position:relative;display:block;margin:0 0 6px auto;font-size:11px;padding:5px 10px;border-radius:999px;background:rgba(11,21,43,.85);color:#adbee2;border:1px solid rgba(173,190,226,.25);cursor:pointer">Endereço do Portal</button>
       <iframe id="pcFrame" title="Portal de Atividades" style="display:block;width:100%;height:calc(100vh - 140px);min-height:600px;border:0;background:transparent;color-scheme:dark"></iframe>
     </div>
   </section>
@@ -8827,13 +8827,16 @@
     // Aba "Portal de Atividades" do setor Controladoria: o Portal (Apps Script) dentro do site,
     // com as mesmas funções, chamando a implantação nova pelo token do login do site.
     (function () {
-      var PORTAL_CTRL_URL_PADRAO = "";   // pode deixar vazio: a URL é colada na própria aba e fica salva
+      // endereço fixo do Portal (implantação do Apps Script do Portal da Controladoria): vale para todo mundo
+      var PORTAL_CTRL_URL_PADRAO = "https://script.google.com/macros/s/AKfycbwfPVHsBoJjy1c8_oelv6iGziBHSgCfeLqSuSQjcEJPdNczFEEXKT52GEtHXuaC-KQA/exec";
       var CHAVE_URL = "portal_ctrl_url_v1";
       var ativo = false;
       function urlOk(u) { return /^https:\/\/script\.google\.com\/(a\/macros\/[a-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]{20,}\/exec\/?$/i.test(String(u || "").trim()); }
+      function souAdm() { try { return typeof _souAdminAcessos === "function" && _souAdminAcessos(); } catch (e) { return false; } }
+      // todo mundo usa o endereço fixo; só administrador pode trocar (fica salvo no navegador dele)
       window.pcUrlPortal = function () {
         var u = ""; try { u = localStorage.getItem(CHAVE_URL) || ""; } catch (e) {}
-        if (urlOk(u)) return u.trim();
+        if (souAdm() && urlOk(u)) return u.trim();
         return urlOk(PORTAL_CTRL_URL_PADRAO) ? PORTAL_CTRL_URL_PADRAO : "";
       };
       window.pcSessaoExpirada = function () {
@@ -8848,6 +8851,7 @@
         f.srcdoc = '<!DOCTYPE html><html lang="pt-BR" data-bs-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portal de Atividades</title></head><body>' + tpl.innerHTML + '</body></html>';
       }
       function mostrar() {
+        var bEnd = el("pcBtnEndereco"); if (bEnd) bEnd.style.display = souAdm() ? "" : "none";
         var temUrl = !!window.pcUrlPortal();
         el("pcConfig").classList.toggle("hidden", temUrl);
         el("pcMoldura").classList.toggle("hidden", !temUrl);
