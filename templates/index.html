@@ -528,9 +528,17 @@
     --color-amber-800: #249ACD;
     --color-amber-900: #6D3316;
     --color-amber-950: #198DBE;
+    --color-yellow-50: #FEF8EC;
+    --color-yellow-100: #FCEDCB;
     --color-yellow-200: #F8D993;
     --color-yellow-400: #EEA532;
     --color-yellow-950: #198DBE;
+    --color-lime-50: #EDF8F1;
+    --color-lime-100: #D4EFDD;
+    --color-lime-200: #A9DFBC;
+    --color-green-50: #EDF8F1;
+    --color-green-100: #D4EFDD;
+    --color-green-200: #A9DFBC;
     --color-emerald-50: #EDF8F1;
     --color-emerald-100: #D4EFDD;
     --color-emerald-200: #A9DFBC;
@@ -541,8 +549,15 @@
     --color-emerald-700: #156337;
     --color-emerald-800: #134F2E;
     --color-emerald-900: #104127;
+    --color-teal-50: #F5F6FA;
+    --color-teal-100: #E3E8F3;
+    --color-teal-200: #BAC5DF;
+    --color-cyan-50: #F5F6FA;
+    --color-cyan-100: #E3E8F3;
+    --color-cyan-200: #BAC5DF;
     --color-sky-50: #F0F6FB;
     --color-sky-100: #DCEAF5;
+    --color-sky-200: #BBD6EC;
     --color-sky-300: #8EBBDF;
     --color-sky-600: #2C649B;
     --color-sky-800: #244568;
@@ -558,10 +573,18 @@
     --color-blue-900: #223B57;
     --color-blue-950: #16263A;
     --color-indigo-50: #F0F6FB;
+    --color-indigo-100: #DCEAF5;
     --color-indigo-200: #BBD6EC;
     --color-indigo-800: #244568;
+    --color-violet-50: #F0F6FB;
+    --color-violet-100: #DCEAF5;
+    --color-violet-200: #BBD6EC;
+    --color-purple-50: #F0F6FB;
+    --color-purple-100: #DCEAF5;
+    --color-purple-200: #BBD6EC;
     --color-pink-50: #F0F9FD;
     --color-pink-100: #FBE1DD;
+    --color-pink-200: #F6C2BB;
     --color-pink-600: #B8322A;
     --color-pink-800: #7E231E;
     --color-rose-50: #F0F9FD;
@@ -585,8 +608,12 @@
     --color-slate-800: #363D4C;
     --color-slate-900: #232937;
     --color-slate-950: #151A24;
+    --color-gray-50: #F6F7F9;
+    --color-gray-100: #F6F7F9;
     --color-gray-200: #E8EAEE;
     --color-gray-400: #9AA0AC;
+    --color-zinc-50: #F6F7F9;
+    --color-neutral-50: #F6F7F9;
     --color-black: #000;
     --color-white: #fff;
     --spacing: 0.25rem;
@@ -1638,6 +1665,9 @@
   .bg-blue-100 {
     background-color: var(--color-blue-100);
   }
+  .bg-blue-200 {
+    background-color: var(--color-blue-200);
+  }
   .bg-blue-400 {
     background-color: var(--color-blue-400);
   }
@@ -1646,6 +1676,15 @@
   }
   .bg-current {
     background-color: currentcolor;
+  }
+  .bg-cyan-50 {
+    background-color: var(--color-cyan-50);
+  }
+  .bg-cyan-100 {
+    background-color: var(--color-cyan-100);
+  }
+  .bg-cyan-200 {
+    background-color: var(--color-cyan-200);
   }
   .bg-emerald-50 {
     background-color: var(--color-emerald-50);
@@ -1677,6 +1716,9 @@
   .bg-emerald-100 {
     background-color: var(--color-emerald-100);
   }
+  .bg-emerald-200 {
+    background-color: var(--color-emerald-200);
+  }
   .bg-emerald-400 {
     background-color: var(--color-emerald-400);
   }
@@ -1686,8 +1728,44 @@
   .bg-emerald-600 {
     background-color: var(--color-emerald-600);
   }
+  .bg-gray-50 {
+    background-color: var(--color-gray-50);
+  }
+  .bg-gray-100 {
+    background-color: var(--color-gray-100);
+  }
+  .bg-gray-200 {
+    background-color: var(--color-gray-200);
+  }
+  .bg-green-50 {
+    background-color: var(--color-green-50);
+  }
+  .bg-green-100 {
+    background-color: var(--color-green-100);
+  }
+  .bg-green-200 {
+    background-color: var(--color-green-200);
+  }
   .bg-indigo-50 {
     background-color: var(--color-indigo-50);
+  }
+  .bg-indigo-100 {
+    background-color: var(--color-indigo-100);
+  }
+  .bg-indigo-200 {
+    background-color: var(--color-indigo-200);
+  }
+  .bg-lime-50 {
+    background-color: var(--color-lime-50);
+  }
+  .bg-lime-100 {
+    background-color: var(--color-lime-100);
+  }
+  .bg-lime-200 {
+    background-color: var(--color-lime-200);
+  }
+  .bg-neutral-50 {
+    background-color: var(--color-neutral-50);
   }
   .bg-orange-50 {
     background-color: var(--color-orange-50);
@@ -1695,8 +1773,14 @@
   .bg-orange-100 {
     background-color: var(--color-orange-100);
   }
+  .bg-orange-200 {
+    background-color: var(--color-orange-200);
+  }
   .bg-orange-500 {
     background-color: var(--color-orange-500);
+  }
+  .bg-pink-50 {
+    background-color: var(--color-pink-50);
   }
   .bg-pink-50\/65 {
     background-color: color-mix(in srgb, #F0F9FD 65%, transparent);
@@ -1704,14 +1788,32 @@
       background-color: color-mix(in oklab, var(--color-pink-50) 65%, transparent);
     }
   }
+  .bg-pink-100 {
+    background-color: var(--color-pink-100);
+  }
+  .bg-pink-200 {
+    background-color: var(--color-pink-200);
+  }
   .bg-pink-600 {
     background-color: var(--color-pink-600);
+  }
+  .bg-purple-50 {
+    background-color: var(--color-purple-50);
+  }
+  .bg-purple-100 {
+    background-color: var(--color-purple-100);
+  }
+  .bg-purple-200 {
+    background-color: var(--color-purple-200);
   }
   .bg-red-50 {
     background-color: var(--color-red-50);
   }
   .bg-red-100 {
     background-color: var(--color-red-100);
+  }
+  .bg-red-200 {
+    background-color: var(--color-red-200);
   }
   .bg-rose-50 {
     background-color: var(--color-rose-50);
@@ -1743,6 +1845,9 @@
   .bg-rose-100 {
     background-color: var(--color-rose-100);
   }
+  .bg-rose-200 {
+    background-color: var(--color-rose-200);
+  }
   .bg-rose-500 {
     background-color: var(--color-rose-500);
   }
@@ -1752,6 +1857,9 @@
   .bg-rose-700 {
     background-color: var(--color-rose-700);
   }
+  .bg-sky-50 {
+    background-color: var(--color-sky-50);
+  }
   .bg-sky-50\/60 {
     background-color: color-mix(in srgb, #F0F6FB 60%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1760,6 +1868,9 @@
   }
   .bg-sky-100 {
     background-color: var(--color-sky-100);
+  }
+  .bg-sky-200 {
+    background-color: var(--color-sky-200);
   }
   .bg-sky-600 {
     background-color: var(--color-sky-600);
@@ -1848,8 +1959,26 @@
       background-color: color-mix(in oklab, var(--color-slate-950) 60%, transparent);
     }
   }
+  .bg-teal-50 {
+    background-color: var(--color-teal-50);
+  }
+  .bg-teal-100 {
+    background-color: var(--color-teal-100);
+  }
+  .bg-teal-200 {
+    background-color: var(--color-teal-200);
+  }
   .bg-transparent {
     background-color: transparent;
+  }
+  .bg-violet-50 {
+    background-color: var(--color-violet-50);
+  }
+  .bg-violet-100 {
+    background-color: var(--color-violet-100);
+  }
+  .bg-violet-200 {
+    background-color: var(--color-violet-200);
   }
   .bg-white {
     background-color: var(--color-white);
@@ -1866,14 +1995,35 @@
       background-color: color-mix(in oklab, var(--color-white) 15%, transparent);
     }
   }
+  .bg-white\/80 {
+    background-color: color-mix(in srgb, #fff 80%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 80%, transparent);
+    }
+  }
+  .bg-white\/90 {
+    background-color: color-mix(in srgb, #fff 90%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 90%, transparent);
+    }
+  }
   .bg-white\/95 {
     background-color: color-mix(in srgb, #fff 95%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-white) 95%, transparent);
     }
   }
+  .bg-yellow-50 {
+    background-color: var(--color-yellow-50);
+  }
+  .bg-yellow-100 {
+    background-color: var(--color-yellow-100);
+  }
   .bg-yellow-200 {
     background-color: var(--color-yellow-200);
+  }
+  .bg-zinc-50 {
+    background-color: var(--color-zinc-50);
   }
   .bg-gradient-to-br {
     --tw-gradient-position: to bottom right in oklab;
@@ -1897,6 +2047,10 @@
   }
   .from-orange-50 {
     --tw-gradient-from: var(--color-orange-50);
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+  .from-white {
+    --tw-gradient-from: var(--color-white);
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
   .via-amber-50\/60 {
@@ -2202,6 +2356,9 @@
   .text-\[\#0DADF2\] {
     color: #0DADF2;
   }
+  .text-\[\#1C366F\] {
+    color: #1C366F;
+  }
   .text-\[\#1ea1d9\] {
     color: #1ea1d9;
   }
@@ -2237,6 +2394,9 @@
   }
   .text-amber-950 {
     color: var(--color-amber-950);
+  }
+  .text-black {
+    color: var(--color-black);
   }
   .text-blue-100 {
     color: var(--color-blue-100);
@@ -2632,6 +2792,12 @@
     .hover\:bg-emerald-700:hover {
       background-color: var(--color-emerald-700);
     }
+    .hover\:bg-gray-50:hover {
+      background-color: var(--color-gray-50);
+    }
+    .hover\:bg-gray-100:hover {
+      background-color: var(--color-gray-100);
+    }
     .hover\:bg-pink-100\/65:hover {
       background-color: color-mix(in srgb, #FBE1DD 65%, transparent);
     }
@@ -2665,6 +2831,9 @@
     .hover\:bg-rose-700:hover {
       background-color: var(--color-rose-700);
     }
+    .hover\:bg-sky-50:hover {
+      background-color: var(--color-sky-50);
+    }
     .hover\:bg-sky-100\/60:hover {
       background-color: color-mix(in srgb, #DCEAF5 60%, transparent);
     }
@@ -2692,6 +2861,9 @@
       .hover\:bg-slate-950\/65:hover {
         background-color: color-mix(in oklab, var(--color-slate-950) 65%, transparent);
       }
+    }
+    .hover\:bg-white:hover {
+      background-color: var(--color-white);
     }
     .hover\:bg-white\/15:hover {
       background-color: color-mix(in srgb, #fff 15%, transparent);
@@ -3645,6 +3817,14 @@
 
   <script>
     document.documentElement.classList.add("tema-futuro", "tf-intro-ativa");
+    // painéis claros ou escuros (escolha da pessoa, fica salva neste navegador)
+    try { if (localStorage.getItem("tf_modo_paineis") === "escuro") document.documentElement.classList.add("tf-escuro"); } catch (e) {}
+    window.tfModoPaineis = function (m) {
+      var escuro = m === "escuro";
+      document.documentElement.classList.toggle("tf-escuro", escuro);
+      try { localStorage.setItem("tf_modo_paineis", escuro ? "escuro" : "claro"); } catch (e) {}
+      document.querySelectorAll(".tf-sb-modo button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-modo") === (escuro ? "escuro" : "claro"))); });
+    };
     (function () {
       // ====================== FUNDO ANIMADO (sempre ligado) ======================
       var reduzido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -4538,6 +4718,10 @@
             '<div style="min-width:0"><div class="nome">' + esc(nomeEu()) + '</div><div class="cargo">' + esc(cg ? cg.charAt(0).toUpperCase() + cg.slice(1) : "") + '</div></div></div>' +
           '<button type="button" class="tf-sb-setor" onclick="abrirHubSetores()"><span class="ic">' + (ICONES[setor] || ICONES.fiscal) + '</span>' +
             '<span class="tf-sb-setor-txt"><small><span>SETOR</span><span class="troca">TROCAR</span></small><b>' + (nomes[setor] || "FISCAL") + '</b></span></button>' +
+          '<div class="tf-sb-modo" role="group" aria-label="Aparência dos painéis"><span class="rot">PAINÉIS</span>' +
+            '<button type="button" data-modo="claro" title="Painéis claros" aria-label="Painéis claros" aria-pressed="' + (!document.documentElement.classList.contains("tf-escuro")) + '" onclick="tfModoPaineis(\'claro\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg></button>' +
+            '<button type="button" data-modo="escuro" title="Painéis escuros" aria-label="Painéis escuros" aria-pressed="' + document.documentElement.classList.contains("tf-escuro") + '" onclick="tfModoPaineis(\'escuro\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>' +
+          '</div>' +
           '<div class="tf-sb-rotulo">NAVEGAÇÃO</div>' +
           '<div class="tf-sb-nav">' +
             '<button type="button" class="tf-sb-item" data-k="inicio" onclick="tfIrInicio()"><span class="ic">' + IC.inicio + '</span>Início</button>' +
@@ -4777,6 +4961,130 @@
     body.sl-modal-aberto > main > *:not(.fixed):not(script):not(style){ filter:none !important; }
     /* cartões e painéis um pouco mais opacos para compensar a falta do desfoque */
     .tf-cartao, .tf-neon, .tf-status, .tf-ini-mod{ background:linear-gradient(160deg, rgba(16,27,56,.95), rgba(8,14,32,.97)) !important; }
+  </style>
+  <style id="modo-escuro-paineis">
+    /* ===== MODO ESCURO DOS PAINÉIS (escolha na barra lateral) ===== */
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-white"],[class~="bg-slate-50"],[class~="bg-gray-50"],[class~="bg-white/95"],[class~="bg-white/90"],[class~="bg-white/80"],[class~="bg-zinc-50"],[class~="bg-neutral-50"]){ background-color:#0f1a35 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-slate-100"],[class~="bg-gray-100"],[class~="bg-slate-200"],[class~="bg-gray-200"]){ background-color:#16244a !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="hover:bg-slate-50"],[class~="hover:bg-gray-50"],[class~="hover:bg-slate-100"],[class~="hover:bg-gray-100"],[class~="hover:bg-white"]):hover{ background-color:#1a2a55 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-slate-9"],[class*="text-slate-8"],[class*="text-gray-9"],[class*="text-gray-8"],[class~="text-black"],[class*="text-slate-7"],[class*="text-gray-7"]){ color:#e6edff !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-slate-6"],[class*="text-slate-5"],[class*="text-gray-6"],[class*="text-gray-5"]){ color:#a9bbe3 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-slate-4"],[class*="text-gray-4"]){ color:#7f92bd !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-slate-"],[class*="border-gray-"],[class~="border"],[class*="divide-slate-"] > *, [class*="divide-gray-"] > *){ border-color:rgba(110,150,240,.22) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea){ background-color:#0a1330 !important; color:#e6edff !important; border-color:rgba(110,150,240,.35) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) :is(input, textarea)::placeholder{ color:#6f83b0 !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) option{ background:#0a1330; color:#e6edff; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) table thead, html.tf-escuro :is(main, #gstModal, #avisoNotas) table thead tr, html.tf-escuro :is(main, #gstModal, #avisoNotas) table thead th{ background-color:#132150 !important; color:#a9c3ff !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) tbody tr{ border-color:rgba(110,150,240,.14) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) tbody tr:hover > td{ background-color:rgba(61,123,255,.10) !important; }
+html.tf-escuro main :is(.bg-white.rounded-2xl, .bg-white.rounded-xl){ box-shadow:0 0 0 1px rgba(90,150,255,.45), 0 0 22px rgba(47,107,255,.22), 0 22px 50px -24px rgba(0,0,0,.85) !important; }
+html.tf-escuro :is(main, #gstModal, #avisoNotas) a:not([class*="bg-"]){ color:#7fb6ff; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-teal-50"],[class~="bg-teal-100"]){ background-color:rgba(42,89,189,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-teal-200"]){ background-color:rgba(42,89,189,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-teal-6"],[class*="text-teal-7"],[class*="text-teal-8"],[class*="text-teal-9"]){ color:#8A9DC6 !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-teal-1"],[class*="border-teal-2"],[class*="border-teal-3"]){ border-color:rgba(42,89,189,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-cyan-50"],[class~="bg-cyan-100"]){ background-color:rgba(42,89,189,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-cyan-200"]){ background-color:rgba(42,89,189,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-cyan-6"],[class*="text-cyan-7"],[class*="text-cyan-8"],[class*="text-cyan-9"]){ color:#8A9DC6 !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-cyan-1"],[class*="border-cyan-2"],[class*="border-cyan-3"]){ border-color:rgba(42,89,189,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-emerald-50"],[class~="bg-emerald-100"]){ background-color:rgba(36,145,82,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-emerald-200"]){ background-color:rgba(36,145,82,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-emerald-6"],[class*="text-emerald-7"],[class*="text-emerald-8"],[class*="text-emerald-9"]){ color:#74C894 !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-emerald-1"],[class*="border-emerald-2"],[class*="border-emerald-3"]){ border-color:rgba(36,145,82,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-green-50"],[class~="bg-green-100"]){ background-color:rgba(36,145,82,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-green-200"]){ background-color:rgba(36,145,82,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-green-6"],[class*="text-green-7"],[class*="text-green-8"],[class*="text-green-9"]){ color:#74C894 !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-green-1"],[class*="border-green-2"],[class*="border-green-3"]){ border-color:rgba(36,145,82,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-lime-50"],[class~="bg-lime-100"]){ background-color:rgba(36,145,82,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-lime-200"]){ background-color:rgba(36,145,82,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-lime-6"],[class*="text-lime-7"],[class*="text-lime-8"],[class*="text-lime-9"]){ color:#74C894 !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-lime-1"],[class*="border-lime-2"],[class*="border-lime-3"]){ border-color:rgba(36,145,82,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-amber-50"],[class~="bg-amber-100"]){ background-color:rgba(224,134,26,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-amber-200"]){ background-color:rgba(224,134,26,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-amber-6"],[class*="text-amber-7"],[class*="text-amber-8"],[class*="text-amber-9"]){ color:#F3BF5B !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-amber-1"],[class*="border-amber-2"],[class*="border-amber-3"]){ border-color:rgba(224,134,26,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-orange-50"],[class~="bg-orange-100"]){ background-color:rgba(224,134,26,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-orange-200"]){ background-color:rgba(224,134,26,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-orange-6"],[class*="text-orange-7"],[class*="text-orange-8"],[class*="text-orange-9"]){ color:#F3BF5B !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-orange-1"],[class*="border-orange-2"],[class*="border-orange-3"]){ border-color:rgba(224,134,26,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-yellow-50"],[class~="bg-yellow-100"]){ background-color:rgba(224,134,26,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-yellow-200"]){ background-color:rgba(224,134,26,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-yellow-6"],[class*="text-yellow-7"],[class*="text-yellow-8"],[class*="text-yellow-9"]){ color:#F3BF5B !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-yellow-1"],[class*="border-yellow-2"],[class*="border-yellow-3"]){ border-color:rgba(224,134,26,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-rose-50"],[class~="bg-rose-100"]){ background-color:rgba(210,70,58,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-rose-200"]){ background-color:rgba(210,70,58,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-rose-6"],[class*="text-rose-7"],[class*="text-rose-8"],[class*="text-rose-9"]){ color:#EE988E !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-rose-1"],[class*="border-rose-2"],[class*="border-rose-3"]){ border-color:rgba(210,70,58,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-red-50"],[class~="bg-red-100"]){ background-color:rgba(210,70,58,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-red-200"]){ background-color:rgba(210,70,58,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-red-6"],[class*="text-red-7"],[class*="text-red-8"],[class*="text-red-9"]){ color:#EE988E !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-red-1"],[class*="border-red-2"],[class*="border-red-3"]){ border-color:rgba(210,70,58,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-pink-50"],[class~="bg-pink-100"]){ background-color:rgba(210,70,58,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-pink-200"]){ background-color:rgba(210,70,58,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-pink-6"],[class*="text-pink-7"],[class*="text-pink-8"],[class*="text-pink-9"]){ color:#EE988E !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-pink-1"],[class*="border-pink-2"],[class*="border-pink-3"]){ border-color:rgba(210,70,58,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-sky-50"],[class~="bg-sky-100"]){ background-color:rgba(59,125,184,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-sky-200"]){ background-color:rgba(59,125,184,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-sky-6"],[class*="text-sky-7"],[class*="text-sky-8"],[class*="text-sky-9"]){ color:#8EBBDF !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-sky-1"],[class*="border-sky-2"],[class*="border-sky-3"]){ border-color:rgba(59,125,184,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-blue-50"],[class~="bg-blue-100"]){ background-color:rgba(59,125,184,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-blue-200"]){ background-color:rgba(59,125,184,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-blue-6"],[class*="text-blue-7"],[class*="text-blue-8"],[class*="text-blue-9"]){ color:#8EBBDF !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-blue-1"],[class*="border-blue-2"],[class*="border-blue-3"]){ border-color:rgba(59,125,184,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-indigo-50"],[class~="bg-indigo-100"]){ background-color:rgba(59,125,184,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-indigo-200"]){ background-color:rgba(59,125,184,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-indigo-6"],[class*="text-indigo-7"],[class*="text-indigo-8"],[class*="text-indigo-9"]){ color:#8EBBDF !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-indigo-1"],[class*="border-indigo-2"],[class*="border-indigo-3"]){ border-color:rgba(59,125,184,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-violet-50"],[class~="bg-violet-100"]){ background-color:rgba(59,125,184,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-violet-200"]){ background-color:rgba(59,125,184,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-violet-6"],[class*="text-violet-7"],[class*="text-violet-8"],[class*="text-violet-9"]){ color:#8EBBDF !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-violet-1"],[class*="border-violet-2"],[class*="border-violet-3"]){ border-color:rgba(59,125,184,.45) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-purple-50"],[class~="bg-purple-100"]){ background-color:rgba(59,125,184,.16) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class~="bg-purple-200"]){ background-color:rgba(59,125,184,.26) !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="text-purple-6"],[class*="text-purple-7"],[class*="text-purple-8"],[class*="text-purple-9"]){ color:#8EBBDF !important; }
+    html.tf-escuro :is(main, #gstModal, #avisoNotas) :is([class*="border-purple-1"],[class*="border-purple-2"],[class*="border-purple-3"]){ border-color:rgba(59,125,184,.45) !important; }
+    html.tf-escuro .qv-drop{ background:#0d1836 !important; border-color:#3d6fd6 !important; }
+html.tf-escuro .qv-drop.ok{ background:rgba(34,163,92,.12) !important; border-color:#22a35c !important; }
+html.tf-escuro .qv-drop-tit{ color:#e6edff !important; } html.tf-escuro .qv-drop-arq{ color:#a9bbe3 !important; }
+html.tf-escuro .qv-tab th{ background:#132150 !important; color:#a9c3ff !important; border-color:rgba(110,150,240,.25) !important; }
+html.tf-escuro .qv-tab td{ color:#e6edff !important; border-color:rgba(110,150,240,.12) !important; }
+html.tf-escuro .qv-tab tr.sel td{ background:rgba(61,123,255,.18) !important; }
+html.tf-escuro .qv-tab :is(select, input[type=text]){ background:#0a1330 !important; color:#e6edff !important; border-color:rgba(110,150,240,.35) !important; }
+html.tf-escuro .qv-aviso{ background:rgba(250,204,21,.10) !important; border-color:rgba(250,204,21,.35) !important; color:#fde68a !important; }
+html.tf-escuro .qv-pill{ background:#16244a !important; color:#c9d6f5 !important; }
+html.tf-escuro #gstModal .caixa, html.tf-escuro #gstModal .topo, html.tf-escuro #gstModal .rodape{ background:#0f1a35 !important; color:#e6edff; border-color:rgba(110,150,240,.25) !important; }
+html.tf-escuro #gstModal .lista{ background:#0c1530 !important; border-color:rgba(110,150,240,.2) !important; }
+html.tf-escuro #gstModal .visor{ background:#09112a !important; }
+html.tf-escuro #gstModal .item{ background:#132050 !important; border-color:rgba(110,150,240,.25) !important; color:#e6edff; }
+html.tf-escuro #gstModal .item.sel{ border-color:#3fd0ff !important; }
+html.tf-escuro #gstModal :is(dt){ color:#8ea3d0 !important; } html.tf-escuro #gstModal :is(dd, b){ color:#e6edff !important; }
+html.tf-escuro #gstModal .voltar{ background:#16244a !important; color:#e6edff !important; }
+html.tf-escuro #gstModal .aviso{ color:#c9d6f5 !important; }
+html.tf-escuro :is(.gst-cartao, .gst-mail){ background:#132050 !important; color:#e6edff !important; border-color:rgba(110,150,240,.3) !important; }
+html.tf-escuro :is(.gst-cartao, .gst-mail) :is(b, .previa){ color:#e6edff !important; }
+html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !important; }
+    html.tf-escuro.tema-futuro main :is(.surface-card, .bg-white.rounded-2xl, .bg-white.rounded-xl, .bg-white.rounded-lg){
+      background:linear-gradient(170deg, rgba(18,30,62,.97), rgba(12,21,46,.97)) !important; border-color:rgba(110,150,240,.35) !important; color:#e6edff; }
+    html.tf-escuro.tema-futuro .table-wrap thead th{ background-color:#132150 !important; color:#a9c3ff !important; border-bottom-color:rgba(110,150,240,.35) !important; }
+    html.tf-escuro.tema-futuro .table-wrap tbody tr:hover > td{ background-color:rgba(61,123,255,.12) !important; }
+    html.tf-escuro.tema-futuro .table-wrap tbody td{ border-color:rgba(110,150,240,.12) !important; }
+    html.tf-escuro.tema-futuro main :is(.surface-card, .bg-white) :is(h1,h2,h3,h4,label,th,td,p,span,div):not([class*="text-"]):not([class*="bg-"]){ color:inherit; }
+    html.tf-escuro.tema-futuro main .surface-card{ color:#e6edff; }
+    html.tf-escuro :is(main, #gstModal) :is([class^="bg-white/"],[class*=" bg-white/"],[class^="bg-slate-50/"],[class*=" bg-slate-50/"],[class^="bg-gray-50/"],[class*=" bg-gray-50/"]){ background-color:#0f1a35 !important; }
+    html.tf-escuro :is(main, #gstModal) :is([class^="bg-slate-100/"],[class*=" bg-slate-100/"],[class^="bg-slate-200/"],[class*=" bg-slate-200/"]){ background-color:#16244a !important; }
+    html.tf-escuro :is(main, #gstModal) tr:nth-child(even):is([class*="even:bg-slate"],[class*="even:bg-gray"]) > td, html.tf-escuro :is(main, #gstModal) tr:nth-child(even):is([class*="even:bg-slate"],[class*="even:bg-gray"]){ background-color:#122046 !important; }
+    html.tf-escuro :is(main, #gstModal) :is([class*="hover:bg-blue-50"],[class*="hover:bg-sky-50"],[class*="hover:bg-slate-50"]):hover, html.tf-escuro :is(main, #gstModal) :is([class*="hover:bg-blue-50"],[class*="hover:bg-sky-50"]):hover > td{ background-color:rgba(61,123,255,.16) !important; }
+    html.tf-escuro :is(main, #gstModal) [class*="bg-gradient-to-"]:is([class*="from-"][class*="-50"],[class*="from-"][class*="-100"],[class*="from-white"]){ background-image:none !important; background-color:rgba(61,123,255,.10) !important; }
+    html.tf-escuro :is(main, #gstModal) :is([class*="text-[#112042]"],[class*="text-[#1C366F]"]){ color:#e6edff !important; }
+    html.tf-escuro :is(main, #gstModal) :is([class*="text-[#0438A7]"],[class*="text-[#2F6BFF]"]){ color:#8fbaff !important; }
+    html.tf-escuro :is(main, #gstModal) .dropzone-upload{ background-color:#0d1836 !important; border-color:rgba(110,150,240,.35) !important; }
+    /* botões claro/escuro da barra lateral */
+    .tf-sb-modo{ margin:0 12px 12px; display:flex; align-items:center; gap:8px; padding:6px 6px 6px 12px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid rgba(111,151,238,.16); }
+    .tf-sb-modo span.rot{ flex:1; font-size:9.5px; letter-spacing:.24em; color:#7b8caf; }
+    .tf-sb-modo button{ width:34px; height:30px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; color:#8ea3d0; background:transparent; border:1px solid transparent; cursor:pointer; transition:all .15s; }
+    .tf-sb-modo button svg{ width:17px; height:17px; }
+    .tf-sb-modo button:hover{ color:#fff; background:rgba(61,123,255,.15); }
+    .tf-sb-modo button[aria-pressed="true"]{ color:#fff; background:var(--neon,#3d7bff); border-color:rgba(63,208,255,.6); box-shadow:0 0 12px rgba(61,123,255,.55); }
   </style>
   <style id="sem-repeticao-css">
     /* com a barra lateral na tela, a logo e o nome do usuário já aparecem nela: saem do cabeçalho */
