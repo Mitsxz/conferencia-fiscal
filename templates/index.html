@@ -24678,6 +24678,10 @@ async function descGravar() {
     #gstModal .acao:hover{ background:#15803d; } #gstModal .acao:disabled{ opacity:.6; cursor:wait; }
     #gstToast{ position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; pointer-events:none; z-index:9500; padding:12px 18px; border-radius:12px;
       color:#fff; font-size:14px; font-weight:700; background:linear-gradient(135deg,#1d4ed8,#2F6BFF); box-shadow:0 10px 30px rgba(0,0,0,.4); transition:opacity .25s, transform .25s; max-width:86vw; }
+    #gstModal .reiniciar{ padding:10px 16px; border-radius:10px; font-weight:700; font-size:13.5px; background:transparent; color:#b45309; border:1px solid #f59e0b; cursor:pointer; margin-right:10px; transition:background .15s, color .15s; }
+    #gstModal .reiniciar:hover{ background:#fef3c7; }
+    #gstModal .reiniciar.confirmar{ background:#d97706; color:#fff; border-color:#d97706; }
+    #gstModal .reiniciar:disabled{ opacity:.6; cursor:default; }
     #gstToast.on{ opacity:1; transform:translate(-50%,0); } #gstToast.erro{ background:linear-gradient(135deg,#a3271c,#d8402f); }
     /* ===== Conferência Qive x Viman / abas de setor da Diretoria ===== */
     .gst-leg-qive{ background:#dcfce7; color:#166534; }
@@ -24716,6 +24720,7 @@ async function descGravar() {
       </div>
       <div class="rodape">
         <div id="gstModalInfo" class="flex-1 text-sm text-slate-600"></div>
+        <button type="button" id="gstModalReiniciar" class="reiniciar hidden" title="Só administradores: a nota volta para o começo do fluxo (setor ou Gestão)">↺ Voltar ao início do fluxo</button>
         <button type="button" id="gstModalAcao" class="acao hidden"></button>
       </div>
     </div>
@@ -24986,6 +24991,7 @@ async function descGravar() {
         if (n.setorValidadoPor) linhas.push(["Validada pelo setor", (n.setorNome || n.setor) + " · " + n.setorValidadoPor + " · " + dataHora(n.setorValidadoEm)]);
         if (n.validadoPor) linhas.push(["Validada pela Gestão", nomeDe(n.validadoPor) + " · " + dataHora(n.validadoEm)]);
         if (n.lancadoPor) linhas.push(["Lançada por", nomeDe(n.lancadoPor) + " · " + dataHora(n.lancadoEm)]);
+        if (n.reiniciadoPor) linhas.push(["Voltou ao início", nomeDe(n.reiniciadoPor) + " · " + dataHora(n.reiniciadoEm)]);
         return '<div class="item" data-id="' + esc(n.id) + '"><div class="flex items-center gap-2"><b class="text-sm text-slate-800 flex-1">' + esc(n.empresa) + ' · nº ' + esc(n.numero || "—") + '</b>' +
           '<span class="gst-leg gst-leg-qive">QIVE</span>' + (n.erro && fila === "validadas" ? '<span class="gst-status" style="background:#fee2e2;color:#991b1b">erro na última tentativa</span>' : "") + '</div>' +
           '<dl>' + linhas.map(function (l) { return '<dt>' + esc(l[0]) + '</dt><dd>' + esc(l[1]) + '</dd>'; }).join("") + '</dl></div>';
@@ -25054,6 +25060,23 @@ async function descGravar() {
           info.textContent = fila === "lancadas" ? "Lançadas no banco de entradas e salvas no Drive." : "";
         }
         acao.onclick = function () { executarAcao(fila, g); };
+        // administradores: nota finalizada volta para o começo do fluxo (confirma com um segundo clique)
+        var rein = el("gstModalReiniciar");
+        var souAdm = false; try { souAdm = typeof _souAdminAcessos === "function" && _souAdminAcessos(); } catch (e) {}
+        rein.classList.toggle("hidden", !(souAdm && fila === "lancadas"));
+        rein.disabled = false; rein.classList.remove("confirmar");
+        rein.textContent = "↺ Voltar ao início do fluxo";
+        clearTimeout(rein._t);
+        rein.onclick = function () {
+          if (!rein.classList.contains("confirmar")) {
+            rein.classList.add("confirmar");
+            rein.textContent = "Confirmar: voltar " + (g.length > 1 ? "as " + g.length + " notas" : "a nota") + " ao início?";
+            clearTimeout(rein._t);
+            rein._t = setTimeout(function () { rein.classList.remove("confirmar"); rein.textContent = "↺ Voltar ao início do fluxo"; }, 5000);
+            return;
+          }
+          reiniciarFluxo(g);
+        };
         el("gstModal").classList.add("aberto");
         document.body.style.overflow = "hidden";
         mostrarPdf(g[0]);
@@ -25064,6 +25087,23 @@ async function descGravar() {
         modalAtual = null;
       };
       document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && el("gstModal").classList.contains("aberto")) window.gestFecharModal(); });
+      async function reiniciarFluxo(g) {
+        var rein = el("gstModalReiniciar"), info = el("gstModalInfo");
+        clearTimeout(rein._t);
+        rein.disabled = true; rein.textContent = "Voltando…";
+        try {
+          var j = await api({ action: "gestao_reiniciar", ids: JSON.stringify(g.map(function (n) { return n.id; })) });
+          var onde = Object.keys(j.destinos || {}).map(function (k) { return k; }).join(" e ");
+          toast((j.reiniciadas > 1 ? j.reiniciadas + " notas voltaram" : "A nota voltou") + " ao início do fluxo" + (onde ? " (" + onde + ")." : "."));
+          window.gestFecharModal();
+          ["lancadas", "validadas", "validar"].forEach(function (f) { if (listas[f]) carregar(f); });
+          atualizarContagem();
+        } catch (e) {
+          toast("Não consegui voltar ao início: " + e.message, true);
+          rein.disabled = false; rein.classList.remove("confirmar"); rein.textContent = "↺ Voltar ao início do fluxo";
+          info.textContent = "";
+        }
+      }
       async function executarAcao(fila, g) {
         var acao = el("gstModalAcao"), info = el("gstModalInfo");
         var ids = g.map(function (n) { return n.id; });
