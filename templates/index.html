@@ -24720,7 +24720,7 @@ async function descGravar() {
       </div>
       <div class="rodape">
         <div id="gstModalInfo" class="flex-1 text-sm text-slate-600"></div>
-        <button type="button" id="gstModalReiniciar" class="reiniciar hidden" title="Só administradores: a nota volta para o começo do fluxo (setor ou Gestão)">↺ Voltar ao início do fluxo</button>
+        <button type="button" id="gstModalReiniciar" class="reiniciar hidden" title="Só administradores: a nota volta do zero, para a Conferência Qive x Viman (o Fiscal escolhe o setor e envia de novo)">↺ Voltar ao início do fluxo</button>
         <button type="button" id="gstModalAcao" class="acao hidden"></button>
       </div>
     </div>
@@ -25063,7 +25063,7 @@ async function descGravar() {
         // administradores: nota finalizada volta para o começo do fluxo (confirma com um segundo clique)
         var rein = el("gstModalReiniciar");
         var souAdm = false; try { souAdm = typeof _souAdminAcessos === "function" && _souAdminAcessos(); } catch (e) {}
-        rein.classList.toggle("hidden", !(souAdm && fila === "lancadas"));
+        rein.classList.toggle("hidden", !(souAdm && (fila === "lancadas" || fila === "validadas" || fila === "validar")));
         rein.disabled = false; rein.classList.remove("confirmar");
         rein.textContent = "↺ Voltar ao início do fluxo";
         clearTimeout(rein._t);
@@ -25097,6 +25097,7 @@ async function descGravar() {
           toast((j.reiniciadas > 1 ? j.reiniciadas + " notas voltaram" : "A nota voltou") + " ao início do fluxo" + (onde ? " (" + onde + ")." : "."));
           window.gestFecharModal();
           ["lancadas", "validadas", "validar"].forEach(function (f) { if (listas[f]) carregar(f); });
+          try { if (typeof qv !== "undefined" && qv.qive) atualizarEnviadas().then(renderQive); } catch (e) {}
           atualizarContagem();
         } catch (e) {
           toast("Não consegui voltar ao início: " + e.message, true);
