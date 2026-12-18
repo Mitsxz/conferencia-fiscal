@@ -6704,6 +6704,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           <div class="flex-1"></div>
           <span class="text-xs font-bold text-slate-600">Setor das marcadas:</span>
           <select id="qvSetorLote" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+          <button type="button" id="qvPdfs" class="px-4 py-2.5 rounded-lg border border-[#2F6BFF] text-[#2F6BFF] hover:bg-blue-50 text-sm font-extrabold cursor-pointer disabled:opacity-60" title="Baixa o PDF (DANFe) das notas marcadas pela API do Qive. Sem nenhuma marcada, baixa as da lista.">📄 Baixar PDFs do Qive</button>
           <button type="button" id="qvEnviar" class="px-5 py-2.5 rounded-lg bg-[#2F6BFF] hover:bg-[#3D7BFF] text-white text-sm font-extrabold cursor-pointer disabled:opacity-60">Enviar para os gestores</button>
         </div>
         <div class="overflow-auto" style="max-height:68vh">
@@ -25011,6 +25012,9 @@ async function descGravar() {
     /* ===== Conferência Qive x Viman / abas de setor da Diretoria ===== */
     .gst-leg-qive{ background:#dcfce7; color:#166534; }
     .qv-cc{ font-size:12px; color:#334155; max-width:200px; }
+    .qv-pdf{ font-size:11px; font-weight:800; color:#2F6BFF; text-decoration:none; margin-left:4px; }
+    .qv-pdf:hover{ text-decoration:underline; }
+    html.tf-escuro :is(main) .qv-pdf{ color:#8fbaff; }
     .qv-grupo-tg{ display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#475569; cursor:pointer; white-space:nowrap; }
     .qv-grupo-tg input{ accent-color:#2F6BFF; }
     html.tf-escuro :is(main) .qv-grupo-tg{ color:#c9d5f2; }
@@ -25317,7 +25321,7 @@ async function descGravar() {
       // -------------------- janela de detalhes --------------------
       var modalAtual = null;
       function itemHtmlQive(n, fila) {
-        var linhas = [["Empresa", n.empresa], ["Origem", "Qive x Viman (sem PDF)"], ["Setor", n.setorNome || n.setor], ["Nº", n.numero || "—"],
+        var linhas = [["Empresa", n.empresa], ["Origem", n.temArquivo ? "Qive x Viman (PDF baixado do Qive)" : "Qive x Viman (sem PDF)"], ["Setor", n.setorNome || n.setor], ["Nº", n.numero || "—"],
           ["Fornecedor", n.fornecedor || "—"], ["CNPJ", n.cnpjFornecedor || "—"], ["Emissão", n.dataEmissao || "—"], ["Valor", moeda(n.valor)], ["Tipo", n.tipo || "—"]];
         if (n.chave && n.chave.length === 44) linhas.push(["Chave", n.chave]);
         if (n.obs) linhas.push(["Observação", n.obs]);
@@ -25351,7 +25355,7 @@ async function descGravar() {
       async function mostrarPdf(n) {
         var visor = el("gstModalVisor");
         el("gstModalLista").querySelectorAll(".item").forEach(function (it) { it.classList.toggle("sel", it.dataset.id === n.id); });
-        if (n.origem === "QIVE" || n.temArquivo === false) {
+        if (n.temArquivo === false) {
           visor.innerHTML = '<div class="aviso" style="max-width:520px;text-align:center;line-height:1.6"><b>Nota da Conferência Qive x Viman</b><br>Ela não tem PDF: os dados ao lado vieram da planilha do Qive.<br>' +
             esc(n.fornecedor || "") + (n.numero ? " · nº " + esc(n.numero) : "") + " · " + esc(moeda(n.valor)) + '</div>';
           return;
@@ -25531,7 +25535,7 @@ async function descGravar() {
         Object.keys(CNPJ_EMPRESA).forEach(function (k) { if (k.slice(0, 8) === raiz && (!achou || k.slice(8, 12) === "0001")) achou = CNPJ_EMPRESA[k]; });
         return achou;
       }
-      var qv = { qive: null, vs: null, custo: null, arqQive: "", arqVs: "", arqCusto: "", linhas: [], enviadas: {}, ver: "faltando", marcadas: {}, setor: {}, obs: {}, empresa: {}, setorManual: {} };
+      var qv = { pdfs: {}, pastaPdfs: "", qive: null, vs: null, custo: null, arqQive: "", arqVs: "", arqCusto: "", linhas: [], enviadas: {}, ver: "faltando", marcadas: {}, setor: {}, obs: {}, empresa: {}, setorManual: {} };
 
       // ---------- Centro de custo do Viman → setor ----------
       // Logística (33xxx), Regulatório (34000), RH (44000 e 10001 Desp. de Pessoal), Produção (41000),
@@ -25785,7 +25789,7 @@ async function descGravar() {
         }
       }
       async function atualizarEnviadas() {
-        try { var j = await api({ action: "gestao_qive_status" }, 90); qv.enviadas = j.enviadas || {}; } catch (e) { toast("Não consegui ver as notas já enviadas: " + e.message, true); }
+        try { var j = await api({ action: "gestao_qive_status" }, 90); qv.enviadas = j.enviadas || {}; qv.pdfs = j.pdfs || qv.pdfs || {}; } catch (e) { toast("Não consegui ver as notas já enviadas: " + e.message, true); }
       }
       async function comparar() {
         var av = [];
@@ -25861,7 +25865,8 @@ async function descGravar() {
           '<span class="qv-pill falta">' + (falta - grupoF) + (qv.vs ? ' faltando no Viman' : ' para enviar') + '</span>' +
           (grupoF ? '<span class="qv-pill" title="Remessas entre empresas do grupo (ex.: Surgilog) sem título a pagar">' + grupoF + ' entre empresas do grupo sem centro de custo (ocultas)</span>' : "") +
           '<span class="qv-pill env">' + env + ' já enviadas aos gestores</span>' +
-          (qv.custo ? '<span class="qv-pill">' + qv.linhas.filter(function (n) { return n.cc && n.cc.setor; }).length + ' com setor pelo centro de custo</span>' : "");
+          (qv.custo ? '<span class="qv-pill">' + qv.linhas.filter(function (n) { return n.cc && n.cc.setor; }).length + ' com setor pelo centro de custo</span>' : "") +
+          (function () { var c = qv.linhas.filter(function (n) { return n.chave && qv.pdfs[n.chave]; }).length; return c ? '<span class="qv-pill ok">' + c + ' com PDF do Qive</span>' + (qv.pastaPdfs ? ' <a class="qv-pdf" href="' + esc(qv.pastaPdfs) + '" target="_blank" rel="noopener">pasta no Drive ↗</a>' : "") : ""; })();
         document.querySelectorAll(".qv-ver").forEach(function (b) { b.classList.toggle("ativo", b.dataset.ver === qv.ver); });
         if (el("qvVerFaltando")) el("qvVerFaltando").textContent = qv.vs ? "Faltando no Viman" : "Para enviar";
         var lista = filtradas();
@@ -25881,7 +25886,7 @@ async function descGravar() {
             '<td class="qv-cc">' + (n.cc ? esc(n.cc.cc) + (n.cc.rateio ? '<div class="qv-rateio" title="' + esc(n.cc.rateio.join(" · ")) + '">rateio: ' + esc(n.cc.rateio.join(" · ")) + '</div>' : "") : '<span class="qv-semcc">' + (qv.custo ? "não encontrado" : "—") + '</span>') + '</td>' +
             '<td>' + (env ? esc((qv.enviadas[n.k] || {}).setorNome || "") : '<select class="qv-setor">' + optsSetor.replace('value="' + (qv.setor[n.k] || "#") + '"', 'value="' + (qv.setor[n.k] || "#") + '" selected') + '</select>') + '</td>' +
             '<td>' + (env ? "" : '<input type="text" class="qv-obs" maxlength="300" placeholder="opcional" value="' + esc(qv.obs[n.k] || "") + '" />') + '</td>' +
-            '<td><span class="qv-st ' + st.cls + '">' + esc(st.txt) + '</span></td></tr>';
+            '<td class="nw"><span class="qv-st ' + st.cls + '">' + esc(st.txt) + '</span>' + (n.chave && qv.pdfs[n.chave] ? ' <a class="qv-pdf" href="' + esc(qv.pdfs[n.chave]) + '" target="_blank" rel="noopener" title="PDF baixado do Qive">PDF ↗</a>' : "") + '</td></tr>';
         }).join("") + (lista.length > 1500 ? '<tr><td colspan="12" class="qv-mais">Mostrando 1500 de ' + lista.length + '. Use o filtro de empresa ou a busca.</td></tr>' : "");
         corpo.querySelectorAll("tr[data-k]").forEach(function (tr) {
           var k = tr.dataset.k;
@@ -25935,6 +25940,35 @@ async function descGravar() {
         await atualizarEnviadas();
         renderQive();
       }
+      async function baixarPdfsQive() {
+        var marc = Object.keys(qv.marcadas), porK = {};
+        qv.linhas.forEach(function (n) { if (n.k) porK[n.k] = n; });
+        var alvo = (marc.length ? marc.map(function (k) { return porK[k]; }) : filtradas()).filter(function (n) { return n && n.chave && n.chave.length === 44 && n.chave.slice(20, 22) === "55" && !qv.pdfs[n.chave]; });
+        var chaves = alvo.map(function (n) { return n.chave; }).filter(function (c, i, a) { return a.indexOf(c) === i; });
+        if (!chaves.length) { toast(marc.length ? "As notas marcadas já têm PDF ou não são NF-e." : "Nenhuma NF-e da lista sem PDF.", true); return; }
+        if (!marc.length && chaves.length > 40 && !confirm("Baixar o PDF de " + chaves.length + " notas da lista? Vai em lotes de 40.")) return;
+        var btn = el("qvPdfs"), ok = 0, falhas = [], anex = 0, parar = false;
+        btn.disabled = true;
+        try {
+          for (var i = 0; i < chaves.length && !parar; i += 40) {
+            btn.textContent = "Baixando " + Math.min(i + 40, chaves.length) + " de " + chaves.length + "…";
+            var j = await _chamarAcessos({ action: "gestao_qive_pdfs", chaves: JSON.stringify(chaves.slice(i, i + 40)) }, true, 330);
+            if (j && j.authError) throw new Error("Sua sessão expirou. Entre de novo com o código de 6 dígitos.");
+            if (!j || j.ok === false) { falhas.push((j && j.error) || "Erro no servidor."); break; }
+            if (j.pasta) qv.pastaPdfs = j.pasta;
+            anex += j.anexadas || 0;
+            (j.resultados || []).forEach(function (r) {
+              if (r.ok) { ok++; qv.pdfs[r.chave] = r.url; }
+              else { falhas.push(r.error); if (r.pendente && /credenciais|Limite/.test(r.error || "")) parar = true; }
+            });
+            renderQive();
+          }
+        } catch (e) { falhas.push(e.message); }
+        btn.disabled = false; btn.textContent = "📄 Baixar PDFs do Qive";
+        var uniq = falhas.filter(function (f, i, a) { return f && a.indexOf(f) === i; });
+        toast(ok + " de " + chaves.length + " PDF(s) baixados" + (anex ? " · " + anex + " anexado(s) a notas já enviadas" : "") + (uniq.length ? ". Falhas: " + uniq.slice(0, 3).join(" | ") : "."), !!uniq.length && !ok);
+        renderQive();
+      }
       function instalarQive() {
         // Site dos Setores: a página /setores deste mesmo site (se abrir o arquivo local, usa a cópia do Apps Script)
         try { var lk = el("qvLinkSetores"); if (lk) lk.href = /^https?:/.test(location.protocol) ? location.origin + "/setores"
@@ -25952,6 +25986,7 @@ async function descGravar() {
           renderQive();
         });
         el("qvEnviar").addEventListener("click", enviarQive);
+        el("qvPdfs").addEventListener("click", baixarPdfsQive);
         el("qvFiltroEmpresa").addEventListener("change", renderQive);
         el("qvBusca").addEventListener("input", renderQive);
         el("qvVerGrupo").addEventListener("change", renderQive);
