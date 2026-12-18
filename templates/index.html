@@ -146,13 +146,14 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script>
-    // Setores da Diretoria que validam as notas da Conferência Qive x Viman (igual ao GEST_SETORES do Gestao.gs)
+    // Setores que validam as notas da Conferência Qive x Viman (igual ao GEST_SETORES do Gestao.gs).
+    // Eles validam pelo Site dos Setores (URL do robô + "?pagina=setores", com senha), não por este site.
     window.GST_SETORES_DIRETORIA = [
       { id: "LOGISTICA", nome: "Logística", emails: ["logistica@surgilog.com.br", "logistica@medic.com.br"] },
       { id: "REGULATORIO", nome: "Regulatório", emails: ["regulatorio@medic.com.br", "regulatorio@surgilog.com.br"] },
       { id: "RH", nome: "RH", emails: ["dho@medic.com.br", "dho@surgilog.com.br"] },
-      { id: "QUALIDADE", nome: "Qualidade", emails: ["diretoria2@medic.com.br", "diretoria2@surgilog.com.br"] },
-      { id: "PRODUCAO_RENOVA", nome: "Produção/Renova", emails: ["diretoria@medic.com.br", "diretoria@surgilog.com.br", "diretoria2@medic.com.br", "diretoria2@surgilog.com.br"] },
+      { id: "QUALIDADE", nome: "Qualidade", emails: ["diretoria2@medic.com.br", "diretoria2@surgilog.com.br", "relacionamento@medic.com.br"] },
+      { id: "PRODUCAO_RENOVA", nome: "Produção/Renova", emails: ["diretoria@medic.com.br", "diretoria@surgilog.com.br", "diretoria2@medic.com.br", "diretoria2@surgilog.com.br", "relacionamento@medic.com.br"] },
       { id: "JURIDICO", nome: "Jurídico", emails: ["juridico@medic.com.br", "juridico@surgilog.com.br"] }
     ];
     window.GST_EMAILS_SETORES = [];
@@ -1393,8 +1394,8 @@
       ICONES.diretoria = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/><path d="M4 21h16"/></svg>';
       ICONES.gestao = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
       // GESTORES: só o setor Diretoria. GESTORA CONTROLADORIA: todos os setores (inclusive Gestão).
-      var GESTORES_EMAILS = ["relacionamento@medic.com.br", "diretoria@medic.com.br", "logistica@surgilog.com.br", "auditoria@medic.com.br"];
-      (window.GST_EMAILS_SETORES || []).forEach(function (e) { if (GESTORES_EMAILS.indexOf(e) === -1) GESTORES_EMAILS.push(e); });
+      // a Diretoria saiu do site (os setores validam pelo Site dos Setores); auditoria@ ficou só como Controladoria
+      var GESTORES_EMAILS = [];
       var GESTORA_CTRL_EMAIL = "controladoria@medic.com.br";
       function papelGestao() {
         var p = "";
@@ -1418,13 +1419,12 @@
         { id: "fiscal", nome: "FISCAL", desc: "Notas, livro fiscal, conferência e relatórios.", nav: "navAbasFiscal" },
         { id: "contabil", nome: "CONTÁBIL", desc: "Conciliação bancária, extratos e Viman.", nav: "navAbasContabil" },
         { id: "controladoria", nome: "CONTROLADORIA", desc: "Descarte, acessos e gestão.", nav: "navAbasControladoria" },
-        { id: "diretoria", nome: "DIRETORIA", desc: "Validação das notas do Qive por setor.", nav: "navAbasDiretoria" },
         { id: "gestao", nome: "GESTÃO", desc: "Validação das notas enviadas pelos gestores.", nav: "navAbasGestao" }
       ];
       // quais cartões aparecem na escolha de setor
       function setoresVisiveis() {
         var p = papelGestao();
-        if (p === "GESTOR") return SETORES.filter(function (s) { return s.id === "diretoria"; });
+        if (p === "GESTOR") return [];
         if (p === "GESTOR_CONTROLADORIA") return SETORES;
         return SETORES.filter(function (s) { return s.id !== "diretoria" && s.id !== "gestao"; });
       }
@@ -1439,7 +1439,7 @@
       function emailAtual() { try { return localStorage.getItem(STORAGE_KEY_AUTH_EMAIL) || ""; } catch (e) { return ""; } }
       function podeEntrar(id) {
         var papel = papelGestao();
-        if (id === "diretoria") return { ok: papel === "GESTOR" || papel === "GESTOR_CONTROLADORIA" };
+        if (id === "diretoria") return { ok: false };   // a Diretoria saiu do site
         if (id === "gestao") return { ok: papel === "GESTOR_CONTROLADORIA" };
         if (papel === "GESTOR") return { ok: false };
         if (papel === "GESTOR_CONTROLADORIA") return { ok: true };
@@ -1461,7 +1461,7 @@
           // abas agrupadas em tópicos aparecem pelo nome do tópico
           if (/^tabBtn(LivrosDrive|Conferencia)$/.test(b.id)) tx = "Livro Fiscal";
           else if (/^tabBtn(Notas|Verificadas)$/.test(b.id)) tx = "Notas Fiscais";
-          else if (/^tabBtnNotas(Validadas|Lancadas)$/.test(b.id)) tx = "Notas da Diretoria";
+          else if (/^tabBtnNotas(Validadas|Lancadas)$/.test(b.id)) tx = "Notas dos Setores";
           if (tx && tx.length > 1 && lista.indexOf(tx) === -1) lista.push(tx);
         });
         return lista;
@@ -1655,8 +1655,8 @@
         tabBtnNotasValidacao: ["enviar", "Envie o PDF das notas com vencimento, tipo, empresa e custo para a Controladoria validar."],
         tabBtnNotasValidar: ["validar", "Notas enviadas pelos gestores esperando a sua validação."],
         tabBtnNotasValidadas: ["caixa", "Notas validadas pela Controladoria para o Fiscal lançar."],
-        tabBtnNotasLancadas: ["lancada", "Notas da Diretoria que o Fiscal já lançou no banco e no Drive."],
-        tabBtnQiveViman: ["conferencia", "Compara a planilha do Qive com a do VS Analytics, mostra as notas que faltam no Viman e envia para os gestores validarem."],
+        tabBtnNotasLancadas: ["lancada", "Notas dos setores que o Fiscal já lançou no banco e no Drive."],
+        tabBtnQiveViman: ["conferencia", "Compara a planilha do Qive com a do VS Analytics, mostra as notas que faltam no Viman e envia para os setores validarem no Site dos Setores."],
         tabBtnSetor_LOGISTICA: ["validar", "Notas do Qive enviadas pelo Fiscal para a Logística validar."],
         tabBtnSetor_REGULATORIO: ["validar", "Notas do Qive enviadas pelo Fiscal para o Regulatório validar."],
         tabBtnSetor_RH: ["validar", "Notas do Qive enviadas pelo Fiscal para o RH validar."],
@@ -1737,7 +1737,7 @@
         fiscal: [
           { k: "g_livro", titulo: "Livro Fiscal", ic: "livro", abas: ["tabBtnLivrosDrive", "tabBtnConferencia"] },
           { k: "g_notas", titulo: "Notas Fiscais", ic: "notas", abas: ["tabBtnNotas", "tabBtnVerificadas"] },
-          { k: "g_diretoria", titulo: "Notas da Diretoria", ic: "validar", abas: ["tabBtnQiveViman", "tabBtnNotasValidadas", "tabBtnNotasLancadas"] }
+          { k: "g_diretoria", titulo: "Notas dos Setores", ic: "validar", abas: ["tabBtnQiveViman", "tabBtnNotasValidadas", "tabBtnNotasLancadas"] }
         ]
       };
       var CHAVE_GRUPOS = "tf_grupos_fechados_v1";
@@ -3560,7 +3560,7 @@
         <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
           <div class="flex-1 min-w-[240px]">
             <h2 class="text-lg font-extrabold text-slate-800">Notas Validadas</h2>
-            <p class="text-xs text-slate-500 mt-1">Notas da Diretoria que a Controladoria validou. Abra, confira e clique em <b>Feito</b>: o robô salva o PDF no Drive com o nome padrão e grava a nota no banco.</p>
+            <p class="text-xs text-slate-500 mt-1">Notas que os setores (ou a Gestão) validaram. Abra, confira e clique em <b>Feito</b>: o robô salva o PDF no Drive com o nome padrão e grava a nota no banco.</p>
           </div>
           <button type="button" onclick="gestCarregar('validadas')" class="text-xs font-bold text-[#2F6BFF] hover:underline cursor-pointer">Atualizar</button>
         </div>
@@ -3574,7 +3574,7 @@
         <div class="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-slate-200">
           <div class="flex-1 min-w-[240px]">
             <h2 class="text-lg font-extrabold text-slate-800">Notas Lançadas</h2>
-            <p class="text-xs text-slate-500 mt-1">Notas da Diretoria que o Fiscal já lançou (estão no banco e na pasta do Drive da empresa).</p>
+            <p class="text-xs text-slate-500 mt-1">Notas dos setores que o Fiscal já lançou (estão no banco e na pasta do Drive da empresa).</p>
           </div>
           <input id="gstBuscaLancadas" type="search" placeholder="Buscar empresa, fornecedor, nº…" class="w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           <button type="button" onclick="gestCarregar('lancadas')" class="text-xs font-bold text-[#2F6BFF] hover:underline cursor-pointer">Atualizar</button>
@@ -3588,8 +3588,9 @@
         <div class="flex flex-wrap items-start gap-4">
           <div class="flex-1 min-w-[260px]">
             <h2 class="text-lg font-extrabold text-slate-800">Conferência Qive x Viman</h2>
-            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e a do VS Analytics: o site mostra as notas que estão no Qive e ainda não estão no Viman. Escolha o setor de cada uma e envie para os gestores validarem (Backoffice vai direto para a Gestão).</p>
+            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e a do VS Analytics: o site mostra as notas que estão no Qive e ainda não estão no Viman. Escolha o setor de cada uma e envie: os setores validam no Site dos Setores (Backoffice vai direto para a Gestão).</p>
           </div>
+          <a id="qvLinkSetores" target="_blank" rel="noopener" class="shrink-0 self-center px-4 py-2 rounded-lg border border-[#2F6BFF] text-[#2F6BFF] text-xs font-extrabold hover:bg-blue-50">Abrir o Site dos Setores ↗</a>
         </div>
         <div class="mt-4 grid gap-3 md:grid-cols-2">
           <div id="qvDropQive" class="qv-drop" tabindex="0" role="button">
@@ -14473,8 +14474,7 @@ function renderizarBadgeStatusConferencia(r) {
     }
 
     // Gestores: não escolhem área. GESTOR = só o setor Diretoria; GESTOR CONTROLADORIA = acesso a tudo.
-    var GESTORES_FIXOS = ["relacionamento@medic.com.br", "diretoria@medic.com.br", "logistica@surgilog.com.br", "auditoria@medic.com.br"];
-    (window.GST_EMAILS_SETORES || []).forEach(function (e) { if (GESTORES_FIXOS.indexOf(e) === -1) GESTORES_FIXOS.push(e); });
+    var GESTORES_FIXOS = [];   // a Diretoria saiu do site
     var GESTORA_CONTROLADORIA_FIXA = "controladoria@medic.com.br";
     function identificarAreaECargoUsuario(email) {
       var e = String(email || "").trim().toLowerCase();
@@ -16471,9 +16471,8 @@ function renderizarBadgeStatusConferencia(r) {
     selecionarSetor = function (setor) {
       var papel = (typeof window.tfPapelGestao === "function") ? window.tfPapelGestao() : "";
       var alvo = setor;
-      if (papel === "GESTOR") alvo = "diretoria";                                  // gestor só tem a Diretoria
+      if (alvo === "diretoria") alvo = "fiscal";                                   // a Diretoria saiu do site (Site dos Setores)
       if (alvo === "gestao" && papel !== "GESTOR_CONTROLADORIA") alvo = "fiscal";
-      if (alvo === "diretoria" && !papel) alvo = "fiscal";
       var esc = function (id) { var el = document.getElementById(id); if (el) el.classList.add("hidden"); };
       ["abaGestValidadas", "abaGestLancadas", "abaQiveViman", "abaGestSetor"].forEach(esc);
       // abas de setor da Diretoria que este e-mail enxerga (Controladoria vê todas)
@@ -22673,6 +22672,7 @@ async function descGravar() {
         renderQive();
       }
       function instalarQive() {
+        try { var lk = el("qvLinkSetores"); if (lk) lk.href = String((typeof estado !== "undefined" && estado.webappUrl) || FIXED_WEBAPP_URL).trim().replace(/[?#].*$/, "") + "?pagina=setores"; } catch (e) {}
         if (el("qvDropQive").dataset.pronto) return;
         prepararDrop("qvDropQive", "qvInputQive", "qive");
         prepararDrop("qvDropVs", "qvInputVs", "vs");
