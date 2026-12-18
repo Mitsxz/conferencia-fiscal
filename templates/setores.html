@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notas dos Setores • SurgiLog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --fundo:#050b1c; --vidro:linear-gradient(160deg, rgba(18,30,60,.88), rgba(8,14,32,.94)); --borda:rgba(90,150,255,.5);
+    --neon:#3d7bff; --ciano:#3fd0ff; --txt:#e3ecff; --sub:#9fb4e0; --verde:#22c55e; --verm:#ff6b5b; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ min-height:100%; }
+  body{ font-family:"Public Sans",system-ui,sans-serif; color:var(--txt); background:var(--fundo); overflow-x:hidden; }
+  body::before{ content:""; position:fixed; inset:0; z-index:-2;
+    background:radial-gradient(ellipse 70% 55% at 50% 0%, rgba(47,107,255,.30), transparent 70%),
+               radial-gradient(ellipse 50% 40% at 90% 100%, rgba(63,208,255,.14), transparent 70%), var(--fundo); }
+  body::after{ content:""; position:fixed; inset:0; z-index:-1; opacity:.35;
+    background-image:linear-gradient(rgba(90,150,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(90,150,255,.08) 1px, transparent 1px);
+    background-size:46px 46px; mask-image:radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%); -webkit-mask-image:radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%); }
+  .vidro{ background:var(--vidro); border:1px solid var(--borda); border-radius:18px;
+    box-shadow:0 0 0 1px rgba(47,107,255,.15), 0 0 26px rgba(47,107,255,.25), inset 0 0 26px rgba(47,107,255,.08), 0 24px 60px -24px rgba(0,0,0,.85); }
+  .logo{ display:block; filter:drop-shadow(0 0 12px rgba(61,123,255,.45)); }
+  button{ font-family:inherit; cursor:pointer; }
+  button:focus-visible, input:focus-visible{ outline:2px solid var(--ciano); outline-offset:2px; }
+  .hidden{ display:none !important; }
+
+  /* ---------- login ---------- */
+  #login{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  #login .vidro{ width:min(420px,100%); padding:34px 32px 28px; text-align:center; animation:entra .7s cubic-bezier(.15,.85,.25,1); }
+  #login .logo{ height:70px; margin:0 auto 6px; }
+  #login h1{ font-family:Sora,sans-serif; font-weight:300; font-size:14px; letter-spacing:.42em; padding-left:.42em; color:#f3f6fc; margin-top:8px; }
+  #login h1 b{ font-weight:600; color:#4cc9ff; }
+  #login p.sub{ font-size:13px; color:var(--sub); margin:10px 0 22px; line-height:1.5; }
+  .campo{ text-align:left; margin-bottom:14px; }
+  .campo label{ display:block; font-size:12px; font-weight:600; color:#c9d6f5; margin-bottom:6px; }
+  .campo .linha{ position:relative; }
+  .campo input{ width:100%; padding:12px 14px; border-radius:11px; background:rgba(4,10,24,.75); border:1px solid rgba(90,150,255,.45); color:#fff; font-size:15px; font-family:inherit; }
+  .campo input:focus{ border-color:var(--ciano); box-shadow:0 0 0 3px rgba(63,208,255,.15); outline:none; }
+  .olho{ position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:0; color:#8fd3ff; font-size:12px; font-weight:600; padding:6px; }
+  .btn{ border:1px solid transparent; border-radius:11px; padding:12px 18px; font-weight:700; font-size:14px; color:#fff; background:linear-gradient(135deg,#2f6bff,#3d7bff); box-shadow:0 0 18px rgba(61,123,255,.45); transition:transform .15s, box-shadow .2s, opacity .2s; }
+  .btn:hover{ transform:translateY(-1px); box-shadow:0 0 26px rgba(61,123,255,.65); }
+  .btn:disabled{ opacity:.6; cursor:default; transform:none; }
+  .btn.verde{ background:linear-gradient(135deg,#15a34a,#22c55e); box-shadow:0 0 18px rgba(34,197,94,.35); }
+  .btn.fantasma{ background:rgba(61,123,255,.12); border-color:rgba(90,150,255,.45); color:#8fd3ff; box-shadow:none; font-weight:600; }
+  #btnEntrar{ width:100%; margin-top:6px; }
+  .erro{ margin-top:14px; font-size:13px; color:#ffd0c9; background:rgba(163,39,28,.22); border:1px solid rgba(255,107,91,.45); border-radius:10px; padding:9px 12px; text-align:left; }
+
+  /* ---------- app ---------- */
+  header{ position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:18px; padding:14px clamp(16px,3vw,36px);
+    background:linear-gradient(180deg, rgba(6,12,28,.96), rgba(6,12,28,.85)); border-bottom:1px solid rgba(90,150,255,.35); box-shadow:0 6px 30px rgba(47,107,255,.15); }
+  header .logo{ height:44px; }
+  header .tit{ flex:1; min-width:0; }
+  header .tit b{ display:block; font-family:Sora,sans-serif; font-size:17px; letter-spacing:.04em; color:#fff; }
+  header .tit small{ font-size:12px; color:var(--sub); }
+  .eu{ font-size:12.5px; color:#c9d6f5; text-align:right; } .eu b{ display:block; color:#fff; font-size:13px; }
+  main{ max-width:1320px; margin:0 auto; padding:22px clamp(14px,3vw,36px) 60px; }
+  .setores{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+  .setor{ display:flex; align-items:center; gap:10px; padding:10px 16px; border-radius:14px; background:rgba(18,30,60,.7); border:1px solid rgba(90,150,255,.35); color:#c9d6f5; font-weight:600; font-size:14px; transition:all .2s; }
+  .setor:hover{ border-color:var(--ciano); color:#fff; }
+  .setor.ativo{ background:linear-gradient(90deg, rgba(61,123,255,.35), rgba(61,123,255,.12)); border-color:var(--ciano); color:#fff; box-shadow:0 0 18px rgba(63,208,255,.25); }
+  .badge{ min-width:22px; height:22px; padding:0 7px; border-radius:999px; background:var(--verm); color:#fff; font-size:12px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 10px rgba(255,107,91,.55); }
+  .badge.zero{ background:rgba(90,150,255,.25); box-shadow:none; color:#9fb4e0; }
+  .painel{ padding:0; overflow:hidden; margin-bottom:22px; }
+  .painel-topo{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:18px 22px; border-bottom:1px solid rgba(90,150,255,.25); }
+  .painel-topo h2{ font-family:Sora,sans-serif; font-size:18px; color:#fff; }
+  .painel-topo p{ font-size:12.5px; color:var(--sub); margin-top:3px; }
+  .painel-topo .cresce{ flex:1; min-width:240px; }
+  .busca{ padding:10px 13px; border-radius:10px; background:rgba(4,10,24,.75); border:1px solid rgba(90,150,255,.45); color:#fff; font-size:13.5px; width:240px; font-family:inherit; }
+  .tabela{ overflow:auto; max-height:62vh; }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  th{ position:sticky; top:0; z-index:1; background:#0c1631; text-align:left; font-size:10.5px; font-weight:700; color:#8fb3ff; letter-spacing:.08em; text-transform:uppercase; padding:11px 12px; border-bottom:1px solid rgba(90,150,255,.3); white-space:nowrap; }
+  td{ padding:10px 12px; border-bottom:1px solid rgba(90,150,255,.12); vertical-align:middle; color:#e3ecff; }
+  tr.linha{ cursor:pointer; transition:background .15s; }
+  tr.linha:hover td{ background:rgba(61,123,255,.08); }
+  tr.sel td{ background:rgba(61,123,255,.18) !important; }
+  td.num{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } th.num{ text-align:right; }
+  td.nw{ white-space:nowrap; } td.forn{ max-width:300px; }
+  td.forn b{ display:block; font-weight:600; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  td.forn small{ color:var(--sub); font-size:11.5px; }
+  td.obs{ max-width:260px; color:#c9d6f5; font-size:12.5px; }
+  input[type=checkbox]{ width:17px; height:17px; accent-color:#3d7bff; cursor:pointer; }
+  .vazio{ text-align:center; padding:46px 20px; color:var(--sub); font-size:14px; }
+  .vazio b{ display:block; color:#fff; font-size:16px; margin-bottom:6px; font-family:Sora,sans-serif; }
+  .rodape{ display:flex; align-items:center; gap:14px; padding:14px 22px; border-top:1px solid rgba(90,150,255,.25); background:rgba(6,12,28,.6); }
+  .rodape .info{ flex:1; font-size:13px; color:var(--sub); }
+  .rodape .atual{ margin-left:10px; font-size:11.5px; color:#7f95c8; }
+  .feita{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:11px 22px; border-bottom:1px solid rgba(90,150,255,.12); font-size:13px; }
+  .feita:last-child{ border-bottom:0; }
+  .feita .q{ flex:1; min-width:220px; color:#c9d6f5; } .feita .q b{ color:#fff; }
+  .st{ font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; white-space:nowrap; }
+  .st.AGUARDANDO_VALIDACAO{ background:rgba(250,204,21,.14); color:#fde68a; }
+  .st.VALIDADA{ background:rgba(63,208,255,.15); color:#7fe0ff; } .st.LANCADA{ background:rgba(34,197,94,.16); color:#7ee2a2; }
+  .quem{ font-size:12px; color:var(--sub); }
+  #toast{ position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px); opacity:0; z-index:20; padding:12px 20px; border-radius:12px; font-weight:600; font-size:14px;
+    background:linear-gradient(135deg,#15803d,#22c55e); color:#fff; box-shadow:0 10px 30px rgba(0,0,0,.5); transition:all .3s; pointer-events:none; max-width:90vw; }
+  #toast.on{ opacity:1; transform:translate(-50%,0); } #toast.erro{ background:linear-gradient(135deg,#a3271c,#d8402f); }
+  .carregando{ display:inline-block; width:15px; height:15px; border-radius:50%; border:2px solid rgba(143,211,255,.35); border-top-color:#8fd3ff; animation:gira .8s linear infinite; vertical-align:-2px; margin-right:8px; }
+  @keyframes gira{ to{ transform:rotate(360deg); } }
+  @keyframes entra{ from{ opacity:0; transform:translateY(18px) scale(.98); } to{ opacity:1; transform:none; } }
+  @media (max-width:720px){ header .eu{ display:none; } .busca{ width:100%; } td.obs, th.obs, td.quemcol, th.quemcol{ display:none; } }
+  @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+  <!-- ===================== LOGIN ===================== -->
+  <section id="login" class="hidden">
+    <form class="vidro" id="formLogin" autocomplete="on" novalidate>
+      <img class="logo" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22600%22%20height%3D%22170%22%20viewBox%3D%220%200%20600%20170%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22gS%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffffff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a9c8ff%22/%3E%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22gL%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235fe3ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f6bff%22/%3E%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22gP%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237fe8ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f6bff%22/%3E%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22gB%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.85%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22/%3E%3C/linearGradient%3E%20%3Cfilter%20id%3D%22fG%22%20x%3D%22-20%25%22%20y%3D%22-40%25%22%20width%3D%22140%25%22%20height%3D%22180%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%227%22/%3E%3C/filter%3E%20%3CclipPath%20id%3D%22cT%22%3E%3Ctext%20x%3D%2214%22%20y%3D%22138%22%20font-family%3D%22Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20font-size%3D%22122%22%3E%3Ctspan%20textLength%3D%22302%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ESurg%C4%B1%3C/tspan%3E%3Ctspan%20x%3D%22324%22%20textLength%3D%22232%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ELog%3C/tspan%3E%3C/text%3E%3C/clipPath%3E%20%3C/defs%3E%20%3Cstyle%3E%20.brilho%7B%20animation%3A%20br%203.6s%201.2s%20ease-in-out%20infinite%3B%20%7D%20%40keyframes%20br%7B%200%25%7B%20transform%3A%20translateX%28-260px%29%3B%20%7D%2055%25%2C100%25%7B%20transform%3A%20translateX%28760px%29%3B%20%7D%20%7D%20.pin%7B%20transform-box%3A%20fill-box%3B%20transform-origin%3A%2050%25%20100%25%3B%20animation%3A%20pin%202.4s%20ease-in-out%20infinite%3B%20%7D%20%40keyframes%20pin%7B%200%25%2C100%25%7B%20transform%3A%20translateY%280%29%3B%20%7D%2050%25%7B%20transform%3A%20translateY%28-6px%29%3B%20%7D%20%7D%20.onda%7B%20transform-box%3A%20fill-box%3B%20transform-origin%3A%20center%3B%20animation%3A%20onda%202.4s%20ease-out%20infinite%3B%20%7D%20%40keyframes%20onda%7B%200%25%7B%20transform%3A%20scale%28.4%29%3B%20opacity%3A%20.9%3B%20%7D%20100%25%7B%20transform%3A%20scale%282.4%29%3B%20opacity%3A%200%3B%20%7D%20%7D%20.halo%7B%20animation%3A%20halo%203s%20ease-in-out%20infinite%3B%20%7D%20%40keyframes%20halo%7B%200%25%2C100%25%7B%20opacity%3A%20.45%3B%20%7D%2050%25%7B%20opacity%3A%20.9%3B%20%7D%20%7D%20.cruz%7B%20animation%3A%20cruz%202.4s%20ease-in-out%20infinite%3B%20%7D%20%40keyframes%20cruz%7B%200%25%2C100%25%7B%20opacity%3A%201%3B%20%7D%2050%25%7B%20opacity%3A%20.55%3B%20%7D%20%7D%20%3C/style%3E%20%3Cg%20transform%3D%22skewX%28-6%29%20translate%2814%200%29%22%3E%20%3Ctext%20class%3D%22halo%22%20x%3D%2214%22%20y%3D%22138%22%20font-family%3D%22Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20font-size%3D%22122%22%20fill%3D%22%232f6bff%22%20filter%3D%22url%28%23fG%29%22%3E%3Ctspan%20textLength%3D%22302%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ESurg%C4%B1%3C/tspan%3E%3Ctspan%20x%3D%22324%22%20textLength%3D%22232%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ELog%3C/tspan%3E%3C/text%3E%20%3Ctext%20x%3D%2214%22%20y%3D%22138%22%20font-family%3D%22Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20font-size%3D%22122%22%3E%3Ctspan%20fill%3D%22url%28%23gS%29%22%20textLength%3D%22302%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ESurg%C4%B1%3C/tspan%3E%3Ctspan%20x%3D%22324%22%20fill%3D%22url%28%23gL%29%22%20textLength%3D%22232%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ELog%3C/tspan%3E%3C/text%3E%20%3Cg%20clip-path%3D%22url%28%23cT%29%22%3E%3Crect%20class%3D%22brilho%22%20x%3D%220%22%20y%3D%220%22%20width%3D%2290%22%20height%3D%22170%22%20fill%3D%22url%28%23gB%29%22%20transform%3D%22skewX%28-20%29%22/%3E%3C/g%3E%20%3Ccircle%20class%3D%22onda%22%20cx%3D%22300%22%20cy%3D%2262%22%20r%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%235fe3ff%22%20stroke-width%3D%223%22/%3E%20%3Cg%20class%3D%22pin%22%3E%20%3Cpath%20d%3D%22M300%2066%20C288%2052%20281%2044%20281%2033%20A19%2019%200%201%201%20319%2033%20C319%2044%20312%2052%20300%2066%20Z%22%20fill%3D%22url%28%23gP%29%22%20stroke%3D%22%23bff3ff%22%20stroke-width%3D%221.5%22/%3E%20%3Cg%20class%3D%22cruz%22%20fill%3D%22%23ffffff%22%3E%3Crect%20x%3D%22296%22%20y%3D%2222%22%20width%3D%228%22%20height%3D%2222%22%20rx%3D%221.5%22/%3E%3Crect%20x%3D%22289%22%20y%3D%2229%22%20width%3D%2222%22%20height%3D%228%22%20rx%3D%221.5%22/%3E%3C/g%3E%20%3C/g%3E%20%3Ccircle%20cx%3D%22568%22%20cy%3D%2240%22%20r%3D%229%22%20fill%3D%22none%22%20stroke%3D%22%238fd3ff%22%20stroke-width%3D%222%22/%3E%20%3Ctext%20x%3D%22568%22%20y%3D%2245%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-weight%3D%22700%22%20font-size%3D%2212%22%20fill%3D%22%238fd3ff%22%3ER%3C/text%3E%20%3C/g%3E%20%3C/svg%3E" alt="SurgiLog">
+      <h1>NOTAS DOS <b>SETORES</b></h1>
+      <p class="sub">Entre com o e-mail do seu setor para validar as notas que o Fiscal enviou.</p>
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <div class="linha"><input id="email" type="email" autocomplete="username" placeholder="setor@medic.com.br" required></div>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <div class="linha"><input id="senha" type="password" autocomplete="current-password" required style="padding-right:70px">
+          <button type="button" class="olho" id="olho" aria-label="Mostrar senha">Mostrar</button></div>
+      </div>
+      <button type="submit" class="btn" id="btnEntrar">Entrar</button>
+      <div id="erroLogin" class="erro hidden" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- ===================== APP ===================== -->
+  <section id="app" class="hidden">
+    <header>
+      <img class="logo" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22600%22%20height%3D%22170%22%20viewBox%3D%220%200%20600%20170%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22gS%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffffff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a9c8ff%22/%3E%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22gL%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235fe3ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f6bff%22/%3E%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22gP%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237fe8ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f6bff%22/%3E%3C/linearGradient%3E%20%3ClinearGradient%20id%3D%22gB%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.85%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22/%3E%3C/linearGradient%3E%20%3Cfilter%20id%3D%22fG%22%20x%3D%22-20%25%22%20y%3D%22-40%25%22%20width%3D%22140%25%22%20height%3D%22180%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%227%22/%3E%3C/filter%3E%20%3CclipPath%20id%3D%22cT%22%3E%3Ctext%20x%3D%2214%22%20y%3D%22138%22%20font-family%3D%22Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20font-size%3D%22122%22%3E%3Ctspan%20textLength%3D%22302%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ESurg%C4%B1%3C/tspan%3E%3Ctspan%20x%3D%22324%22%20textLength%3D%22232%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ELog%3C/tspan%3E%3C/text%3E%3C/clipPath%3E%20%3C/defs%3E%20%3Cstyle%3E%20.brilho%7B%20animation%3A%20br%203.6s%201.2s%20ease-in-out%20infinite%3B%20%7D%20%40keyframes%20br%7B%200%25%7B%20transform%3A%20translateX%28-260px%29%3B%20%7D%2055%25%2C100%25%7B%20transform%3A%20translateX%28760px%29%3B%20%7D%20%7D%20.pin%7B%20transform-box%3A%20fill-box%3B%20transform-origin%3A%2050%25%20100%25%3B%20animation%3A%20pin%202.4s%20ease-in-out%20infinite%3B%20%7D%20%40keyframes%20pin%7B%200%25%2C100%25%7B%20transform%3A%20translateY%280%29%3B%20%7D%2050%25%7B%20transform%3A%20translateY%28-6px%29%3B%20%7D%20%7D%20.onda%7B%20transform-box%3A%20fill-box%3B%20transform-origin%3A%20center%3B%20animation%3A%20onda%202.4s%20ease-out%20infinite%3B%20%7D%20%40keyframes%20onda%7B%200%25%7B%20transform%3A%20scale%28.4%29%3B%20opacity%3A%20.9%3B%20%7D%20100%25%7B%20transform%3A%20scale%282.4%29%3B%20opacity%3A%200%3B%20%7D%20%7D%20.halo%7B%20animation%3A%20halo%203s%20ease-in-out%20infinite%3B%20%7D%20%40keyframes%20halo%7B%200%25%2C100%25%7B%20opacity%3A%20.45%3B%20%7D%2050%25%7B%20opacity%3A%20.9%3B%20%7D%20%7D%20.cruz%7B%20animation%3A%20cruz%202.4s%20ease-in-out%20infinite%3B%20%7D%20%40keyframes%20cruz%7B%200%25%2C100%25%7B%20opacity%3A%201%3B%20%7D%2050%25%7B%20opacity%3A%20.55%3B%20%7D%20%7D%20%3C/style%3E%20%3Cg%20transform%3D%22skewX%28-6%29%20translate%2814%200%29%22%3E%20%3Ctext%20class%3D%22halo%22%20x%3D%2214%22%20y%3D%22138%22%20font-family%3D%22Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20font-size%3D%22122%22%20fill%3D%22%232f6bff%22%20filter%3D%22url%28%23fG%29%22%3E%3Ctspan%20textLength%3D%22302%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ESurg%C4%B1%3C/tspan%3E%3Ctspan%20x%3D%22324%22%20textLength%3D%22232%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ELog%3C/tspan%3E%3C/text%3E%20%3Ctext%20x%3D%2214%22%20y%3D%22138%22%20font-family%3D%22Segoe%20UI%2C%20Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20font-size%3D%22122%22%3E%3Ctspan%20fill%3D%22url%28%23gS%29%22%20textLength%3D%22302%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ESurg%C4%B1%3C/tspan%3E%3Ctspan%20x%3D%22324%22%20fill%3D%22url%28%23gL%29%22%20textLength%3D%22232%22%20lengthAdjust%3D%22spacingAndGlyphs%22%3ELog%3C/tspan%3E%3C/text%3E%20%3Cg%20clip-path%3D%22url%28%23cT%29%22%3E%3Crect%20class%3D%22brilho%22%20x%3D%220%22%20y%3D%220%22%20width%3D%2290%22%20height%3D%22170%22%20fill%3D%22url%28%23gB%29%22%20transform%3D%22skewX%28-20%29%22/%3E%3C/g%3E%20%3Ccircle%20class%3D%22onda%22%20cx%3D%22300%22%20cy%3D%2262%22%20r%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%235fe3ff%22%20stroke-width%3D%223%22/%3E%20%3Cg%20class%3D%22pin%22%3E%20%3Cpath%20d%3D%22M300%2066%20C288%2052%20281%2044%20281%2033%20A19%2019%200%201%201%20319%2033%20C319%2044%20312%2052%20300%2066%20Z%22%20fill%3D%22url%28%23gP%29%22%20stroke%3D%22%23bff3ff%22%20stroke-width%3D%221.5%22/%3E%20%3Cg%20class%3D%22cruz%22%20fill%3D%22%23ffffff%22%3E%3Crect%20x%3D%22296%22%20y%3D%2222%22%20width%3D%228%22%20height%3D%2222%22%20rx%3D%221.5%22/%3E%3Crect%20x%3D%22289%22%20y%3D%2229%22%20width%3D%2222%22%20height%3D%228%22%20rx%3D%221.5%22/%3E%3C/g%3E%20%3C/g%3E%20%3Ccircle%20cx%3D%22568%22%20cy%3D%2240%22%20r%3D%229%22%20fill%3D%22none%22%20stroke%3D%22%238fd3ff%22%20stroke-width%3D%222%22/%3E%20%3Ctext%20x%3D%22568%22%20y%3D%2245%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2C%20sans-serif%22%20font-weight%3D%22700%22%20font-size%3D%2212%22%20fill%3D%22%238fd3ff%22%3ER%3C/text%3E%20%3C/g%3E%20%3C/svg%3E" alt="SurgiLog">
+      <div class="tit"><b>Notas dos Setores</b><small id="subTitulo">Validação das notas enviadas pelo Fiscal</small></div>
+      <div class="eu"><b id="euEmail"></b><span id="euPapel"></span></div>
+      <button type="button" class="btn fantasma hidden" id="btnAvisos" title="Receber aviso no computador quando chegarem notas">🔔 Ativar avisos</button>
+      <button type="button" class="btn fantasma" id="btnSair">Sair</button>
+    </header>
+    <main>
+      <nav class="setores" id="setores" aria-label="Setores"></nav>
+
+      <div class="vidro painel">
+        <div class="painel-topo">
+          <div class="cresce"><h2 id="titSetor">Notas para validar</h2><p>Confira as notas, marque as que estão certas e clique em <b>Validar</b>. Elas seguem para a Gestão validar e depois para o Fiscal lançar.</p></div>
+          <input type="search" class="busca" id="busca" placeholder="Buscar fornecedor, nº, CNPJ…" aria-label="Buscar">
+          <button type="button" class="btn fantasma" id="btnAtualizar">Atualizar</button>
+        </div>
+        <div class="tabela">
+          <table>
+            <thead><tr>
+              <th style="width:40px"><input type="checkbox" id="todas" aria-label="Marcar todas"></th>
+              <th>Empresa</th><th>Emissão</th><th>Nº</th><th>Fornecedor</th><th class="num">Valor</th><th class="obs">Observação do Fiscal</th><th class="quemcol">Enviada</th>
+            </tr></thead>
+            <tbody id="corpo"></tbody>
+          </table>
+        </div>
+        <div class="rodape">
+          <div class="info"><span id="infoSel">Nenhuma nota marcada.</span> <span id="infoAtual" class="atual"></span></div>
+          <button type="button" class="btn verde" id="btnValidar" disabled>✔ Validar marcadas</button>
+        </div>
+      </div>
+
+      <div class="vidro painel">
+        <div class="painel-topo"><div class="cresce"><h2>Já validadas</h2><p>As últimas notas validadas por este setor e onde cada uma está agora.</p></div></div>
+        <div id="feitas"></div>
+      </div>
+    </main>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  // Funciona nos dois lugares: no site (Vercel, /setores) fala com o robô por fetch;
+  // no Apps Script (?pagina=setores) usa google.script.run.
+  var API_ROBO = "https://script.google.com/macros/s/AKfycbxFae1FnWxiULCK0LKvXN61W__D1ImiDGOfTHFUmO7sujfkgPkapsrcIDtcM_LrLJAYeg/exec";
+  var NO_APPS_SCRIPT = !!(window.google && google.script && google.script.run);
+  var CHAVE = "surgilog_setores_token_v1";
+  var TITULO = "Notas dos Setores • SurgiLog";
+  var st = { token: "", email: "", ctrl: false, setores: [], setor: "", notas: [], feitas: [], marcadas: {}, ultimos: null, carregou: false };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function moeda(v) { var n = Number(String(v).replace(",", ".")) || 0; return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
+  function cnpj(c) { c = String(c || "").replace(/\D/g, ""); return c.length === 14 ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : c; }
+  function quando(iso) { if (!iso) return ""; var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
+  function semAc(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function guardar(t) { ls(CHAVE, t || null); }
+  function toast(msg, erro) { var t = $("toast"); t.textContent = msg; t.className = "on" + (erro ? " erro" : ""); clearTimeout(t._t); t._t = setTimeout(function () { t.className = ""; }, 4200); }
+
+  // ---------- servidor ----------
+  var ACOES = {
+    setoresEntrar: function (a) { return { action: "setores_entrar", email: a[0], senha: a[1] }; },
+    setoresSessao: function (a) { return { action: "setores_sessao", token: a[0] }; },
+    setoresListar: function (a) { return { action: "setores_listar", token: a[0], setor: a[1] }; },
+    setoresValidar: function (a) { return { action: "setores_validar", token: a[0], setor: a[1], ids: JSON.stringify(a[2] || []) }; },
+    setoresSair: function (a) { return { action: "setores_sair", token: a[0] }; }
+  };
+  function chamar(fn, args, ok) {
+    var fim = function (j) {
+      if (j && j.sessao) { sair(true); return; }
+      ok(j || { ok: false, error: "Sem resposta." });
+    };
+    if (NO_APPS_SCRIPT) {
+      var r = google.script.run.withSuccessHandler(fim).withFailureHandler(function (e) { fim({ ok: false, error: (e && e.message) || String(e) }); });
+      r[fn].apply(r, args);
+      return;
+    }
+    var ctl = window.AbortController ? new AbortController() : null;
+    var lim = setTimeout(function () { if (ctl) ctl.abort(); }, 60000);
+    fetch(API_ROBO + "?_t=" + Date.now(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(ACOES[fn](args)), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { clearTimeout(lim); var j; try { j = JSON.parse(t); } catch (e) { j = { ok: false, error: "O servidor respondeu algo inesperado. Tente de novo em instantes." }; } fim(j); })
+      .catch(function () { clearTimeout(lim); fim({ ok: false, rede: true, error: "Sem conexão com o servidor. Confira a internet e tente de novo." }); });
+  }
+
+  // ---------- avisos (aba do navegador, ícone, som, notificação do computador) ----------
+  var Aviso = (function () {
+    var total = 0, piscar = 0, novas = 0;
+    var icone = document.createElement("link"); icone.rel = "icon"; document.head.appendChild(icone);
+    var cv = document.createElement("canvas"); cv.width = cv.height = 64;
+    function desenhar(n) {
+      var c = cv.getContext("2d"); c.clearRect(0, 0, 64, 64);
+      var g = c.createLinearGradient(0, 0, 64, 64); g.addColorStop(0, "#3d7bff"); g.addColorStop(1, "#1b3fae");
+      c.fillStyle = g; c.beginPath(); if (c.roundRect) c.roundRect(4, 4, 56, 56, 14); else c.rect(4, 4, 56, 56); c.fill();
+      c.fillStyle = "#fff"; c.font = "bold 38px Sora, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("S", 32, 35);
+      if (n > 0) {
+        c.fillStyle = "#ff3b30"; c.beginPath(); c.arc(46, 18, 17, 0, 6.283); c.fill();
+        c.fillStyle = "#fff"; c.font = "bold " + (n > 9 ? 19 : 24) + "px Arial, sans-serif"; c.fillText(n > 99 ? "99+" : String(n), 46, 19);
+      }
+      try { icone.href = cv.toDataURL("image/png"); } catch (e) {}
+    }
+    function titulo() { document.title = (total ? "(" + total + ") " : "") + TITULO; }
+    function pararPiscar() { clearInterval(piscar); piscar = 0; novas = 0; titulo(); }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) pararPiscar(); });
+    window.addEventListener("focus", pararPiscar);
+    var audio = null;
+    function som() {
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        [[880, 0], [1320, 0.13]].forEach(function (p) {
+          var o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + p[1];
+          o.type = "sine"; o.frequency.value = p[0];
+          v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.18, t + 0.02); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+          o.connect(v); v.connect(audio.destination); o.start(t); o.stop(t + 0.4);
+        });
+      } catch (e) {}
+    }
+    // o navegador só deixa tocar som depois de um clique na página
+    document.addEventListener("pointerdown", function () { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch (e) {} }, { once: true });
+    function notificar(msg) {
+      try {
+        if (!("Notification" in window) || Notification.permission !== "granted" || !document.hidden) return;
+        var n = new Notification("SurgiLog • Notas dos Setores", { body: msg, tag: "setores-notas", renotify: true, icon: cv.toDataURL("image/png") });
+        n.onclick = function () { window.focus(); n.close(); };
+      } catch (e) {}
+    }
+    desenhar(0);
+    return {
+      total: function (n) { total = n; desenhar(n); if (!piscar) titulo(); },
+      chegaram: function (qtd, onde) {
+        var msg = qtd > 1 ? qtd + " notas novas para validar" + (onde ? " · " + onde : "") : "Nota nova para validar" + (onde ? " · " + onde : "");
+        som(); notificar(msg);
+        if (!document.hidden) { toast("🔔 " + msg); return; }
+        novas += qtd;
+        clearInterval(piscar);
+        var alt = false;
+        piscar = setInterval(function () { alt = !alt; document.title = alt ? "🔔 " + novas + (novas > 1 ? " novas notas!" : " nota nova!") : (total ? "(" + total + ") " : "") + TITULO; }, 1200);
+      },
+      pedirPermissao: function (cb) {
+        if (!("Notification" in window)) { cb && cb("indisponivel"); return; }
+        var p = Notification.requestPermission(function (r) { cb && cb(r); });
+        if (p && p.then) p.then(function (r) { cb && cb(r); });
+      }
+    };
+  })();
+  function botaoAvisos() {
+    var b = $("btnAvisos"); if (!b) return;
+    var perm = ("Notification" in window) ? Notification.permission : "indisponivel";
+    b.classList.toggle("hidden", perm === "granted" || perm === "indisponivel" || NO_APPS_SCRIPT);
+  }
+
+  // ---------- login ----------
+  function mostrarLogin() { $("app").classList.add("hidden"); $("login").classList.remove("hidden"); Aviso.total(0); setTimeout(function () { $("email").focus(); }, 50); }
+  $("olho").addEventListener("click", function () {
+    var s = $("senha"), ver = s.type === "password";
+    s.type = ver ? "text" : "password"; this.textContent = ver ? "Ocultar" : "Mostrar"; this.setAttribute("aria-label", ver ? "Ocultar senha" : "Mostrar senha");
+  });
+  $("formLogin").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var em = $("email").value.trim(), se = $("senha").value;
+    var er = $("erroLogin");
+    if (!em || !se) { er.textContent = "Preencha o e-mail e a senha."; er.classList.remove("hidden"); return; }
+    er.classList.add("hidden");
+    var b = $("btnEntrar"); b.disabled = true; b.innerHTML = '<span class="carregando"></span>Entrando…';
+    chamar("setoresEntrar", [em, se], function (j) {
+      b.disabled = false; b.textContent = "Entrar";
+      if (!j.ok) { er.textContent = j.error || "Não consegui entrar."; er.classList.remove("hidden"); $("senha").select(); return; }
+      $("senha").value = "";
+      st.token = j.token; guardar(j.token); ls(CHAVE + "_email", j.email);
+      iniciarApp(j);
+    });
+  });
+  function sair(expirou) {
+    if (st.token && !expirou) chamar("setoresSair", [st.token], function () {});
+    st.token = ""; st.ultimos = null; guardar("");
+    mostrarLogin();
+    if (expirou) { var er = $("erroLogin"); er.textContent = "Sua sessão terminou. Entre de novo."; er.classList.remove("hidden"); }
+  }
+  $("btnSair").addEventListener("click", function () { sair(false); });
+  $("btnAvisos").addEventListener("click", function () {
+    Aviso.pedirPermissao(function (r) { botaoAvisos(); if (r === "granted") toast("Pronto: você vai receber um aviso quando chegarem notas novas."); });
+  });
+
+  // ---------- app ----------
+  function iniciarApp(j) {
+    st.email = j.email; st.ctrl = !!j.controladoria; st.setores = j.setores || [];
+    $("euEmail").textContent = j.email;
+    $("euPapel").textContent = st.ctrl ? "Controladoria · todos os setores" : (st.setores.length > 1 ? st.setores.length + " setores" : "Setor " + ((st.setores[0] || {}).nome || ""));
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    botaoAvisos();
+    var salvo = ls(CHAVE + "_setor") || "";
+    var ids = st.setores.map(function (s) { return s.id; });
+    abrirSetor(ids.indexOf(salvo) !== -1 ? salvo : ids[0]);
+    st.ultimos = null;   // a primeira contagem só marca a referência (não avisa)
+    if (j.setores && j.setores.length && j.setores[0].ultimo !== undefined) receberContagem(j);
+    else chamar("setoresSessao", [st.token], receberContagem);
+    agendar();
+  }
+  function desenharSetores() {
+    $("setores").innerHTML = st.setores.map(function (s) {
+      var n = s.pendentes || 0;
+      return '<button type="button" class="setor' + (s.id === st.setor ? " ativo" : "") + '" data-id="' + esc(s.id) + '" aria-pressed="' + (s.id === st.setor) + '">' + esc(s.nome) +
+        ' <span class="badge' + (n ? "" : " zero") + '" aria-label="' + n + ' pendentes">' + n + '</span></button>';
+    }).join("");
+    $("setores").classList.toggle("hidden", st.setores.length < 2);
+    var tot = st.setores.reduce(function (t, s) { return t + (s.pendentes || 0); }, 0);
+    Aviso.total(tot);
+  }
+  $("setores").addEventListener("click", function (ev) { var b = ev.target.closest(".setor"); if (b) abrirSetor(b.dataset.id); });
+  // contadores: detecta notas novas comparando a última chegada de cada setor
+  function receberContagem(j) {
+    if (!j || !j.ok) return;
+    var antes = st.ultimos, novos = 0, onde = [];
+    var ant = {}; st.setores.forEach(function (s) { ant[s.id] = s.pendentes || 0; });
+    st.setores = j.setores;
+    if (antes) {
+      j.setores.forEach(function (s) {
+        if (s.ultimo && s.ultimo > (antes[s.id] || "")) { var d = Math.max(1, (s.pendentes || 0) - (ant[s.id] || 0)); novos += d; onde.push(s.nome); }
+      });
+    }
+    st.ultimos = {}; j.setores.forEach(function (s) { st.ultimos[s.id] = s.ultimo || ""; });
+    desenharSetores();
+    if (novos) {
+      Aviso.chegaram(novos, onde.join(", "));
+      if (onde.length && st.setores.some(function (s) { return s.id === st.setor && onde.indexOf(s.nome) !== -1; })) carregar(true);
+    }
+  }
+  var timer = 0;
+  function agendar() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (!st.token) return;
+      chamar("setoresSessao", [st.token], function (j) { receberContagem(j); agendar(); });
+    }, document.hidden ? 60000 : 25000);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && st.token) { chamar("setoresSessao", [st.token], receberContagem); agendar(); }
+  });
+
+  function chaveCache(id) { return CHAVE + "_lista_" + (st.email || "") + "_" + id; }
+  function abrirSetor(id) {
+    st.setor = id; st.marcadas = {};
+    ls(CHAVE + "_setor", id);
+    var s = st.setores.filter(function (x) { return x.id === id; })[0] || { nome: id };
+    $("titSetor").textContent = "Notas para validar · " + s.nome;
+    $("subTitulo").textContent = "Setor " + s.nome;
+    desenharSetores();
+    // mostra na hora o que já estava salvo neste navegador e atualiza por trás
+    var cache = null; try { cache = JSON.parse(ls(chaveCache(id)) || "null"); } catch (e) {}
+    if (cache) { st.notas = cache.p || []; st.feitas = cache.f || []; desenhar(); $("infoAtual").textContent = "Atualizando…"; }
+    else { st.notas = []; st.feitas = []; $("corpo").innerHTML = '<tr><td colspan="8" class="vazio"><span class="carregando"></span>Carregando notas…</td></tr>'; $("feitas").innerHTML = ""; }
+    carregar();
+  }
+  function carregar(silencioso) {
+    var alvo = st.setor;
+    if (!silencioso) $("infoAtual").textContent = "Atualizando…";
+    chamar("setoresListar", [st.token, alvo], function (j) {
+      if (alvo !== st.setor) return;
+      $("infoAtual").textContent = j.ok ? "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+      if (!j.ok) { if (!st.notas.length) $("corpo").innerHTML = '<tr><td colspan="8" class="vazio"><b>Não consegui carregar as notas.</b>' + esc(j.error) + '</td></tr>'; else toast(j.error, true); return; }
+      st.notas = j.pendentes || []; st.feitas = j.feitas || [];
+      ls(chaveCache(alvo), JSON.stringify({ p: st.notas, f: st.feitas.slice(0, 80) }));
+      var ids = {}; st.notas.forEach(function (n) { ids[n.id] = 1; });
+      Object.keys(st.marcadas).forEach(function (k) { if (!ids[k]) delete st.marcadas[k]; });
+      desenhar();
+      var s = st.setores.filter(function (x) { return x.id === alvo; })[0];
+      if (s && s.pendentes !== st.notas.length) { s.pendentes = st.notas.length; desenharSetores(); }
+    });
+  }
+  function filtradas() {
+    var q = semAc($("busca").value);
+    return st.notas.filter(function (n) { return !q || semAc([n.empresa, n.fornecedor, n.numero, n.cnpj, cnpj(n.cnpj), n.obs].join(" ")).indexOf(q) !== -1; });
+  }
+  function linhaHtml(n) {
+    var m = !!st.marcadas[n.id];
+    return '<tr class="linha' + (m ? " sel" : "") + '" data-id="' + esc(n.id) + '">' +
+      '<td><input type="checkbox"' + (m ? " checked" : "") + ' aria-label="Marcar nota ' + esc(n.numero) + '"></td>' +
+      '<td class="nw"><b>' + esc(n.empresa) + '</b></td><td class="nw">' + esc(n.emissao) + '</td><td class="nw">' + esc(n.numero) + '</td>' +
+      '<td class="forn"><b title="' + esc(n.fornecedor) + '">' + esc(n.fornecedor || "—") + '</b><small>' + esc(cnpj(n.cnpj)) + (n.tipo ? " · " + esc(n.tipo) : "") + '</small></td>' +
+      '<td class="num">' + esc(moeda(n.valor)) + '</td><td class="obs">' + esc(n.obs || "") + '</td>' +
+      '<td class="quem quemcol nw">' + esc(quando(n.enviadoEm)) + '</td></tr>';
+  }
+  function desenhar() {
+    var lista = filtradas();
+    var corpo = $("corpo");
+    if (!st.notas.length) corpo.innerHTML = '<tr><td colspan="8" class="vazio"><b>Nenhuma nota esperando validação. 🎉</b>Quando o Fiscal enviar notas para este setor, elas aparecem aqui e a aba do navegador avisa.</td></tr>';
+    else if (!lista.length) corpo.innerHTML = '<tr><td colspan="8" class="vazio">Nenhuma nota encontrada com essa busca.</td></tr>';
+    else corpo.innerHTML = lista.slice(0, 600).map(linhaHtml).join("");
+    $("todas").checked = lista.length > 0 && lista.every(function (n) { return st.marcadas[n.id]; });
+    rodape();
+    var rot = { AGUARDANDO_VALIDACAO: "Na Gestão", VALIDADA: "Gestão validou · com o Fiscal", LANCADA: "Lançada pelo Fiscal" };
+    $("feitas").innerHTML = st.feitas.length ? st.feitas.slice(0, 80).map(function (n) {
+      return '<div class="feita"><div class="q"><b>' + esc(n.empresa) + '</b> · nº ' + esc(n.numero) + ' · ' + esc(n.fornecedor) + ' · ' + esc(moeda(n.valor)) + '</div>' +
+        '<span class="quem">' + esc(n.validadoPor || "") + (n.validadoEm ? " · " + esc(quando(n.validadoEm)) : "") + '</span>' +
+        '<span class="st ' + esc(n.status) + '">' + esc(rot[n.status] || n.status) + '</span></div>';
+    }).join("") : '<div class="vazio">Nenhuma nota validada ainda.</div>';
+  }
+  // um só ouvinte para a tabela inteira (não trava com muitas linhas)
+  $("corpo").addEventListener("click", function (ev) {
+    var tr = ev.target.closest("tr.linha"); if (!tr) return;
+    var id = tr.dataset.id, cb = tr.querySelector("input");
+    if (ev.target !== cb) cb.checked = !cb.checked;
+    if (cb.checked) st.marcadas[id] = 1; else delete st.marcadas[id];
+    tr.classList.toggle("sel", cb.checked);
+    rodape();
+  });
+  function rodape() {
+    var ids = Object.keys(st.marcadas), total = 0;
+    st.notas.forEach(function (n) { if (st.marcadas[n.id]) total += Number(n.valor) || 0; });
+    $("infoSel").textContent = ids.length ? ids.length + (ids.length > 1 ? " notas marcadas · " : " nota marcada · ") + moeda(total) : "Nenhuma nota marcada.";
+    var b = $("btnValidar"); b.disabled = !ids.length;
+    b.textContent = ids.length ? "✔ Validar " + ids.length + (ids.length > 1 ? " notas" : " nota") : "✔ Validar marcadas";
+  }
+  $("todas").addEventListener("change", function () {
+    var on = this.checked;
+    filtradas().forEach(function (n) { if (on) st.marcadas[n.id] = 1; else delete st.marcadas[n.id]; });
+    desenhar();
+  });
+  var tBusca = 0;
+  $("busca").addEventListener("input", function () { clearTimeout(tBusca); tBusca = setTimeout(desenhar, 120); });
+  $("btnAtualizar").addEventListener("click", function () { carregar(); chamar("setoresSessao", [st.token], receberContagem); });
+  // validar: some da tela na hora; se o servidor recusar, as notas voltam
+  $("btnValidar").addEventListener("click", function () {
+    var ids = Object.keys(st.marcadas);
+    if (!ids.length) return;
+    var setor = st.setor, antes = st.notas.slice(), feitasAntes = st.feitas.slice();
+    var saem = st.notas.filter(function (n) { return st.marcadas[n.id]; });
+    var agora = new Date().toISOString();
+    st.notas = st.notas.filter(function (n) { return !st.marcadas[n.id]; });
+    st.feitas = saem.map(function (n) { return Object.assign({}, n, { status: "AGUARDANDO_VALIDACAO", validadoPor: st.email, validadoEm: agora }); }).concat(st.feitas);
+    st.marcadas = {};
+    var s = st.setores.filter(function (x) { return x.id === setor; })[0]; if (s) s.pendentes = st.notas.length;
+    desenhar(); desenharSetores();
+    toast(saem.length > 1 ? saem.length + " notas validadas e enviadas para a Gestão." : "Nota validada e enviada para a Gestão.");
+    chamar("setoresValidar", [st.token, setor, ids], function (j) {
+      if (!j.ok) {
+        if (st.setor === setor) { st.notas = antes; st.feitas = feitasAntes; if (s) s.pendentes = antes.length; desenhar(); desenharSetores(); }
+        toast("Não consegui validar: " + (j.error || "erro") + " As notas voltaram para a lista.", true);
+        return;
+      }
+      ls(chaveCache(setor), JSON.stringify({ p: st.notas, f: st.feitas.slice(0, 80) }));
+    });
+  });
+
+  // ---------- início: volta para a sessão salva (mostra na hora o que estava salvo) ----------
+  (function () {
+    var t = ls(CHAVE);
+    if (!t) { mostrarLogin(); return; }
+    st.token = t;
+    st.email = ls(CHAVE + "_email") || "";
+    var setorSalvo = ls(CHAVE + "_setor");
+    if (st.email && setorSalvo) {
+      $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+      $("euEmail").textContent = st.email;
+      st.setor = setorSalvo;
+      var cache = null; try { cache = JSON.parse(ls(chaveCache(setorSalvo)) || "null"); } catch (e) {}
+      if (cache) { st.notas = cache.p || []; st.feitas = cache.f || []; desenhar(); }
+    }
+    chamar("setoresSessao", [t], function (j) {
+      if (!j.ok) { if (j.rede) { toast(j.error, true); return; } st.token = ""; guardar(""); mostrarLogin(); return; }
+      iniciarApp(j);
+    });
+  })();
+</script>
+</body>
+</html>
