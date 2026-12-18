@@ -3588,7 +3588,7 @@
         <div class="flex flex-wrap items-start gap-4">
           <div class="flex-1 min-w-[260px]">
             <h2 class="text-lg font-extrabold text-slate-800">Conferência Qive x Viman</h2>
-            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e a do VS Analytics: o site mostra as notas que estão no Qive e ainda não estão no Viman. Escolha o setor de cada uma e envie: os setores validam no Site dos Setores (Backoffice vai direto para a Gestão).</p>
+            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e a do VS Analytics: o site mostra as notas que estão no Qive e ainda não estão no Viman. Escolha o setor de cada uma e envie. Caminho: Fiscal → setor (Site dos Setores) → Gestão → Fiscal. Backoffice pula o setor e vai direto para a Gestão.</p>
           </div>
           <a id="qvLinkSetores" target="_blank" rel="noopener" class="shrink-0 self-center px-4 py-2 rounded-lg border border-[#2F6BFF] text-[#2F6BFF] text-xs font-extrabold hover:bg-blue-50">Abrir o Site dos Setores ↗</a>
         </div>
@@ -22152,8 +22152,9 @@ async function descGravar() {
             '<div class="linha1"><span class="gst-leg ' + (lote ? "gst-leg-lote" : "gst-leg-avulsa") + '">' + (lote ? "LOTE · " + g.length + " NOTAS" : "AVULSA") + '</span>' +
             '<span class="quem">' + esc(nomeDe(g[0].enviadoPor)) + '</span><span class="quando">' + esc(dataHora(g[0].enviadoEm)) + '</span></div>' +
             '<div class="resumo">' + esc(unicos(g, "empresa").join(", ")) + '</div>' +
-            '<div class="gst-chips">' + (g[0].origem === "QIVE" ? ["Qive · sem PDF", "Backoffice"] : []).concat(unicos(g, "tipo", NOME_TIPO)).concat(g[0].origem === "QIVE" ? [] : unicos(g, "custo", NOME_CUSTO)).map(function (t) { return '<span class="gst-chip">' + esc(t) + '</span>'; }).join("") +
-            '<span class="gst-chip">venc. ' + esc(unicos(g, "vencimento").map(dataBR).sort().slice(0, 2).join(", ")) + '</span></div></button>';
+            '<div class="gst-chips">' + (g[0].origem === "QIVE" ? ["Qive · sem PDF", g[0].setorNome || "Backoffice"].concat(g[0].setorValidadoPor ? ["✔ validada pelo setor"] : []) : []).concat(unicos(g, "tipo", NOME_TIPO)).concat(g[0].origem === "QIVE" ? [] : unicos(g, "custo", NOME_CUSTO)).map(function (t) { return '<span class="gst-chip">' + esc(t) + '</span>'; }).join("") +
+            (g[0].origem === "QIVE" ? '<span class="gst-chip">' + esc(moeda(g.reduce(function (t, n) { return t + (Number(n.valor) || 0); }, 0))) + '</span>'
+              : '<span class="gst-chip">venc. ' + esc(unicos(g, "vencimento").map(dataBR).sort().slice(0, 2).join(", ")) + '</span>') + '</div></button>';
         }).join("");
         box.querySelectorAll(".gst-cartao").forEach(function (b) { b.addEventListener("click", function () { abrirModal("validar", gs[+b.dataset.i]); }); });
       }
@@ -22211,7 +22212,8 @@ async function descGravar() {
         if (n.chave && n.chave.length === 44) linhas.push(["Chave", n.chave]);
         if (n.obs) linhas.push(["Observação", n.obs]);
         linhas.push(["Enviada por", nomeDe(n.enviadoPor) + " · " + dataHora(n.enviadoEm)]);
-        if (n.validadoPor) linhas.push(["Validada por", nomeDe(n.validadoPor) + " · " + dataHora(n.validadoEm)]);
+        if (n.setorValidadoPor) linhas.push(["Validada pelo setor", (n.setorNome || n.setor) + " · " + n.setorValidadoPor + " · " + dataHora(n.setorValidadoEm)]);
+        if (n.validadoPor) linhas.push(["Validada pela Gestão", nomeDe(n.validadoPor) + " · " + dataHora(n.validadoEm)]);
         if (n.lancadoPor) linhas.push(["Lançada por", nomeDe(n.lancadoPor) + " · " + dataHora(n.lancadoEm)]);
         return '<div class="item" data-id="' + esc(n.id) + '"><div class="flex items-center gap-2"><b class="text-sm text-slate-800 flex-1">' + esc(n.empresa) + ' · nº ' + esc(n.numero || "—") + '</b>' +
           '<span class="gst-leg gst-leg-qive">QIVE</span>' + (n.erro && fila === "validadas" ? '<span class="gst-status" style="background:#fee2e2;color:#991b1b">erro na última tentativa</span>' : "") + '</div>' +
@@ -22577,7 +22579,7 @@ async function descGravar() {
       }
       function situacaoDe(n) {
         var e = n.k && qv.enviadas[n.k];
-        if (e) return { cls: "env", txt: "Enviada · " + (e.setorNome || e.setor) + (e.status === "LANCADA" ? " · lançada" : e.status === "VALIDADA" ? " · validada" : "") };
+        if (e) return { cls: "env", txt: "Enviada · " + (e.setorNome || e.setor) + ({ AGUARDANDO_SETOR: " · no setor", AGUARDANDO_VALIDACAO: " · na Gestão", VALIDADA: " · validada", LANCADA: " · lançada" }[e.status] || "") };
         if (n.noViman) return { cls: "ok", txt: "No Viman" };
         return { cls: "falta", txt: "Falta no Viman" };
       }
