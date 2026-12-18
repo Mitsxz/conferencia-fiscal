@@ -3655,7 +3655,6 @@
       ["scroll", "wheel", "pointerdown", "pointermove", "keydown", "touchmove"].forEach(function (ev) {
         window.addEventListener(ev, function (e) { if (ev === "pointermove" && !e.buttons) return; F.interacao = performance.now(); }, { passive: true, capture: true });
       });
-      try { F.poucoMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
       function medir() {
         DPR = Math.min(window.devicePixelRatio || 1, F.modo === "intro" ? 2 : 1.25);
         W = window.innerWidth; H = window.innerHeight;
@@ -3994,8 +3993,9 @@
         // fundo animado sem atrapalhar: 30 q/s na escolha de setor, 20 q/s trabalhando,
         // e PARADO enquanto a pessoa rola, clica ou digita (a tela responde na hora)
         var hubAberto = document.documentElement.classList.contains("tf-hub-aberto");
-        var intervalo = F.poucoMovimento ? 1000 : (hubAberto ? 33 : 50);
-        if (calmo && !emTransicao && !hubAberto && agora - (F.interacao || 0) < 700) return;
+        var loginAberto = document.documentElement.classList.contains("tf-login-aberto");
+        var intervalo = hubAberto || loginAberto ? 33 : 50;
+        if (calmo && !emTransicao && !hubAberto && !loginAberto && agora - (F.interacao || 0) < 700) return;
         if (calmo && !emTransicao && agora - ultimoQuadro < intervalo) return;
         ultimoQuadro = agora;
         var t = (agora - t0) / 1000;
@@ -4777,7 +4777,6 @@
     body.sl-modal-aberto > main > *:not(.fixed):not(script):not(style){ filter:none !important; }
     /* cartões e painéis um pouco mais opacos para compensar a falta do desfoque */
     .tf-cartao, .tf-neon, .tf-status, .tf-ini-mod{ background:linear-gradient(160deg, rgba(16,27,56,.95), rgba(8,14,32,.97)) !important; }
-    @media (prefers-reduced-motion: reduce){ *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
   </style>
   <style id="logo-tema-css">
     /* logo do tema: sem plaquinha branca, com brilho azul */
