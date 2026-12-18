@@ -154,7 +154,8 @@
       { id: "RH", nome: "RH", emails: ["dho@medic.com.br", "dho@surgilog.com.br"] },
       { id: "QUALIDADE", nome: "Qualidade", emails: ["diretoria2@medic.com.br", "diretoria2@surgilog.com.br", "relacionamento@medic.com.br"] },
       { id: "PRODUCAO_RENOVA", nome: "Produção/Renova", emails: ["diretoria@medic.com.br", "diretoria@surgilog.com.br", "diretoria2@medic.com.br", "diretoria2@surgilog.com.br", "relacionamento@medic.com.br"] },
-      { id: "JURIDICO", nome: "Jurídico", emails: ["juridico@medic.com.br", "juridico@surgilog.com.br"] }
+      { id: "JURIDICO", nome: "Jurídico", emails: ["juridico@medic.com.br", "juridico@surgilog.com.br"] },
+      { id: "OUTROS", nome: "Outros", emails: ["diretoria@medic.com.br", "diretoria@surgilog.com.br", "diretoria2@medic.com.br", "diretoria2@surgilog.com.br", "relacionamento@medic.com.br", "relacionamento@surgilog.com.br"] }
     ];
     window.GST_EMAILS_SETORES = [];
     window.GST_SETORES_DIRETORIA.forEach(function (s) { s.emails.forEach(function (e) { if (window.GST_EMAILS_SETORES.indexOf(e) === -1) window.GST_EMAILS_SETORES.push(e); }); });
@@ -4585,13 +4586,14 @@
         tabBtnNotasValidar: ["validar", "Notas enviadas pelos gestores esperando a sua validação."],
         tabBtnNotasValidadas: ["caixa", "Notas validadas pela Controladoria para o Fiscal lançar."],
         tabBtnNotasLancadas: ["lancada", "Notas dos setores que o Fiscal já lançou no banco e no Drive."],
-        tabBtnQiveViman: ["conferencia", "Compara a planilha do Qive com a do VS Analytics, mostra as notas que faltam no Viman e envia para os setores validarem no Site dos Setores."],
+        tabBtnQiveViman: ["conferencia", "Compara o Qive com o VS Analytics, acha o setor de cada nota pelo centro de custo e envia para os setores validarem no Site dos Setores."],
         tabBtnSetor_LOGISTICA: ["validar", "Notas do Qive enviadas pelo Fiscal para a Logística validar."],
         tabBtnSetor_REGULATORIO: ["validar", "Notas do Qive enviadas pelo Fiscal para o Regulatório validar."],
         tabBtnSetor_RH: ["validar", "Notas do Qive enviadas pelo Fiscal para o RH validar."],
         tabBtnSetor_QUALIDADE: ["validar", "Notas do Qive enviadas pelo Fiscal para a Qualidade validar."],
         tabBtnSetor_PRODUCAO_RENOVA: ["validar", "Notas do Qive enviadas pelo Fiscal para Produção/Renova validar."],
         tabBtnSetor_JURIDICO: ["validar", "Notas do Qive enviadas pelo Fiscal para o Jurídico validar."],
+        tabBtnSetor_OUTROS: ["validar", "Notas de centros de custo fora dos setores (Comercial, TI, Financeiro, Diretoria…) para validar."],
         tabBtnLivrosDrive: ["livro", "Livros fiscais do Drive por empresa e mês: ver na tela e baixar o PDF."],
         tabBtnPortalCtrl: ["portal", "Mapa de tarefas, dashboard, prazos, cadastros, e-mails, histórico e acessos do Portal da Controladoria."]
       };
@@ -5498,6 +5500,8 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">Produção/Renova</button>
         <button id="tabBtnSetor_JURIDICO" type="button" onclick="gestAbrirSetor('JURIDICO')" data-oculto="1"
           class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">Jurídico</button>
+        <button id="tabBtnSetor_OUTROS" type="button" onclick="gestAbrirSetor('OUTROS')" data-oculto="1"
+          class="hidden py-3 text-sm font-medium border-b-[3px] border-transparent text-blue-100/80 hover:text-white transition cursor-pointer">Outros</button>
       </nav>
     </div>
     <div id="navAbasGestao" class="hidden max-w-[98vw] xl:max-w-[96vw] mx-auto px-4 sm:px-6">
@@ -6668,7 +6672,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
         <div class="flex flex-wrap items-start gap-4">
           <div class="flex-1 min-w-[260px]">
             <h2 class="text-lg font-extrabold text-slate-800">Conferência Qive x Viman</h2>
-            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e a do VS Analytics: o site mostra as notas que estão no Qive e ainda não estão no Viman. Escolha o setor de cada uma e envie. Caminho: Fiscal → setor (Site dos Setores) → Gestão → Fiscal. Backoffice pula o setor e vai direto para a Gestão.</p>
+            <p class="text-xs text-slate-500 mt-1">Primeiro passo das notas de entrada. Coloque a planilha do Qive e os relatórios do VS Analytics: o de <b>notas de entrada</b> (mostra o que já está no Viman) e o de <b>custo gerencial</b> (dá o setor pelo centro de custo). Centros de custo fora dos setores vão para <b>Outros</b>. Caminho: Fiscal → setor (Site dos Setores) → Gestão → Fiscal. Backoffice pula o setor e vai direto para a Gestão.</p>
           </div>
           <a id="qvLinkSetores" target="_blank" rel="noopener" class="shrink-0 self-center px-4 py-2 rounded-lg border border-[#2F6BFF] text-[#2F6BFF] text-xs font-extrabold hover:bg-blue-50">Abrir o Site dos Setores ↗</a>
         </div>
@@ -6679,9 +6683,9 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
             <input id="qvInputQive" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
           </div>
           <div id="qvDropVs" class="qv-drop" tabindex="0" role="button">
-            <div class="qv-drop-tit">Planilha do VS Analytics (Viman) <span>.xlsx ou .csv</span></div>
-            <div class="qv-drop-arq" id="qvArqVs">Clique ou arraste o arquivo aqui</div>
-            <input id="qvInputVs" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            <div class="qv-drop-tit">VS Analytics (Viman) <span>notas de entrada + custo gerencial</span></div>
+            <div class="qv-drop-arq" id="qvArqVs">Clique ou arraste os relatórios aqui (pode ser os dois juntos)</div>
+            <input id="qvInputVs" type="file" accept=".xlsx,.xls,.csv,.txt" multiple class="hidden" />
           </div>
         </div>
         <div id="qvAvisos" class="mt-3 space-y-1"></div>
@@ -6705,7 +6709,7 @@ html.tf-escuro .gst-chip{ background:#1a2a55 !important; color:#c9d6f5 !importan
           <table class="qv-tab w-full text-sm">
             <thead><tr>
               <th style="width:34px"><input type="checkbox" id="qvTodas" aria-label="Marcar todas" /></th>
-              <th>Empresa</th><th>Emissão</th><th>Nº</th><th>Fornecedor</th><th>CNPJ</th><th class="dir">Valor</th><th>Tipo</th><th>Setor</th><th>Observação</th><th>Situação</th>
+              <th>Empresa</th><th>Emissão</th><th>Nº</th><th>Fornecedor</th><th>CNPJ</th><th class="dir">Valor</th><th>Tipo</th><th>Centro de custo</th><th>Setor</th><th>Observação</th><th>Situação</th>
             </tr></thead>
             <tbody id="qvCorpo"></tbody>
           </table>
@@ -25005,6 +25009,12 @@ async function descGravar() {
     #gstToast.on{ opacity:1; transform:translate(-50%,0); } #gstToast.erro{ background:linear-gradient(135deg,#a3271c,#d8402f); }
     /* ===== Conferência Qive x Viman / abas de setor da Diretoria ===== */
     .gst-leg-qive{ background:#dcfce7; color:#166534; }
+    .qv-cc{ font-size:12px; color:#334155; max-width:200px; }
+    .qv-rateio{ font-size:10.5px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px; }
+    .qv-semcc{ font-size:11.5px; color:#b45309; }
+    html.tf-escuro :is(main) .qv-cc{ color:#c9d5f2; }
+    html.tf-escuro :is(main) .qv-rateio{ color:#8ea2cf; }
+    html.tf-escuro :is(main) .qv-semcc{ color:#ffd88f; }
     .gst-st-AGUARDANDO_SETOR{ background:#fef3c7; color:#92400e; }
     .qv-drop{ border:2px dashed #93b4ff; border-radius:14px; padding:16px 18px; cursor:pointer; background:#f5f8ff; transition:border-color .15s, background .15s; }
     .qv-drop.arrastando{ border-color:#2F6BFF; background:#e8efff; }
@@ -25517,7 +25527,99 @@ async function descGravar() {
         Object.keys(CNPJ_EMPRESA).forEach(function (k) { if (k.slice(0, 8) === raiz && (!achou || k.slice(8, 12) === "0001")) achou = CNPJ_EMPRESA[k]; });
         return achou;
       }
-      var qv = { qive: null, vs: null, arqQive: "", arqVs: "", linhas: [], enviadas: {}, ver: "faltando", marcadas: {}, setor: {}, obs: {}, empresa: {} };
+      var qv = { qive: null, vs: null, custo: null, arqQive: "", arqVs: "", arqCusto: "", linhas: [], enviadas: {}, ver: "faltando", marcadas: {}, setor: {}, obs: {}, empresa: {}, setorManual: {} };
+
+      // ---------- Centro de custo do Viman → setor ----------
+      // Logística (33xxx), Regulatório (34000), RH (44000 e 10001 Desp. de Pessoal), Produção (41000),
+      // Jurídico (45000), Back Office (35000 → direto para a Gestão). Qualquer outro centro de custo → OUTROS.
+      function setorDoCC(cc) {
+        var cod = (String(cc || "").match(/^\s*(\d+)/) || [])[1] || "", nome = semAcento(cc);
+        if (!cod && !nome) return "";
+        if (/^33\d{3}$/.test(cod) || /logistic|^log /.test(nome.replace(/^\d+-/, ""))) return "LOGISTICA";
+        if (cod === "34000" || /regulator/.test(nome)) return "REGULATORIO";
+        if (cod === "44000" || cod === "10001" || /(^|-)rh$|desp\. de pessoal/.test(nome)) return "RH";
+        if (/^41\d{3}$/.test(cod) || /producao/.test(nome)) return "PRODUCAO_RENOVA";
+        if (cod === "45000" || /juridic/.test(nome)) return "JURIDICO";
+        if (/qualidade/.test(nome)) return "QUALIDADE";
+        if (cod === "35000" || /back ?office/.test(nome)) return "BACKOFFICE";
+        return "OUTROS";
+      }
+      function empresaDoNome(nm) {
+        var up = semAcento(nm).toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+        if (EMPRESAS.indexOf(up) !== -1) return up;
+        var w = up.split(" ")[0];
+        return EMPRESAS.indexOf(w) !== -1 ? w : "";
+      }
+      function palavras(s) { return semAcento(s).toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter(function (w) { return w.length > 1; }); }
+      // lê o "Custo gerencial competência" do Viman: Documento | Centro de custo | Descrição da origem | Empresa | Origem | Valor | Competência
+      function indiceCusto(rows) {
+        var hi = -1, col = {};
+        for (var i = 0; i < Math.min(rows.length, 40); i++) {
+          var hs = (rows[i] || []).map(function (h) { return semAcento(h); });
+          var cc = hs.findIndex(function (h) { return /centro de custo/.test(h) && h.length < 60; });
+          var dc = hs.findIndex(function (h) { return /^documento|numero/.test(h); });
+          if (cc !== -1 && dc !== -1) {
+            hi = i; col.cc = cc;
+            col.doc = hs.findIndex(function (h) { return /^documento|numero/.test(h); });
+            col.forn = hs.findIndex(function (h) { return /descricao da origem|fornecedor|favorecido|origem$/.test(h) && !/lancamento/.test(h); });
+            col.emp = hs.findIndex(function (h) { return /^empresa/.test(h); });
+            col.orig = hs.findIndex(function (h) { return /origem do lancamento/.test(h); });
+            col.valor = hs.findIndex(function (h) { return /valor/.test(h); });
+            col.comp = hs.findIndex(function (h) { return /compet/.test(h); });
+            break;
+          }
+        }
+        if (hi === -1 || col.doc === -1) throw new Error("Não achei as colunas Documento e Centro de custo no relatório de custo gerencial.");
+        var idx = {}, n = 0;
+        rows.slice(hi + 1).forEach(function (r) {
+          if (!r || !r[col.doc] || !r[col.cc]) return;
+          if (col.orig !== -1 && /receber/i.test(String(r[col.orig]))) return;   // só contas a pagar
+          var doc = numSemZeros(r[col.doc]); if (!doc) return;
+          (idx[doc] = idx[doc] || []).push({ cc: String(r[col.cc]).trim(), forn: String(col.forn !== -1 ? r[col.forn] : ""), emp: empresaDoNome(col.emp !== -1 ? r[col.emp] : ""), valor: Math.abs(valorNum(r[col.valor])) });
+          n++;
+        });
+        return { idx: idx, linhas: n };
+      }
+      // acha o centro de custo da nota: mesmo nº de documento + (mesmo fornecedor ou mesmo valor) [+ mesma empresa]
+      function ccDaNota(n) {
+        if (!qv.custo || !n.numero) return null;
+        var cand = qv.custo.idx[n.numero] || [];
+        if (!cand.length) return null;
+        var emp = n.empresa, pf = palavras(n.fornecedor);
+        var porEmp = emp ? cand.filter(function (c) { return !c.emp || c.emp === emp; }) : cand;
+        var bate = porEmp.filter(function (c) {
+          var pc = palavras(c.forn);
+          var nome = pf.length && pc.length && pc[0] === pf[0];
+          var val = n.valor && Math.abs(c.valor - n.valor) < 0.05;
+          return nome || val;
+        });
+        if (!bate.length) return null;
+        var soma = {}, tot = 0;
+        bate.forEach(function (c) { soma[c.cc] = (soma[c.cc] || 0) + (c.valor || 0); tot += c.valor || 0; });
+        var ccs = Object.keys(soma).sort(function (a, b) { return soma[b] - soma[a]; });
+        var principal = ccs[0];
+        return { cc: principal, setor: setorDoCC(principal),
+          rateio: ccs.length > 1 ? ccs.map(function (c) { return c + " " + (tot ? Math.round(soma[c] * 100 / tot) : 0) + "%"; }) : null };
+      }
+      // CSV do Viman (separado por ponto e vírgula, às vezes em Latin-1)
+      function lerCsvTexto(buf) {
+        var u8 = new Uint8Array(buf), txt = new TextDecoder("utf-8").decode(u8);
+        if (txt.indexOf("\uFFFD") !== -1) { try { txt = new TextDecoder("windows-1252").decode(u8); } catch (e) {} }
+        txt = txt.replace(/^\uFEFF/, "");
+        var l1 = txt.split(/\r?\n/)[0] || "";
+        var sep = [";", "\t", ","].sort(function (a, b) { return l1.split(b).length - l1.split(a).length; })[0];
+        var rows = [], row = [], cel = "", aspas = false;
+        for (var i = 0; i < txt.length; i++) {
+          var ch = txt[i];
+          if (aspas) { if (ch === '"') { if (txt[i + 1] === '"') { cel += '"'; i++; } else aspas = false; } else cel += ch; continue; }
+          if (ch === '"') { aspas = true; continue; }
+          if (ch === sep) { row.push(cel); cel = ""; continue; }
+          if (ch === "\n" || ch === "\r") { if (ch === "\r" && txt[i + 1] === "\n") i++; row.push(cel); rows.push(row); row = []; cel = ""; continue; }
+          cel += ch;
+        }
+        if (cel !== "" || row.length) { row.push(cel); rows.push(row); }
+        return rows.map(function (r) { return r.map(function (c) { return String(c).replace(/^'/, "").trim(); }); });
+      }
 
       function semAcento(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
       function soDig(s) { return String(s == null ? "" : s).replace(/\D/g, ""); }
@@ -25585,20 +25687,27 @@ async function descGravar() {
           if (fim.r >= 0) sh["!ref"] = U.encode_range({ s: { r: 0, c: 0 }, e: fim });
         } catch (e) {}
       }
-      function lerTabela(file) {
+      function lerTabela(file, quem) {
         return new Promise(function (ok, erro) {
           var r = new FileReader();
           r.onerror = function () { erro(new Error("Não consegui ler " + file.name)); };
           r.onload = function () {
             try {
-              if (!window.XLSX) throw new Error("A biblioteca de planilhas não carregou. Recarregue a página.");
-              var wb = /\.csv$/i.test(file.name)
-                ? window.XLSX.read(new TextDecoder("utf-8").decode(new Uint8Array(r.result)), { type: "string", raw: true })
-                : window.XLSX.read(new Uint8Array(r.result), { type: "array", cellDates: false });
+              var folhas = [];
+              if (/\.(csv|txt)$/i.test(file.name)) folhas.push({ nm: "CSV", rows: lerCsvTexto(r.result) });
+              else {
+                if (!window.XLSX) throw new Error("A biblioteca de planilhas não carregou. Recarregue a página.");
+                var wb = window.XLSX.read(new Uint8Array(r.result), { type: "array", cellDates: false });
+                wb.SheetNames.forEach(function (nm) { arrumarIntervalo(wb.Sheets[nm]); folhas.push({ nm: nm, rows: window.XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: "" }) }); });
+              }
+              if (quem === "vs") {   // relatório de custo gerencial do VS Analytics: tem o centro de custo
+                var todas = []; folhas.forEach(function (f) { todas = todas.concat(f.rows); });
+                var ic = null; try { ic = indiceCusto(todas); } catch (e) { ic = null; }
+                if (ic && ic.linhas) { ok({ custo: ic, aba: folhas[0] && folhas[0].nm }); return; }
+              }
               var melhor = null;
-              wb.SheetNames.forEach(function (nm) {
-                arrumarIntervalo(wb.Sheets[nm]);
-                var rows = window.XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: "" });
+              folhas.forEach(function (fo) {
+                var nm = fo.nm, rows = fo.rows;
                 for (var i = 0; i < Math.min(rows.length, 25); i++) {
                   var col = mapearColunas(rows[i] || []);
                   var pts = (col.chave !== undefined ? 3 : 0) + (col.numero !== undefined ? 2 : 0) + (col.cnpjEmit !== undefined ? 2 : 0) + (col.valor !== undefined ? 1 : 0) + (col.data !== undefined ? 1 : 0);
@@ -25648,24 +25757,25 @@ async function descGravar() {
         dz.dataset.pronto = "1";
         dz.addEventListener("click", function (ev) { if (ev.target !== inp) inp.click(); });
         dz.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); inp.click(); } });
-        inp.addEventListener("change", function () { if (inp.files[0]) carregarArquivo(quem, inp.files[0]); inp.value = ""; });
+        inp.addEventListener("change", function () { var fs = Array.prototype.slice.call(inp.files || []); if (quem === "vs") fs.forEach(function (f) { carregarArquivo(quem, f); }); else if (fs[0]) carregarArquivo(quem, fs[0]); inp.value = ""; });
         ["dragover", "dragenter"].forEach(function (t) { dz.addEventListener(t, function (ev) { ev.preventDefault(); dz.classList.add("arrastando"); }); });
         ["dragleave", "drop"].forEach(function (t) { dz.addEventListener(t, function () { dz.classList.remove("arrastando"); }); });
-        dz.addEventListener("drop", function (ev) { ev.preventDefault(); var f = ev.dataTransfer.files[0]; if (f) carregarArquivo(quem, f); });
+        dz.addEventListener("drop", function (ev) { ev.preventDefault(); var fs = Array.prototype.slice.call(ev.dataTransfer.files || []); if (quem === "vs") fs.forEach(function (f) { carregarArquivo(quem, f); }); else if (fs[0]) carregarArquivo(quem, fs[0]); });
       }
+      var DROP_DE = { qive: "qvDropQive", vs: "qvDropVs" };
       async function carregarArquivo(quem, f) {
-        var alvo = el(quem === "qive" ? "qvArqQive" : "qvArqVs");
+        var alvo = el({ qive: "qvArqQive", vs: "qvArqVs" }[quem]);
         alvo.textContent = "Lendo " + f.name + "…";
         try {
-          var t = await lerTabela(f);
-          qv[quem] = t; qv[quem === "qive" ? "arqQive" : "arqVs"] = f.name;
-          alvo.textContent = "📄 " + f.name + " · " + t.dados.length + " linhas (aba " + t.aba + ")";
-          el(quem === "qive" ? "qvDropQive" : "qvDropVs").classList.add("ok");
+          var t = await lerTabela(f, quem);
+          if (t.custo) { qv.custo = t.custo; qv.rotVs = qv.rotVs || {}; qv.rotVs.custo = "📄 " + f.name + " · custo gerencial, " + t.custo.linhas + " lançamentos com centro de custo"; alvo.innerHTML = [qv.rotVs.notas, qv.rotVs.custo].filter(Boolean).map(esc).join("<br>"); }
+          else if (quem === "vs") { qv.vs = t; qv.arqVs = f.name; qv.rotVs = qv.rotVs || {}; qv.rotVs.notas = "📄 " + f.name + " · notas de entrada, " + t.dados.length + " linhas"; alvo.innerHTML = [qv.rotVs.notas, qv.rotVs.custo].filter(Boolean).map(esc).join("<br>"); }
+          else { qv[quem] = t; qv[quem === "qive" ? "arqQive" : "arqVs"] = f.name; alvo.textContent = "📄 " + f.name + " · " + t.dados.length + " linhas" + (t.aba && t.aba !== "CSV" ? " (aba " + t.aba + ")" : ""); }
+          el(DROP_DE[quem]).classList.add("ok");
           comparar();
         } catch (e) {
-          qv[quem] = null;
-          alvo.textContent = "Clique ou arraste o arquivo aqui";
-          el(quem === "qive" ? "qvDropQive" : "qvDropVs").classList.remove("ok");
+          if (quem !== "vs") { qv[quem] = null; alvo.textContent = "Clique ou arraste o arquivo aqui"; }
+          if (quem !== "vs" || !(qv.vs || qv.custo)) el(DROP_DE[quem]).classList.remove("ok");
           toast(e.message, true);
         }
       }
@@ -25686,7 +25796,9 @@ async function descGravar() {
             if (n.cnpj && n.numero) { noVs.cnpjNum[n.cnpj + "|" + n.numero] = 1; vsTemCnpj = true; }
             if (n.numero) noVs.numValor[n.numero + "|" + n.valor.toFixed(2)] = 1;
           });
-        } else av.push("Sem a planilha do VS Analytics, todas as notas do Qive aparecem como faltando no Viman.");
+        } else if (!qv.custo) av.push("Sem os relatórios do VS Analytics, todas as notas do Qive aparecem como faltando no Viman e o setor não é escolhido sozinho.");
+        if (!qv.vs && qv.custo) av.push("Falta o relatório de notas de entrada do VS Analytics: sem ele, notas que estão no Viman mas não no contas a pagar aparecem como faltando.");
+        if (qv.vs && !qv.custo) av.push("Falta o relatório de custo gerencial do VS Analytics: sem ele, escolha o setor na coluna Setor.");
         await atualizarEnviadas();
         var ignoradas = { saida: 0, cancel: 0 };
         qv.linhas = [];
@@ -25694,12 +25806,16 @@ async function descGravar() {
           if (/cancel|denegad|inutiliz/i.test(n.situacao)) { ignoradas.cancel++; return; }
           if (!n.empresa && empresaDoCnpj(n.cnpj) && !n.dest) { ignoradas.saida++; return; }   // emitida por nós: saída
           n.k = chaveDe(n);
-          n.noViman = !!qv.vs && (!!(n.chave && noVs.chave[n.chave]) || !!noVs.cnpjNum[n.cnpj + "|" + n.numero] ||
+          n.cc = ccDaNota(n);
+          // "já no Viman" vem do relatório de notas de entrada; sem ele, do custo gerencial
+          n.noViman = !qv.vs ? !!(qv.custo && n.cc) : (!!(n.chave && noVs.chave[n.chave]) || !!noVs.cnpjNum[n.cnpj + "|" + n.numero] ||
             (!vsTemCnpj && !!noVs.numValor[n.numero + "|" + n.valor.toFixed(2)]));
+          if (n.k && n.cc && n.cc.setor && !qv.setorManual[n.k]) qv.setor[n.k] = n.cc.setor;
           qv.linhas.push(n);
         });
         if (ignoradas.cancel) av.push(ignoradas.cancel + " nota(s) cancelada(s)/denegada(s) no Qive foram deixadas de fora.");
         if (ignoradas.saida) av.push(ignoradas.saida + " nota(s) emitidas pelas nossas empresas (saídas) foram deixadas de fora.");
+        if (qv.custo) { var semCC = qv.linhas.filter(function (n) { return !n.noViman && !n.cc && !(n.k && qv.enviadas[n.k]); }).length; if (semCC) av.push(semCC + " nota(s) faltando no Viman ainda não têm centro de custo: escolha o setor delas na mão."); }
         el("qvAvisos").innerHTML = av.map(function (a) { return '<div class="qv-aviso">' + esc(a) + '</div>'; }).join("");
         var emps = []; qv.linhas.forEach(function (n) { if (n.empresa && emps.indexOf(n.empresa) === -1) emps.push(n.empresa); });
         emps.sort();
@@ -25732,13 +25848,14 @@ async function descGravar() {
         qv.linhas.forEach(function (n) { var e = !!(n.k && qv.enviadas[n.k]); if (e) env++; else if (n.noViman) noV++; else falta++; });
         el("qvResumo").innerHTML =
           '<span class="qv-pill">' + tot + ' no Qive</span>' +
-          (qv.vs ? '<span class="qv-pill ok">' + noV + ' já no Viman</span>' : "") +
+          (qv.vs || qv.custo ? '<span class="qv-pill ok">' + noV + ' já no Viman</span>' : "") +
           '<span class="qv-pill falta">' + falta + ' faltando no Viman</span>' +
-          '<span class="qv-pill env">' + env + ' já enviadas aos gestores</span>';
+          '<span class="qv-pill env">' + env + ' já enviadas aos gestores</span>' +
+          (qv.custo ? '<span class="qv-pill">' + qv.linhas.filter(function (n) { return n.cc && n.cc.setor; }).length + ' com setor pelo centro de custo</span>' : "");
         document.querySelectorAll(".qv-ver").forEach(function (b) { b.classList.toggle("ativo", b.dataset.ver === qv.ver); });
         var lista = filtradas();
         var corpo = el("qvCorpo");
-        if (!lista.length) { corpo.innerHTML = '<tr><td colspan="11">' + vazio(qv.ver === "faltando" ? "Nenhuma nota faltando no Viman. 🎉" : "Nada para mostrar.") + '</td></tr>'; atualizarBotaoEnviar(); return; }
+        if (!lista.length) { corpo.innerHTML = '<tr><td colspan="12">' + vazio(qv.ver === "faltando" ? "Nenhuma nota faltando no Viman. 🎉" : "Nada para mostrar.") + '</td></tr>'; atualizarBotaoEnviar(); return; }
         var optsSetor = '<option value="">Escolha…</option>' + SETORES_QIVE.map(function (s) { return '<option value="' + s.id + '">' + esc(s.nome) + '</option>'; }).join("");
         var optsEmp = '<option value="">Escolha…</option>' + EMPRESAS.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join("");
         corpo.innerHTML = lista.slice(0, 1500).map(function (n) {
@@ -25750,14 +25867,15 @@ async function descGravar() {
             '<td class="nw">' + esc(n.dataEmissao) + '</td><td class="nw">' + esc(n.numero) + '</td>' +
             '<td class="forn" title="' + esc(n.chave) + '">' + esc(n.fornecedor || "—") + '</td><td class="nw">' + esc(fmtCnpj(n.cnpj)) + '</td>' +
             '<td class="dir nw">' + esc(moeda(n.valor)) + '</td><td class="nw">' + esc(n.tipo) + '</td>' +
+            '<td class="qv-cc">' + (n.cc ? esc(n.cc.cc) + (n.cc.rateio ? '<div class="qv-rateio" title="' + esc(n.cc.rateio.join(" · ")) + '">rateio: ' + esc(n.cc.rateio.join(" · ")) + '</div>' : "") : '<span class="qv-semcc">' + (qv.custo ? "não encontrado" : "—") + '</span>') + '</td>' +
             '<td>' + (env ? esc((qv.enviadas[n.k] || {}).setorNome || "") : '<select class="qv-setor">' + optsSetor.replace('value="' + (qv.setor[n.k] || "#") + '"', 'value="' + (qv.setor[n.k] || "#") + '" selected') + '</select>') + '</td>' +
             '<td>' + (env ? "" : '<input type="text" class="qv-obs" maxlength="300" placeholder="opcional" value="' + esc(qv.obs[n.k] || "") + '" />') + '</td>' +
             '<td><span class="qv-st ' + st.cls + '">' + esc(st.txt) + '</span></td></tr>';
-        }).join("") + (lista.length > 1500 ? '<tr><td colspan="11" class="qv-mais">Mostrando 1500 de ' + lista.length + '. Use o filtro de empresa ou a busca.</td></tr>' : "");
+        }).join("") + (lista.length > 1500 ? '<tr><td colspan="12" class="qv-mais">Mostrando 1500 de ' + lista.length + '. Use o filtro de empresa ou a busca.</td></tr>' : "");
         corpo.querySelectorAll("tr[data-k]").forEach(function (tr) {
           var k = tr.dataset.k;
           var cb = tr.querySelector(".qv-marca"); if (cb) cb.addEventListener("change", function () { if (cb.checked) qv.marcadas[k] = 1; else delete qv.marcadas[k]; tr.classList.toggle("sel", cb.checked); atualizarBotaoEnviar(); });
-          var ss = tr.querySelector(".qv-setor"); if (ss) ss.addEventListener("change", function () { qv.setor[k] = ss.value; ss.classList.remove("faltando"); if (ss.value && cb && !cb.checked) { cb.checked = true; qv.marcadas[k] = 1; tr.classList.add("sel"); } atualizarBotaoEnviar(); });
+          var ss = tr.querySelector(".qv-setor"); if (ss) ss.addEventListener("change", function () { qv.setor[k] = ss.value; qv.setorManual[k] = 1; ss.classList.remove("faltando"); if (ss.value && cb && !cb.checked) { cb.checked = true; qv.marcadas[k] = 1; tr.classList.add("sel"); } atualizarBotaoEnviar(); });
           var ob = tr.querySelector(".qv-obs"); if (ob) ob.addEventListener("input", function () { qv.obs[k] = ob.value; });
           var se = tr.querySelector(".qv-emp"); if (se) se.addEventListener("change", function () { qv.empresa[k] = se.value; se.classList.remove("faltando"); });
         });
@@ -25786,7 +25904,8 @@ async function descGravar() {
         var notas = ks.map(function (k) {
           var n = porK[k] || {};
           return { chave: n.chave, cnpj: n.cnpj, numero: n.numero, fornecedor: n.fornecedor, dataEmissao: n.dataEmissao, valor: n.valor,
-            tipo: n.tipo, empresa: qv.empresa[k] || n.empresa, setor: qv.setor[k], obs: qv.obs[k] || "" };
+            tipo: n.tipo, empresa: qv.empresa[k] || n.empresa, setor: qv.setor[k],
+            obs: [qv.obs[k] || "", n.cc ? "Centro de custo: " + n.cc.cc + (n.cc.rateio ? " (rateio: " + n.cc.rateio.join(", ") + ")" : "") : ""].filter(String).join(" · ") };
         });
         var btn = el("qvEnviar"); btn.disabled = true;
         var ok = 0, erros = [];
@@ -25817,7 +25936,7 @@ async function descGravar() {
           var v = el("qvSetorLote").value; if (!v) return;
           var ks = Object.keys(qv.marcadas);
           if (!ks.length) { toast("Marque as notas primeiro.", true); el("qvSetorLote").value = ""; return; }
-          ks.forEach(function (k) { qv.setor[k] = v; });
+          ks.forEach(function (k) { qv.setor[k] = v; qv.setorManual[k] = 1; });
           el("qvSetorLote").value = "";
           renderQive();
         });
